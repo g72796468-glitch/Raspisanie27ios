@@ -24,3 +24,9 @@ jobs:
 
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: schedule-5v-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
