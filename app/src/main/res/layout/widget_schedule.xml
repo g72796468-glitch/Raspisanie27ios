@@ -4,8 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="12dp"
-    android:background="#E610223D">
+    android:padding="16dp"
+    android:background="@drawable/bg_widget_ios27_glass">
 
     <TextView
         android:id="@+id/widget_header"
@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:text="5В · Пн"
         android:textColor="#7DD3FC"
-        android:textSize="13sp"
+        android:textSize="14sp"
         android:textStyle="bold" />
 
     <TextView
@@ -30,10 +30,10 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="8dp"
         android:text="Загрузка..."
         android:textColor="#F0F9FF"
         android:textSize="12sp"
-        android:lineSpacingExtra="2dp" />
+        android:lineSpacingExtra="3dp" />
 
 </LinearLayout>
