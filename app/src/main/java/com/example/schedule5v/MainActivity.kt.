@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var dayTabsRow: LinearLayout
     private lateinit var lessonsContainer: LinearLayout
     private lateinit var departureBtn: Button
+    private lateinit var streakTv: TextView
     private lateinit var dayTitleTv: TextView
 
     private val days = listOf(
@@ -87,16 +88,32 @@ class MainActivity : Activity() {
         topRow.addView(titleTv)
         topRow.addView(departureBtn)
 
+        val infoRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, 0)
+        }
+
         dayTitleTv = TextView(this).apply {
             text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
             setTextColor(Color.parseColor("#7DD3FC"))
             textSize = 12f
             setTypeface(typeface, Typeface.BOLD)
-            setPadding(0, dp(6), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
 
+        streakTv = TextView(this).apply {
+            text = "🔥 ${ScheduleData.getStreak(prefs)} дн."
+            setTextColor(Color.parseColor("#FBBF24"))
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+        }
+
+        infoRow.addView(dayTitleTv)
+        infoRow.addView(streakTv)
+
         header.addView(topRow)
-        header.addView(dayTitleTv)
+        header.addView(infoRow)
         root.addView(header)
 
         dayTabsRow = LinearLayout(this).apply {
@@ -121,6 +138,13 @@ class MainActivity : Activity() {
         setContentView(root)
         renderTabs()
         renderLessons()
+    }
+
+    private fun refreshStreakAndWidget() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val streak = ScheduleData.recordActivity(prefs)
+        streakTv.text = "🔥 $streak дн."
+        ScheduleWidgetProvider.refreshAll(this)
     }
 
     private fun showDepartureDialog() {
@@ -165,6 +189,7 @@ class MainActivity : Activity() {
                     val total = h * 60 + m
                     prefs.edit().putInt(ScheduleData.KEY_DEPARTURE_MIN, total).apply()
                     departureBtn.text = "🧤 Выход ${ScheduleData.formatMinutes(total)}"
+                    refreshStreakAndWidget()
                     Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
                 } else {
                     Toast.makeText(this, "Формат ЧЧ:ММ", Toast.LENGTH_SHORT).show()
@@ -261,6 +286,7 @@ class MainActivity : Activity() {
                 ).apply { topMargin = dp(8) }
                 setOnClickListener {
                     prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    refreshStreakAndWidget()
                     Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
                 }
             }
