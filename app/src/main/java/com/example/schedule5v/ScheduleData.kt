@@ -86,6 +86,10 @@ object ScheduleData {
         else -> "Воскресенье"
     }
 
+    fun isWeekend(dayOfWeek: Int): Boolean {
+        return dayOfWeek == Calendar.SATURDAY || dayOfWeek == Calendar.SUNDAY
+    }
+
     fun subjectEmoji(subject: String): String {
         val s = subject.lowercase()
         return when {
