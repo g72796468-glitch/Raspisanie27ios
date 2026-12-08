@@ -24,17 +24,16 @@ import java.util.Calendar
 class MainActivity : Activity() {
 
     private var selectedDay = Calendar.MONDAY
-    private lateinit var dayTabsRow: LinearLayout
-    private lateinit var lessonsContainer: LinearLayout
-    private lateinit var departureBtn: Button
-    private lateinit var streakTv: TextView
-    private lateinit var dayTitleTv: TextView
+    private var dayTabsRow: LinearLayout? = null
+    private var lessonsContainer: LinearLayout? = null
+    private var departureBtn: Button? = null
+    private var streakTv: TextView? = null
+    private var dayTitleTv: TextView? = null
 
-    private lateinit var timelineCard: LinearLayout
-    private lateinit var timelineStatusTv: TextView
-    private lateinit var timelineRemainingTv: TextView
-    private lateinit var timelineFillView: View
-    private lateinit var timelineBarTrack: FrameLayout
+    private var timelineStatusTv: TextView? = null
+    private var timelineRemainingTv: TextView? = null
+    private var timelineFillView: View? = null
+    private var timelineBarTrack: FrameLayout? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickerRunnable = object : Runnable {
@@ -55,167 +54,177 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-        selectedDay = if (today in days) today else Calendar.MONDAY
+        try {
+            val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+            selectedDay = if (today in days) today else Calendar.MONDAY
 
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    Color.parseColor("#183766"),
-                    Color.parseColor("#081326"),
-                    Color.parseColor("#03050A")
+            val root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(
+                        Color.parseColor("#183766"),
+                        Color.parseColor("#081326"),
+                        Color.parseColor("#03050A")
+                    )
                 )
-            )
-            setPadding(dp(16), dp(24), dp(16), dp(16))
-        }
-
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 30)
-            setPadding(dp(18), dp(16), dp(18), dp(16))
-        }
-
-        val topRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        val titleTv = TextView(this).apply {
-            text = "🧊 Schedule 5V"
-            setTextColor(Color.parseColor("#F0F9FF"))
-            textSize = 21f
-            setTypeface(typeface, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
-
-        departureBtn = Button(this).apply {
-            text = "🧤 Выход $depText"
-            setTextColor(Color.parseColor("#E0F2FE"))
-            textSize = 11f
-            setTypeface(typeface, Typeface.BOLD)
-            background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 20)
-            setPadding(dp(12), dp(7), dp(12), dp(7))
-            setOnClickListener { showDepartureDialog() }
-        }
-
-        topRow.addView(titleTv)
-        topRow.addView(departureBtn)
-
-        val infoRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8), 0, 0)
-        }
-
-        dayTitleTv = TextView(this).apply {
-            text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
-            setTextColor(Color.parseColor("#7DD3FC"))
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        streakTv = TextView(this).apply {
-            text = "🔥 ${ScheduleData.getStreak(prefs)} дн."
-            setTextColor(Color.parseColor("#FBBF24"))
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-        }
-
-        infoRow.addView(dayTitleTv)
-        infoRow.addView(streakTv)
-
-        header.addView(topRow)
-        header.addView(infoRow)
-        root.addView(header)
-
-        timelineCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = glassBox("#DF142A4D", "#EC060C17", "#887DD3FC", 24)
-            setPadding(dp(16), dp(12), dp(16), dp(14))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(10) }
-        }
-
-        val timelineTop = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-
-        timelineStatusTv = TextView(this).apply {
-            text = "⏳ Линейка времени"
-            setTextColor(Color.parseColor("#F0F9FF"))
-            textSize = 13f
-            setTypeface(typeface, Typeface.BOLD)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        timelineRemainingTv = TextView(this).apply {
-            text = ""
-            setTextColor(Color.parseColor("#7DD3FC"))
-            textSize = 12f
-            setTypeface(typeface, Typeface.BOLD)
-        }
-
-        timelineTop.addView(timelineStatusTv)
-        timelineTop.addView(timelineRemainingTv)
-        timelineCard.addView(timelineTop)
-
-        timelineBarTrack = FrameLayout(this).apply {
-            background = glassBox("#B8081120", "#C804070E", "#447DD3FC", 10)
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(10)
-            ).apply { topMargin = dp(8) }
-        }
-
-        timelineFillView = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(
-                    Color.parseColor("#38BDF8"),
-                    Color.parseColor("#60A5FA")
-                )
-            ).apply {
-                cornerRadius = dp(10).toFloat()
+                setPadding(dp(16), dp(24), dp(16), dp(16))
             }
-            layoutParams = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT)
-        }
 
-        timelineBarTrack.addView(timelineFillView)
-        timelineCard.addView(timelineBarTrack)
-        root.addView(timelineCard)
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 30)
+                setPadding(dp(18), dp(16), dp(18), dp(16))
+            }
 
-        dayTabsRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(12), 0, dp(12))
-        }
-        root.addView(dayTabsRow)
+            val topRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
 
-        val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                0,
-                1f
-            )
-        }
-        lessonsContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        scroll.addView(lessonsContainer)
-        root.addView(scroll)
+            val titleTv = TextView(this).apply {
+                text = "🧊 Schedule 5V"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 21f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
 
-        setContentView(root)
-        renderTabs()
-        renderLessons()
-        updateTimelineBar()
+            val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
+
+            departureBtn = Button(this).apply {
+                text = "🧤 Выход $depText"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 20)
+                setPadding(dp(12), dp(7), dp(12), dp(7))
+                setOnClickListener { showDepartureDialog() }
+            }
+
+            topRow.addView(titleTv)
+            topRow.addView(departureBtn)
+
+            val infoRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, 0)
+            }
+
+            dayTitleTv = TextView(this).apply {
+                text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+                setTextColor(Color.parseColor("#7DD3FC"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            streakTv = TextView(this).apply {
+                text = "🔥 ${ScheduleData.getStreak(prefs)} дн."
+                setTextColor(Color.parseColor("#FBBF24"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+
+            infoRow.addView(dayTitleTv)
+            infoRow.addView(streakTv)
+
+            header.addView(topRow)
+            header.addView(infoRow)
+            root.addView(header)
+
+            val timelineCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#DF142A4D", "#EC060C17", "#887DD3FC", 24)
+                setPadding(dp(16), dp(12), dp(16), dp(14))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            }
+
+            val timelineTop = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            timelineStatusTv = TextView(this).apply {
+                text = "⏳ Линейка времени"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            timelineRemainingTv = TextView(this).apply {
+                text = ""
+                setTextColor(Color.parseColor("#7DD3FC"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+
+            timelineTop.addView(timelineStatusTv)
+            timelineTop.addView(timelineRemainingTv)
+            timelineCard.addView(timelineTop)
+
+            timelineBarTrack = FrameLayout(this).apply {
+                background = glassBox("#B8081120", "#C804070E", "#447DD3FC", 10)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(10)
+                ).apply { topMargin = dp(8) }
+            }
+
+            timelineFillView = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(
+                        Color.parseColor("#38BDF8"),
+                        Color.parseColor("#60A5FA")
+                    )
+                ).apply {
+                    cornerRadius = dp(10).toFloat()
+                }
+                layoutParams = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT)
+            }
+
+            timelineBarTrack?.addView(timelineFillView)
+            timelineCard.addView(timelineBarTrack)
+            root.addView(timelineCard)
+
+            dayTabsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(12), 0, dp(12))
+            }
+            root.addView(dayTabsRow)
+
+            val scroll = ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+            }
+            lessonsContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            scroll.addView(lessonsContainer)
+            root.addView(scroll)
+
+            setContentView(root)
+            renderTabs()
+            renderLessons()
+            updateTimelineBar()
+        } catch (e: Exception) {
+            val fallback = TextView(this).apply {
+                text = "Schedule 5V\nОшибка запуска: ${e.message ?: "неизвестно"}"
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#081326"))
+                setPadding(dp(20), dp(40), dp(20), dp(20))
+            }
+            setContentView(fallback)
+        }
     }
 
     override fun onResume() {
@@ -283,9 +292,8 @@ class MainActivity : Activity() {
                 remainingText = "Осталось ${formatRemaining(left)}"
             } else if (nowMin < firstLesson.startMin) {
                 val left = firstLesson.startMin - nowMin
-                val prevEnd = departureMin
-                val total = maxOf(1, firstLesson.startMin - prevEnd)
-                progress = ((nowMin - prevEnd).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                val total = maxOf(1, firstLesson.startMin - departureMin)
+                progress = ((nowMin - departureMin).toFloat() / total.toFloat()).coerceIn(0f, 1f)
                 statusText = "🚶 До 1 урока: ${firstLesson.subject}"
                 remainingText = "Осталось ${formatRemaining(left)}"
             } else if (nowMin >= lastLesson.endMin) {
@@ -312,14 +320,16 @@ class MainActivity : Activity() {
             }
         }
 
-        timelineStatusTv.text = statusText
-        timelineRemainingTv.text = remainingText
+        timelineStatusTv?.text = statusText
+        timelineRemainingTv?.text = remainingText
 
-        timelineBarTrack.post {
-            val trackWidth = timelineBarTrack.width
+        val track = timelineBarTrack ?: return
+        val fill = timelineFillView ?: return
+        track.post {
+            val trackWidth = track.width
             if (trackWidth > 0) {
                 val targetWidth = (trackWidth * progress).toInt().coerceIn(0, trackWidth)
-                timelineFillView.layoutParams = FrameLayout.LayoutParams(
+                fill.layoutParams = FrameLayout.LayoutParams(
                     targetWidth,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
@@ -330,7 +340,7 @@ class MainActivity : Activity() {
     private fun refreshStreakAndWidget() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val streak = ScheduleData.recordActivity(prefs)
-        streakTv.text = "🔥 $streak дн."
+        streakTv?.text = "🔥 $streak дн."
         ScheduleWidgetProvider.refreshAll(this)
         updateTimelineBar()
     }
@@ -358,49 +368,56 @@ class MainActivity : Activity() {
     }
 
     private fun showAliceDialog(subject: String, hwText: String) {
-        AlertDialog.Builder(this)
-            .setTitle("✨ Алиса ИИ · $subject")
-            .setMessage(buildAliceTip(subject, hwText))
-            .setPositiveButton("Понятно") { _, _ -> refreshStreakAndWidget() }
-            .show()
+        try {
+            AlertDialog.Builder(this)
+                .setTitle("✨ Алиса ИИ · $subject")
+                .setMessage(buildAliceTip(subject, hwText))
+                .setPositiveButton("Понятно") { _, _ -> refreshStreakAndWidget() }
+                .show()
+        } catch (_: Exception) {
+            Toast.makeText(this, buildAliceTip(subject, hwText), Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showDepartureDialog() {
-        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val current = ScheduleData.getDepartureMinutes(prefs)
+        try {
+            val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            val current = ScheduleData.getDepartureMinutes(prefs)
 
-        val input = EditText(this).apply {
-            hint = "ЧЧ:ММ (например 07:40)"
-            setText(ScheduleData.formatMinutes(current))
-            setTextColor(Color.parseColor("#F0F9FF"))
-            setHintTextColor(Color.parseColor("#94A3B8"))
-            textSize = 15f
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("🧤 Время выхода из дома")
-            .setView(input)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val parts = input.text.toString().trim().replace(".", ":").split(":")
-                val h = parts.getOrNull(0)?.toIntOrNull()
-                val m = parts.getOrNull(1)?.toIntOrNull()
-                if (parts.size == 2 && h != null && m != null && h in 0..23 && m in 0..59) {
-                    val total = h * 60 + m
-                    prefs.edit().putInt(ScheduleData.KEY_DEPARTURE_MIN, total).apply()
-                    departureBtn.text = "🧤 Выход ${ScheduleData.formatMinutes(total)}"
-                    refreshStreakAndWidget()
-                    Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
-                } else {
-                    Toast.makeText(this, "Формат ЧЧ:ММ", Toast.LENGTH_SHORT).show()
-                }
+            val input = EditText(this).apply {
+                hint = "ЧЧ:ММ (например 07:40)"
+                setText(ScheduleData.formatMinutes(current))
+                textSize = 15f
+                setPadding(dp(16), dp(12), dp(16), dp(12))
             }
-            .setNegativeButton("Отмена", null)
-            .show()
+
+            AlertDialog.Builder(this)
+                .setTitle("🧤 Время выхода из дома")
+                .setView(input)
+                .setPositiveButton("Сохранить") { _, _ ->
+                    val parts = input.text.toString().trim().replace(".", ":").split(":")
+                    val h = parts.getOrNull(0)?.toIntOrNull()
+                    val m = parts.getOrNull(1)?.toIntOrNull()
+                    if (parts.size == 2 && h != null && m != null && h in 0..23 && m in 0..59) {
+                        val total = h * 60 + m
+                        prefs.edit().putInt(ScheduleData.KEY_DEPARTURE_MIN, total).apply()
+                        departureBtn?.text = "🧤 Выход ${ScheduleData.formatMinutes(total)}"
+                        refreshStreakAndWidget()
+                        Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(this, "Формат ЧЧ:ММ", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton("Отмена", null)
+                .show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Не удалось открыть окно", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun renderTabs() {
-        dayTabsRow.removeAllViews()
+        val tabsRow = dayTabsRow ?: return
+        tabsRow.removeAllViews()
         for (dow in days) {
             val active = dow == selectedDay
             val tab = TextView(this).apply {
@@ -412,4 +429,44 @@ class MainActivity : Activity() {
                 background = if (active) {
                     glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 20)
                 } else {
-                    glassBox("#C2101F38", "#C2080E1A", "#44BAE6
+                    glassBox("#C2101F38", "#C2080E1A", "#44BAE6FD", 20)
+                }
+                setPadding(dp(10), dp(9), dp(10), dp(9))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                }
+                setOnClickListener {
+                    selectedDay = dow
+                    renderTabs()
+                    renderLessons()
+                    updateTimelineBar()
+                }
+            }
+            tabsRow.addView(tab)
+        }
+    }
+
+    private fun renderLessons() {
+        val container = lessonsContainer ?: return
+        container.removeAllViews()
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        dayTitleTv?.text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+
+        for (lesson in ScheduleData.getLessonsForDay(selectedDay)) {
+            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
+            val savedHw = prefs.getString(key, "").orEmpty()
+
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 28)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(12) }
+            }
+
+            val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
+            card.addView(TextView(this).apply {
+                text = "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}$roomSu
