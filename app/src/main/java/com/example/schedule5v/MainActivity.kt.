@@ -52,7 +52,9 @@ class MainActivity : Activity() {
         Calendar.TUESDAY,
         Calendar.WEDNESDAY,
         Calendar.THURSDAY,
-        Calendar.FRIDAY
+        Calendar.FRIDAY,
+        Calendar.SATURDAY,
+        Calendar.SUNDAY
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,13 +74,13 @@ class MainActivity : Activity() {
                         Color.parseColor("#03050A")
                     )
                 )
-                setPadding(dp(16), dp(24), dp(16), dp(16))
+                setPadding(dp(14), dp(22), dp(14), dp(14))
             }
 
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 30)
-                setPadding(dp(18), dp(16), dp(18), dp(16))
+                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 28)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
             }
 
             val topRow = LinearLayout(this).apply {
@@ -89,7 +91,7 @@ class MainActivity : Activity() {
             val titleTv = TextView(this).apply {
                 text = "🧊 Schedule 5V"
                 setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 21f
+                textSize = 20f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -102,8 +104,8 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#E0F2FE"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 20)
-                setPadding(dp(12), dp(7), dp(12), dp(7))
+                background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 18)
+                setPadding(dp(10), dp(6), dp(10), dp(6))
                 setOnClickListener { toggleDepartureEditor() }
             }
 
@@ -113,7 +115,7 @@ class MainActivity : Activity() {
             val infoRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, 0)
+                setPadding(0, dp(6), 0, 0)
             }
 
             dayTitleTv = TextView(this).apply {
@@ -305,10 +307,10 @@ class MainActivity : Activity() {
             updateTimelineBar()
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
-                text = "Schedule 5V\nОшибка запуска: ${e.message ?: "неизвестно"}"
+                text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#081326"))
-                setPadding(dp(20), dp(40), dp(20), dp(20))
+                setPadding(48, 96, 48, 48)
             }
             setContentView(fallback)
         }
@@ -370,14 +372,14 @@ class MainActivity : Activity() {
         val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
-        var statusText = "📅 Выходной"
-        var remainingText = ""
+        var statusText = "🌴 Выходной"
+        var remainingText = "Уроков нет"
         var progress = 0f
 
         if (lessons.isEmpty()) {
-            statusText = "🌴 Выходной · уроков нет"
-            remainingText = "Выход: ${ScheduleData.formatMinutes(departureMin)}"
-            progress = 0f
+            statusText = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
+            remainingText = "Отдых"
+            progress = 1f
         } else if (realDow != selectedDay) {
             val first = lessons.first()
             val last = lessons.last()
@@ -476,4 +478,4 @@ class MainActivity : Activity() {
             "англ" in s ->
                 "1. Выпиши незнакомые слова и посмотри перевод.\n2. Определи время глагола и число.\n3. Прочитай вслух и проверь порядок слов."
             "биол" in s || "геогр" in s ->
-                "1. Выдели главные термины и определения.\n2. С
+             
