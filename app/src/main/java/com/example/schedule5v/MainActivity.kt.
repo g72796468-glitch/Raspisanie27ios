@@ -478,4 +478,211 @@ class MainActivity : Activity() {
             "англ" in s ->
                 "1. Выпиши незнакомые слова и посмотри перевод.\n2. Определи время глагола и число.\n3. Прочитай вслух и проверь порядок слов."
             "биол" in s || "геогр" in s ->
-             
+                "1. Выдели главные термины и определения.\n2. Свяжи тему с примером из жизни или карты.\n3. Перескажи суть одним абзацем."
+            else ->
+                "1. Разбей задание на маленькие шаги.\n2. Сначала выполни самую понятную часть.\n3. Перед сдачей сверься с условием."
+        }
+        return "Задание: $task\n$base"
+    }
+
+    private fun showAlicePanel(subject: String, hwText: String) {
+        aliceTitleTv?.text = "✨ Алиса ИИ · $subject"
+        aliceBodyTv?.text = buildAliceTip(subject, hwText)
+        aliceBox?.visibility = View.VISIBLE
+        refreshStreakAndWidget()
+    }
+
+    private fun renderTabs() {
+        val tabsRow = dayTabsRow ?: return
+        tabsRow.removeAllViews()
+        for (dow in days) {
+            val active = dow == selectedDay
+            val tab = TextView(this).apply {
+                text = ScheduleData.dayShortName(dow)
+                gravity = Gravity.CENTER
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (active) Color.parseColor("#F0F9FF") else Color.parseColor("#94A3B8"))
+                background = if (active) {
+                    glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 16)
+                } else {
+                    glassBox("#C2101F38", "#C2080E1A", "#44BAE6FD", 16)
+                }
+                setPadding(dp(4), dp(8), dp(4), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+                setOnClickListener {
+                    selectedDay = dow
+                    renderTabs()
+                    renderLessons()
+                    updateTimelineBar()
+                }
+            }
+            tabsRow.addView(tab)
+        }
+    }
+
+    private fun renderLessons() {
+        val container = lessonsContainer ?: return
+        container.removeAllViews()
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        dayTitleTv?.text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        if (lessons.isEmpty()) {
+            val weekendCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 28)
+                setPadding(dp(18), dp(18), dp(18), dp(18))
+            }
+            weekendCard.addView(TextView(this).apply {
+                text = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 17f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            weekendCard.addView(TextView(this).apply {
+                text = "Уроков нет. Можно спокойно отдохнуть или заранее записать заметку на следующий день."
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 13f
+                setPadding(0, dp(8), 0, dp(12))
+            })
+
+            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_note"
+            val savedNote = prefs.getString(key, "").orEmpty()
+            val noteInput = EditText(this).apply {
+                hint = "Заметка на выходной или ДЗ на понедельник..."
+                setText(savedNote)
+                setTextColor(Color.parseColor("#E2E8F0"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+            }
+            weekendCard.addView(noteInput)
+
+            val saveBtn = Button(this).apply {
+                text = "💾 Сохранить заметку"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 12f
+                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+                setOnClickListener {
+                    prefs.edit().putString(key, noteInput.text.toString().trim()).apply()
+                    refreshStreakAndWidget()
+                    Toast.makeText(this@MainActivity, "💾 Заметка сохранена", Toast.LENGTH_SHORT).show()
+                }
+            }
+            weekendCard.addView(saveBtn)
+            container.addView(weekendCard)
+            return
+        }
+
+        for (lesson in lessons) {
+            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
+            val savedHw = prefs.getString(key, "").orEmpty()
+
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 28)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(12) }
+            }
+
+            val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
+            card.addView(TextView(this).apply {
+                text = "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}$roomSuffix"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+
+            card.addView(TextView(this).apply {
+                text = lesson.timeLabel
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 12f
+                setPadding(0, dp(2), 0, dp(8))
+            })
+
+            val input = EditText(this).apply {
+                hint = "Домашнее задание..."
+                setText(savedHw)
+                setTextColor(Color.parseColor("#E2E8F0"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+            }
+            card.addView(input)
+
+            val btnRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            }
+
+            val saveBtn = Button(this).apply {
+                text = "💾 Сохранить"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 12f
+                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(4)
+                }
+                setOnClickListener {
+                    prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    refreshStreakAndWidget()
+                    Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            val aliceBtn = Button(this).apply {
+                text = "✨ Алиса ИИ"
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 12f
+                background = glassBox("#CC102C4F", "#CC071324", "#777DD3FC", 18)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(4)
+                }
+                setOnClickListener {
+                    showAlicePanel(lesson.subject, input.text.toString().trim())
+                }
+            }
+
+            btnRow.addView(saveBtn)
+            btnRow.addView(aliceBtn)
+            card.addView(btnRow)
+
+            container.addView(card)
+        }
+    }
+
+    private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor(top), Color.parseColor(bottom))
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            setStroke(dp(1), Color.parseColor(stroke))
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        val density = resources?.displayMetrics?.density ?: 1f
+        return (value * density).toInt()
+    }
+}
