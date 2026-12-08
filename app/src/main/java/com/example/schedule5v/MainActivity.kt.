@@ -13,8 +13,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -36,8 +36,7 @@ class MainActivity : Activity() {
 
     private var timelineStatusTv: TextView? = null
     private var timelineRemainingTv: TextView? = null
-    private var timelineFillView: View? = null
-    private var timelineBarTrack: FrameLayout? = null
+    private var timelineProgressBar: ProgressBar? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickerRunnable = object : Runnable {
@@ -66,21 +65,14 @@ class MainActivity : Activity() {
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(
-                        Color.parseColor("#183766"),
-                        Color.parseColor("#081326"),
-                        Color.parseColor("#03050A")
-                    )
-                )
-                setPadding(dp(14), dp(22), dp(14), dp(14))
+                setBackgroundColor(Color.parseColor("#081326"))
+                setPadding(dp(12), dp(20), dp(12), dp(12))
             }
 
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 28)
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 26)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
             }
 
             val topRow = LinearLayout(this).apply {
@@ -91,7 +83,7 @@ class MainActivity : Activity() {
             val titleTv = TextView(this).apply {
                 text = "🧊 Schedule 5V"
                 setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 20f
+                textSize = 19f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -146,7 +138,7 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(10) }
+                ).apply { topMargin = dp(8) }
             }
 
             departureInput = EditText(this).apply {
@@ -180,11 +172,11 @@ class MainActivity : Activity() {
             val timelineCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = glassBox("#DF142A4D", "#EC060C17", "#887DD3FC", 24)
-                setPadding(dp(16), dp(12), dp(16), dp(14))
+                setPadding(dp(14), dp(10), dp(14), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(10) }
+                ).apply { topMargin = dp(8) }
             }
 
             val timelineTop = LinearLayout(this).apply {
@@ -195,7 +187,7 @@ class MainActivity : Activity() {
             timelineStatusTv = TextView(this).apply {
                 text = "⏳ Линейка времени"
                 setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 13f
+                textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -211,40 +203,30 @@ class MainActivity : Activity() {
             timelineTop.addView(timelineRemainingTv)
             timelineCard.addView(timelineTop)
 
-            timelineBarTrack = FrameLayout(this).apply {
-                background = glassBox("#B8081120", "#C804070E", "#447DD3FC", 10)
+            timelineProgressBar = ProgressBar(
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
+            ).apply {
+                max = 100
+                progress = 35
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(10)
+                    dp(14)
                 ).apply { topMargin = dp(8) }
             }
-
-            timelineFillView = View(this).apply {
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(
-                        Color.parseColor("#38BDF8"),
-                        Color.parseColor("#60A5FA")
-                    )
-                ).apply {
-                    cornerRadius = dp(10).toFloat()
-                }
-                layoutParams = FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT)
-            }
-
-            timelineBarTrack?.addView(timelineFillView)
-            timelineCard.addView(timelineBarTrack)
+            timelineCard.addView(timelineProgressBar)
             root.addView(timelineCard)
 
             aliceBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = View.GONE
                 background = glassBox("#E8162F54", "#F4060B14", "#997DD3FC", 24)
-                setPadding(dp(16), dp(12), dp(16), dp(14))
+                setPadding(dp(14), dp(10), dp(14), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(10) }
+                ).apply { topMargin = dp(8) }
             }
 
             val aliceTop = LinearLayout(this).apply {
@@ -284,7 +266,7 @@ class MainActivity : Activity() {
 
             dayTabsRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                setPadding(0, dp(12), 0, dp(12))
+                setPadding(0, dp(10), 0, dp(10))
             }
             root.addView(dayTabsRow)
 
@@ -373,19 +355,19 @@ class MainActivity : Activity() {
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
         var statusText = "🌴 Выходной"
-        var remainingText = "Уроков нет"
-        var progress = 0f
+        var remainingText = "Отдых"
+        var progressPercent = 100
 
         if (lessons.isEmpty()) {
             statusText = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
             remainingText = "Отдых"
-            progress = 1f
+            progressPercent = 100
         } else if (realDow != selectedDay) {
             val first = lessons.first()
             val last = lessons.last()
             statusText = "🗓️ ${ScheduleData.dayShortName(selectedDay)}: ${first.timeLabel.substringBefore("–")} – ${last.timeLabel.substringAfter("–")}"
             remainingText = "${lessons.size} ур."
-            progress = 0.25f
+            progressPercent = 30
         } else {
             val activeLesson = lessons.find { nowMin in it.startMin until it.endMin }
             val firstLesson = lessons.first()
@@ -394,30 +376,33 @@ class MainActivity : Activity() {
             if (activeLesson != null) {
                 val left = activeLesson.endMin - nowMin
                 val total = maxOf(1, activeLesson.endMin - activeLesson.startMin)
-                progress = ((nowMin - activeLesson.startMin).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                progressPercent = (((nowMin - activeLesson.startMin).toFloat() / total.toFloat()) * 100f)
+                    .toInt().coerceIn(8, 100)
                 statusText = "📘 Идёт ${activeLesson.number} урок: ${activeLesson.subject}"
                 remainingText = "Осталось ${formatRemaining(left)}"
             } else if (nowMin < departureMin) {
                 val left = departureMin - nowMin
                 val startWindow = maxOf(0, departureMin - 60)
                 val total = maxOf(1, departureMin - startWindow)
-                progress = if (nowMin >= startWindow) {
-                    ((nowMin - startWindow).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                progressPercent = if (nowMin >= startWindow) {
+                    (((nowMin - startWindow).toFloat() / total.toFloat()) * 100f)
+                        .toInt().coerceIn(8, 100)
                 } else {
-                    0.05f
+                    12
                 }
                 statusText = "🧤 До выхода из дома (${ScheduleData.formatMinutes(departureMin)})"
                 remainingText = "Осталось ${formatRemaining(left)}"
             } else if (nowMin < firstLesson.startMin) {
                 val left = firstLesson.startMin - nowMin
                 val total = maxOf(1, firstLesson.startMin - departureMin)
-                progress = ((nowMin - departureMin).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                progressPercent = (((nowMin - departureMin).toFloat() / total.toFloat()) * 100f)
+                    .toInt().coerceIn(8, 100)
                 statusText = "🚶 До 1 урока: ${firstLesson.subject}"
                 remainingText = "Осталось ${formatRemaining(left)}"
             } else if (nowMin >= lastLesson.endMin) {
                 statusText = "✅ Уроки на сегодня закончились"
                 remainingText = "0 мин"
-                progress = 1f
+                progressPercent = 100
             } else {
                 var breakStart = firstLesson.endMin
                 var nextLesson = lessons.drop(1).first()
@@ -432,7 +417,8 @@ class MainActivity : Activity() {
                 }
                 val left = nextLesson.startMin - nowMin
                 val total = maxOf(1, nextLesson.startMin - breakStart)
-                progress = ((nowMin - breakStart).toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                progressPercent = (((nowMin - breakStart).toFloat() / total.toFloat()) * 100f)
+                    .toInt().coerceIn(8, 100)
                 statusText = "☕ Перемена → ${nextLesson.number} урок: ${nextLesson.subject}"
                 remainingText = "Осталось ${formatRemaining(left)}"
             }
@@ -440,19 +426,7 @@ class MainActivity : Activity() {
 
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
-
-        val track = timelineBarTrack ?: return
-        val fill = timelineFillView ?: return
-        track.post {
-            val trackWidth = track.width
-            if (trackWidth > 0) {
-                val targetWidth = (trackWidth * progress).toInt().coerceIn(0, trackWidth)
-                fill.layoutParams = FrameLayout.LayoutParams(
-                    targetWidth,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-            }
-        }
+        timelineProgressBar?.progress = progressPercent
     }
 
     private fun refreshStreakAndWidget() {
@@ -508,7 +482,7 @@ class MainActivity : Activity() {
                 } else {
                     glassBox("#C2101F38", "#C2080E1A", "#44BAE6FD", 16)
                 }
-                setPadding(dp(4), dp(8), dp(4), dp(8))
+                setPadding(dp(2), dp(8), dp(2), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(2)
                     marginEnd = dp(2)
@@ -534,17 +508,17 @@ class MainActivity : Activity() {
         if (lessons.isEmpty()) {
             val weekendCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 28)
-                setPadding(dp(18), dp(18), dp(18), dp(18))
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 26)
+                setPadding(dp(16), dp(16), dp(16), dp(16))
             }
             weekendCard.addView(TextView(this).apply {
                 text = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
                 setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 17f
+                textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
             })
             weekendCard.addView(TextView(this).apply {
-                text = "Уроков нет. Можно спокойно отдохнуть или заранее записать заметку на следующий день."
+                text = "Уроков нет. Можно спокойно отдохнуть или записать заметку на понедельник."
                 setTextColor(Color.parseColor("#BAE6FD"))
                 textSize = 13f
                 setPadding(0, dp(8), 0, dp(12))
@@ -590,12 +564,12 @@ class MainActivity : Activity() {
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 28)
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 26)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(12) }
+                ).apply { bottomMargin = dp(10) }
             }
 
             val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
@@ -629,7 +603,7 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(10) }
+                ).apply { topMargin = dp(8) }
             }
 
             val saveBtn = Button(this).apply {
