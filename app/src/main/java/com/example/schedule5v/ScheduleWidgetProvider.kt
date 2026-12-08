@@ -69,6 +69,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val storedDay = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
             val day = if (storedDay in SCHOOL_DAYS) storedDay else Calendar.MONDAY
             val depStr = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
+            val streak = ScheduleData.getStreak(prefs)
             val lessons = ScheduleData.getLessonsForDay(day)
 
             val bodyText = if (lessons.isEmpty()) {
@@ -76,18 +77,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             } else {
                 lessons.joinToString("\n") { item ->
                     val em = ScheduleData.subjectEmoji(item.subject)
-                    val room = if (item.roomOrNote.isNotBlank()) " (${item.roomOrNote.removePrefix("каб. ")})" else ""
+                    val room = if (item.roomOrNote.isNotBlank()) " · ${item.roomOrNote}" else ""
                     val hw = prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${item.number}", "")
                         .orEmpty().trim()
-                    val hwMark = if (hw.isNotEmpty()) " · ДЗ: $hw" else ""
-                    "${item.number}. $em ${item.subject}$room$hwMark"
+                    val hwMark = if (hw.isNotEmpty()) "\n    ↳ ДЗ: $hw" else ""
+                    "${item.number}. $em ${item.subject}$room (${item.timeLabel})$hwMark"
                 }
             }
 
+            val firstTime = lessons.firstOrNull()?.timeLabel?.substringBefore("–") ?: "--:--"
+            val lastTime = lessons.lastOrNull()?.timeLabel?.substringAfter("–") ?: "--:--"
+            val footerText = if (lessons.isNotEmpty()) {
+                "🕒 $firstTime–$lastTime  ·  🔥 $streak дн.  ·  тап — след. день"
+            } else {
+                "🔥 $streak дн.  ·  тап — след. день"
+            }
+
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setTextViewText(R.id.widget_header, "5В · ${ScheduleData.dayFullName(day)} (тап — день)")
-                setTextViewText(R.id.widget_departure, "🧤 Выход: $depStr · Уроков: ${lessons.size}")
-                setTextViewText(R.id.widget_lessons, bodyText)
+                setTextViewText(R.id.widget_header, "🧊 5В · ${ScheduleData.dayFullName(day)}")
+                setTextViewText(R.id.widget_departure, "🧤 Выход: $depStr  ·  Уроков: ${lessons.size}")
+                setTextViewText(R.id.widget_lessons, "$bodyText\n\n$footerText")
 
                 val cycleIntent = Intent(context, ScheduleWidgetProvider::class.java).apply {
                     action = ACTION_CYCLE_DAY
