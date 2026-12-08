@@ -45,18 +45,18 @@ class MainActivity : Activity() {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(
-                    Color.parseColor("#16315C"),
-                    Color.parseColor("#081224"),
-                    Color.parseColor("#04060D")
+                    Color.parseColor("#183766"),
+                    Color.parseColor("#081326"),
+                    Color.parseColor("#03050A")
                 )
             )
-            setPadding(dp(16), dp(22), dp(16), dp(16))
+            setPadding(dp(16), dp(24), dp(16), dp(16))
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = glassBox("#E81F4478", "#F5070D1A", "#99D6F3FF", 26)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 30)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
         }
 
         val topRow = LinearLayout(this).apply {
@@ -80,8 +80,8 @@ class MainActivity : Activity() {
             setTextColor(Color.parseColor("#E0F2FE"))
             textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
-            background = glassBox("#D9183B66", "#D90A192E", "#77BAE6FD", 14)
-            setPadding(dp(10), dp(6), dp(10), dp(6))
+            background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 20)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
             setOnClickListener { showDepartureDialog() }
         }
 
@@ -91,7 +91,7 @@ class MainActivity : Activity() {
         val infoRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(6), 0, 0)
+            setPadding(0, dp(8), 0, 0)
         }
 
         dayTitleTv = TextView(this).apply {
@@ -118,7 +118,7 @@ class MainActivity : Activity() {
 
         dayTabsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(12), 0, dp(10))
+            setPadding(0, dp(12), 0, dp(12))
         }
         root.addView(dayTabsRow)
 
@@ -152,17 +152,17 @@ class MainActivity : Activity() {
         val task = if (hwText.isBlank()) "задание не записано" else "«$hwText»"
         val base = when {
             "матем" in s || "геометр" in s ->
-                "1. Перепиши условие и выдели числа.\n2. Определи, что нужно найти.\n3. Сначала сделай действие в скобках, потом умножение/деление и проверь ответ в обратную сторону."
+                "1. Перепиши условие и выдели числа.\n2. Определи, что нужно найти.\n3. Сначала выполни действия в скобках, затем умножение/деление и проверь ответ."
             "русск" in s ->
-                "1. Найди грамматическую основу (кто/что и что делает).\n2. Выдели орфограмму и подбери проверочное слово.\n3. Проверь знаки препинания в конце и при однородных членах."
+                "1. Найди грамматическую основу (кто/что и что делает).\n2. Выдели орфограмму и подбери проверочное слово.\n3. Проверь знаки препинания."
             "литер" in s ->
                 "1. Выпиши главных героев и место действия.\n2. Отметь ключевые поступки персонажей.\n3. Сформулируй главную мысль своими словами (2–3 предложения)."
             "истор" in s ->
-                "1. Выпиши даты, имена и названия событий.\n2. Ответь на вопросы: где это происходило, почему началось и к чему привело.\n3. Составь короткий план из 3–4 пунктов."
+                "1. Выпиши даты, имена и названия событий.\n2. Ответь: где происходило, почему началось и к чему привело.\n3. Составь короткий план из 3–4 пунктов."
             "англ" in s ->
-                "1. Выпиши незнакомые слова и посмотри перевод.\n2. Определи время глагола и число (единственное или множественное).\n3. Прочитай предложение вслух и проверь порядок слов."
+                "1. Выпиши незнакомые слова и посмотри перевод.\n2. Определи время глагола и число.\n3. Прочитай вслух и проверь порядок слов."
             "биол" in s || "геогр" in s ->
-                "1. Выдели главные термины и определения.\n2. Свяжи тему с примером из жизни или карты.\n3. Перескажи суть одним абзацем без подглядывания."
+                "1. Выдели главные термины и определения.\n2. Свяжи тему с примером из жизни или карты.\n3. Перескажи суть одним абзацем."
             else ->
                 "1. Разбей задание на маленькие шаги.\n2. Сначала выполни самую понятную часть.\n3. Перед сдачей сверься с условием."
         }
@@ -170,28 +170,9 @@ class MainActivity : Activity() {
     }
 
     private fun showAliceDialog(subject: String, hwText: String) {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = glassBox("#F7102442", "#FC060A14", "#77BAE6FD", 22)
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-        }
-
-        box.addView(TextView(this).apply {
-            text = "✨ Алиса ИИ · Помощник по ДЗ"
-            setTextColor(Color.parseColor("#7DD3FC"))
-            textSize = 16f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-
-        box.addView(TextView(this).apply {
-            text = buildAliceTip(subject, hwText)
-            setTextColor(Color.parseColor("#E2E8F0"))
-            textSize = 13f
-            setPadding(0, dp(10), 0, 0)
-        })
-
         AlertDialog.Builder(this)
-            .setView(box)
+            .setTitle("✨ Алиса ИИ · $subject")
+            .setMessage(buildAliceTip(subject, hwText))
             .setPositiveButton("Понятно") { _, _ -> refreshStreakAndWidget() }
             .show()
     }
@@ -200,36 +181,18 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val current = ScheduleData.getDepartureMinutes(prefs)
 
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = glassBox("#F7102442", "#FC060A14", "#77BAE6FD", 22)
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-        }
-
-        box.addView(TextView(this).apply {
-            text = "🧤 Время выхода из дома"
-            setTextColor(Color.parseColor("#7DD3FC"))
-            textSize = 16f
-            setTypeface(typeface, Typeface.BOLD)
-        })
-
         val input = EditText(this).apply {
             hint = "ЧЧ:ММ (например 07:40)"
             setText(ScheduleData.formatMinutes(current))
             setTextColor(Color.parseColor("#F0F9FF"))
-            setHintTextColor(Color.parseColor("#64748B"))
-            textSize = 14f
-            background = glassBox("#D90B1526", "#E6050811", "#557DD3FC", 12)
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(10) }
+            setHintTextColor(Color.parseColor("#94A3B8"))
+            textSize = 15f
+            setPadding(dp(16), dp(12), dp(16), dp(12))
         }
-        box.addView(input)
 
         AlertDialog.Builder(this)
-            .setView(box)
+            .setTitle("🧤 Время выхода из дома")
+            .setView(input)
             .setPositiveButton("Сохранить") { _, _ ->
                 val parts = input.text.toString().trim().replace(".", ":").split(":")
                 val h = parts.getOrNull(0)?.toIntOrNull()
@@ -259,11 +222,11 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(if (active) Color.parseColor("#F0F9FF") else Color.parseColor("#94A3B8"))
                 background = if (active) {
-                    glassBox("#F20284C7", "#F2075985", "#99BAE6FD", 14)
+                    glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 20)
                 } else {
-                    glassBox("#C20F1C33", "#C2080E1A", "#38BAE6FD", 14)
+                    glassBox("#C2101F38", "#C2080E1A", "#44BAE6FD", 20)
                 }
-                setPadding(dp(10), dp(8), dp(10), dp(8))
+                setPadding(dp(10), dp(9), dp(10), dp(9))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(3)
                     marginEnd = dp(3)
@@ -289,12 +252,12 @@ class MainActivity : Activity() {
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8172C4E", "#F2070C17", "#77C7EEFF", 22)
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 28)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
+                ).apply { bottomMargin = dp(12) }
             }
 
             val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
@@ -318,8 +281,8 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#E2E8F0"))
                 setHintTextColor(Color.parseColor("#64748B"))
                 textSize = 13f
-                background = glassBox("#BD0B1526", "#D6050811", "#447DD3FC", 12)
-                setPadding(dp(10), dp(8), dp(10), dp(8))
+                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
             }
             card.addView(input)
 
@@ -328,14 +291,14 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8) }
+                ).apply { topMargin = dp(10) }
             }
 
             val saveBtn = Button(this).apply {
                 text = "💾 Сохранить"
                 setTextColor(Color.parseColor("#E0F2FE"))
                 textSize = 12f
-                background = glassBox("#CC143A66", "#CC0A1F38", "#557DD3FC", 12)
+                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(4)
@@ -351,7 +314,7 @@ class MainActivity : Activity() {
                 text = "✨ Алиса ИИ"
                 setTextColor(Color.parseColor("#BAE6FD"))
                 textSize = 12f
-                background = glassBox("#CC0F294A", "#CC071324", "#667DD3FC", 12)
+                background = glassBox("#CC102C4F", "#CC071324", "#777DD3FC", 18)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(4)
