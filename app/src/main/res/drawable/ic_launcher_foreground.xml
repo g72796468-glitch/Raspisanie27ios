@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Стеклянный внутренний квадрат со скруглением -->
+    <path
+        android:fillColor="#223863B0"
+        android:strokeColor="#99BAE6FD"
+        android:strokeWidth="2"
+        android:pathData="M24,24 L84,24 A6,6 0 0,1 90,30 L90,78 A6,6 0 0,1 84,84 L24,84 A6,6 0 0,1 18,78 L18,30 A6,6 0 0,1 24,24 Z" />
+
+    <!-- Верхний стеклянный блик -->
+    <path
+        android:fillColor="#33E0F2FE"
+        android:pathData="M25,25 L83,25 L83,46 L25,46 Z" />
+
+    <!-- Ледяной кристалл сверху -->
+    <path
+        android:fillColor="#7DD3FC"
+        android:pathData="M54,31 L62,39 L54,47 L46,39 Z" />
+
+    <!-- Стилизованная цифра 5 -->
+    <path
+        android:fillColor="#F0F9FF"
+        android:pathData="M31,53 L47,53 L47,57 L35,57 L35,62 Q47,62 47,70 Q47,78 36,78 Q31,78 29,76 L31,72 Q33,74 36,74 Q42,74 42,70 Q42,66 31,66 Z" />
+
+    <!-- Стилизованная буква В -->
+    <path
+        android:fillColor="#7DD3FC"
+        android:pathData="M55,53 L68,53 Q76,53 76,59 Q76,63 72,65 Q77,67 77,72 Q77,78 68,78 L55,78 Z M60,57 L60,63 L67,63 Q71,63 71,60 Q71,57 67,57 Z M60,67 L60,74 L68,74 Q72,74 72,70.5 Q72,67 68,67 Z" />
+
+</vector>
