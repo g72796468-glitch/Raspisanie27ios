@@ -1,0 +1,285 @@
+package com.example.schedule5v
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.util.Calendar
+
+class MainActivity : Activity() {
+
+    private var selectedDay = Calendar.MONDAY
+    private lateinit var dayTabsRow: LinearLayout
+    private lateinit var lessonsContainer: LinearLayout
+    private lateinit var departureBtn: Button
+    private lateinit var dayTitleTv: TextView
+
+    private val days = listOf(
+        Calendar.MONDAY,
+        Calendar.TUESDAY,
+        Calendar.WEDNESDAY,
+        Calendar.THURSDAY,
+        Calendar.FRIDAY
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+        selectedDay = if (today in days) today else Calendar.MONDAY
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(
+                    Color.parseColor("#16315C"),
+                    Color.parseColor("#081224"),
+                    Color.parseColor("#04060D")
+                )
+            )
+            setPadding(dp(16), dp(22), dp(16), dp(16))
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#E81F4478", "#F5070D1A", "#99D6F3FF", 26)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val titleTv = TextView(this).apply {
+            text = "🧊 Schedule 5V"
+            setTextColor(Color.parseColor("#F0F9FF"))
+            textSize = 21f
+            setTypeface(typeface, Typeface.BOLD)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
+
+        departureBtn = Button(this).apply {
+            text = "🧤 Выход $depText"
+            setTextColor(Color.parseColor("#E0F2FE"))
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            background = glassBox("#D9183B66", "#D90A192E", "#77BAE6FD", 14)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+            setOnClickListener { showDepartureDialog() }
+        }
+
+        topRow.addView(titleTv)
+        topRow.addView(departureBtn)
+
+        dayTitleTv = TextView(this).apply {
+            text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+            setTextColor(Color.parseColor("#7DD3FC"))
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(6), 0, 0)
+        }
+
+        header.addView(topRow)
+        header.addView(dayTitleTv)
+        root.addView(header)
+
+        dayTabsRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(12), 0, dp(10))
+        }
+        root.addView(dayTabsRow)
+
+        val scroll = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        }
+        lessonsContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        scroll.addView(lessonsContainer)
+        root.addView(scroll)
+
+        setContentView(root)
+        renderTabs()
+        renderLessons()
+    }
+
+    private fun showDepartureDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val current = ScheduleData.getDepartureMinutes(prefs)
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#F7102442", "#FC060A14", "#77BAE6FD", 22)
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+        }
+
+        box.addView(TextView(this).apply {
+            text = "🧤 Время выхода из дома"
+            setTextColor(Color.parseColor("#7DD3FC"))
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+        })
+
+        val input = EditText(this).apply {
+            hint = "ЧЧ:ММ (например 07:40)"
+            setText(ScheduleData.formatMinutes(current))
+            setTextColor(Color.parseColor("#F0F9FF"))
+            setHintTextColor(Color.parseColor("#64748B"))
+            textSize = 14f
+            background = glassBox("#D90B1526", "#E6050811", "#557DD3FC", 12)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(10) }
+        }
+        box.addView(input)
+
+        AlertDialog.Builder(this)
+            .setView(box)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val parts = input.text.toString().trim().replace(".", ":").split(":")
+                val h = parts.getOrNull(0)?.toIntOrNull()
+                val m = parts.getOrNull(1)?.toIntOrNull()
+                if (parts.size == 2 && h != null && m != null && h in 0..23 && m in 0..59) {
+                    val total = h * 60 + m
+                    prefs.edit().putInt(ScheduleData.KEY_DEPARTURE_MIN, total).apply()
+                    departureBtn.text = "🧤 Выход ${ScheduleData.formatMinutes(total)}"
+                    Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Формат ЧЧ:ММ", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    private fun renderTabs() {
+        dayTabsRow.removeAllViews()
+        for (dow in days) {
+            val active = dow == selectedDay
+            val tab = TextView(this).apply {
+                text = ScheduleData.dayShortName(dow)
+                gravity = Gravity.CENTER
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (active) Color.parseColor("#F0F9FF") else Color.parseColor("#94A3B8"))
+                background = if (active) {
+                    glassBox("#F20284C7", "#F2075985", "#99BAE6FD", 14)
+                } else {
+                    glassBox("#C20F1C33", "#C2080E1A", "#38BAE6FD", 14)
+                }
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                }
+                setOnClickListener {
+                    selectedDay = dow
+                    renderTabs()
+                    renderLessons()
+                }
+            }
+            dayTabsRow.addView(tab)
+        }
+    }
+
+    private fun renderLessons() {
+        lessonsContainer.removeAllViews()
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        dayTitleTv.text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+
+        for (lesson in ScheduleData.getLessonsForDay(selectedDay)) {
+            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
+            val savedHw = prefs.getString(key, "").orEmpty()
+
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8172C4E", "#F2070C17", "#77C7EEFF", 22)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+            }
+
+            val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
+            card.addView(TextView(this).apply {
+                text = "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}$roomSuffix"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+
+            card.addView(TextView(this).apply {
+                text = lesson.timeLabel
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 12f
+                setPadding(0, dp(2), 0, dp(8))
+            })
+
+            val input = EditText(this).apply {
+                hint = "Домашнее задание..."
+                setText(savedHw)
+                setTextColor(Color.parseColor("#E2E8F0"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                background = glassBox("#BD0B1526", "#D6050811", "#447DD3FC", 12)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+            }
+            card.addView(input)
+
+            val saveBtn = Button(this).apply {
+                text = "💾 Сохранить ДЗ"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 12f
+                background = glassBox("#CC143A66", "#CC0A1F38", "#557DD3FC", 12)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+                setOnClickListener {
+                    prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
+                }
+            }
+            card.addView(saveBtn)
+
+            lessonsContainer.addView(card)
+        }
+    }
+
+    private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor(top), Color.parseColor(bottom))
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            setStroke(dp(1), Color.parseColor(stroke))
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+}
