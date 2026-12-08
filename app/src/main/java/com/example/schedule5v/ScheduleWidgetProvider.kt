@@ -25,17 +25,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         super.onReceive(context, intent)
         if (intent.action == ACTION_CYCLE_DAY) {
             val prefs = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-            val days = listOf(
-                Calendar.MONDAY,
-                Calendar.TUESDAY,
-                Calendar.WEDNESDAY,
-                Calendar.THURSDAY,
-                Calendar.FRIDAY
-            )
             val current = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
-            val idx = days.indexOf(current)
-            val next = days[(idx + 1) % days.size]
-            prefs.edit().putInt(KEY_WIDGET_DAY, next).apply()
+            val idx = SCHOOL_DAYS.indexOf(current)
+            val nextIdx = if (idx >= 0) (idx + 1) % SCHOOL_DAYS.size else 0
+            val nextDay = SCHOOL_DAYS[nextIdx]
+            prefs.edit().putInt(KEY_WIDGET_DAY, nextDay).commit()
             refreshAll(context)
         }
     }
@@ -44,12 +38,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_CYCLE_DAY = "com.example.schedule5v.ACTION_CYCLE_DAY"
         private const val KEY_WIDGET_DAY = "widget_selected_day"
 
+        private val SCHOOL_DAYS = listOf(
+            Calendar.MONDAY,
+            Calendar.TUESDAY,
+            Calendar.WEDNESDAY,
+            Calendar.THURSDAY,
+            Calendar.FRIDAY
+        )
+
         private fun currentSchoolDay(): Int {
             val dow = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-            return when (dow) {
-                Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY -> dow
-                else -> Calendar.MONDAY
-            }
+            return if (dow in SCHOOL_DAYS) dow else Calendar.MONDAY
         }
 
         fun refreshAll(context: Context) {
@@ -67,14 +66,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val prefs = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-            val day = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
+            val storedDay = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
+            val day = if (storedDay in SCHOOL_DAYS) storedDay else Calendar.MONDAY
             val depStr = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
             val lessons = ScheduleData.getLessonsForDay(day)
 
             val bodyText = if (lessons.isEmpty()) {
                 "Выходной · нажми, чтобы сменить день"
             } else {
-                lessons.take(5).joinToString("\n") { item ->
+                lessons.joinToString("\n") { item ->
                     val em = ScheduleData.subjectEmoji(item.subject)
                     val room = if (item.roomOrNote.isNotBlank()) " (${item.roomOrNote.removePrefix("каб. ")})" else ""
                     val hw = prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${item.number}", "")
@@ -91,10 +91,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
                 val cycleIntent = Intent(context, ScheduleWidgetProvider::class.java).apply {
                     action = ACTION_CYCLE_DAY
+                    component = ComponentName(context, ScheduleWidgetProvider::class.java)
                 }
                 val pendingCycle = PendingIntent.getBroadcast(
                     context,
-                    appWidgetId,
+                    1001,
                     cycleIntent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
