@@ -712,7 +712,7 @@ class MainActivity : Activity() {
             })
             card.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
-                progress = lessonProgress
+                progress = 0
                 progressTintList = android.content.res.ColorStateList.valueOf(
                     Color.parseColor(if (lessonProgress == 100) "#34D399" else "#38BDF8")
                 )
@@ -724,6 +724,38 @@ class MainActivity : Activity() {
                 ).apply { bottomMargin = dp(10) }
             })
 
+            val details = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                alpha = 0f
+                setPadding(0, dp(10), 0, 0)
+            }
+            val homeworkHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = glassBox("#A51B2A49", "#8A10182D", "#557DD3FC", 16)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            val homeworkHint = TextView(this).apply {
+                text = if (prefs.getBoolean("${key}_done", false)) "✓ Домашка выполнена"
+                    else if (savedHw.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                setTextColor(Color.parseColor(if (prefs.getBoolean("${key}_done", false)) "#86EFAC" else "#BAE6FD"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val expandIcon = TextView(this).apply {
+                text = "⌄"
+                textSize = 19f
+                setTextColor(Color.parseColor("#A5B4FC"))
+            }
+            homeworkHeader.addView(homeworkHint)
+            homeworkHeader.addView(expandIcon)
+            card.addView(homeworkHeader)
+
             val input = EditText(this).apply {
                 hint = "Домашнее задание..."
                 setText(savedHw)
@@ -733,7 +765,7 @@ class MainActivity : Activity() {
                 background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
                 setPadding(dp(12), dp(9), dp(12), dp(9))
             }
-            card.addView(input)
+            details.addView(input)
 
             val doneKey = "${key}_done"
             val homeworkDone = CheckBox(this).apply {
@@ -745,11 +777,21 @@ class MainActivity : Activity() {
                 setPadding(0, dp(4), 0, 0)
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean(doneKey, checked).apply()
+                    homeworkHint.text = if (checked) "✓ Домашка выполнена"
+                        else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                    homeworkHint.setTextColor(Color.parseColor(if (checked) "#86EFAC" else "#BAE6FD"))
+                    if (checked) {
+                        card.animate().scaleX(1.012f).scaleY(1.012f).setDuration(130L)
+                            .withEndAction { card.animate().scaleX(1f).scaleY(1f).setDuration(220L).start() }.start()
+                        homeworkHint.animate().alpha(0.35f).setDuration(100L).withEndAction {
+                            homeworkHint.animate().alpha(1f).setDuration(220L).start()
+                        }.start()
+                    }
                     refreshStreakAndWidget()
                     Toast.makeText(this@MainActivity, if (checked) "✅ ДЗ отмечено выполненным" else "ДЗ снова отмечено как невыполненное", Toast.LENGTH_SHORT).show()
                 }
             }
-            card.addView(homeworkDone)
+            details.addView(homeworkDone)
 
             val btnRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -791,9 +833,81 @@ class MainActivity : Activity() {
 
             btnRow.addView(saveBtn)
             btnRow.addView(aliceBtn)
-            card.addView(btnRow)
+            details.addView(btnRow)
+            card.addView(details)
+
+            input.addTextChangedListener(object : android.text.TextWatcher {
+                private val autosave = Runnable {
+                    prefs.edit().putString(key, input.text.toString()).apply()
+                    if (!homeworkDone.isChecked) homeworkHint.text =
+                        if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                }
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    handler.removeCallbacks(autosave)
+                    handler.postDelayed(autosave, 450L)
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+
+            homeworkHeader.setOnClickListener {
+                val opening = details.visibility != View.VISIBLE
+                prefs.edit().putBoolean("${key}_expanded", opening).apply()
+                expandIcon.animate().rotation(if (opening) 180f else 0f).setDuration(260L).start()
+                animateExpand(details, opening)
+            }
+
+            card.alpha = 0f
+            card.translationY = dp(16).toFloat()
+            card.animate().alpha(1f).translationY(0f)
+                .setStartDelay((lesson.number - 1) * 45L)
+                .setDuration(380L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .start()
 
             container.addView(card)
+        }
+    }
+
+    private fun animateExpand(view: View, expand: Boolean) {
+        view.animate().cancel()
+        if (expand) {
+            view.visibility = View.VISIBLE
+            view.alpha = 0f
+            view.translationY = -dp(5).toFloat()
+            view.measure(
+                View.MeasureSpec.makeMeasureSpec((view.parent as View).width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+            )
+            val target = view.measuredHeight
+            view.layoutParams.height = 1
+            android.animation.ValueAnimator.ofInt(1, target).apply {
+                duration = 300L
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener {
+                    view.layoutParams.height = it.animatedValue as Int
+                    view.requestLayout()
+                }
+                start()
+            }
+            view.animate().alpha(1f).translationY(0f).setDuration(280L).start()
+        } else {
+            val initial = view.height
+            android.animation.ValueAnimator.ofInt(initial, 0).apply {
+                duration = 220L
+                interpolator = android.view.animation.AccelerateInterpolator()
+                addUpdateListener {
+                    view.layoutParams.height = it.animatedValue as Int
+                    view.requestLayout()
+                }
+                start()
+            }
+            view.animate().alpha(0f).translationY(-dp(4).toFloat()).setDuration(220L)
+                .withEndAction {
+                    view.visibility = View.GONE
+                    view.layoutParams.height = ViewGroup.LayoutParams.WRAP_CONTENT
+                    view.translationY = 0f
+                }.start()
         }
     }
 
