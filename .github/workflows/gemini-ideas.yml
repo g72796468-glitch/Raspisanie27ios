@@ -2,6 +2,11 @@ name: Gemini Product Ideas
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "app/src/main/**"
+      - "app/build.gradle"
 
 permissions:
   contents: read
