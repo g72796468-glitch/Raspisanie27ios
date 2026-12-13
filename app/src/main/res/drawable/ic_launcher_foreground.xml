@@ -4,32 +4,25 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Стеклянный внутренний квадрат со скруглением -->
     <path
-        android:fillColor="#223863B0"
-        android:strokeColor="#99BAE6FD"
-        android:strokeWidth="2"
-        android:pathData="M24,24 L84,24 A6,6 0 0,1 90,30 L90,78 A6,6 0 0,1 84,84 L24,84 A6,6 0 0,1 18,78 L18,30 A6,6 0 0,1 24,24 Z" />
-
-    <!-- Верхний стеклянный блик -->
+        android:fillColor="#17132B"
+        android:strokeColor="#806F9EFF"
+        android:strokeWidth="1.5"
+        android:pathData="M18,10 L90,10 Q98,10 98,18 L98,90 Q98,98 90,98 L18,98 Q10,98 10,90 L10,18 Q10,10 18,10 Z" />
     <path
-        android:fillColor="#33E0F2FE"
-        android:pathData="M25,25 L83,25 L83,46 L25,46 Z" />
-
-    <!-- Ледяной кристалл сверху -->
+        android:fillColor="#30245A"
+        android:pathData="M19,15 L89,15 Q93,15 93,19 L93,42 L15,42 L15,19 Q15,15 19,15 Z" />
     <path
-        android:fillColor="#7DD3FC"
-        android:pathData="M54,31 L62,39 L54,47 L46,39 Z" />
-
-    <!-- Стилизованная цифра 5 -->
+        android:fillColor="#B69CFF"
+        android:pathData="M31,7 L37,7 L37,24 L31,24 Z M71,7 L77,7 L77,24 L71,24 Z" />
     <path
-        android:fillColor="#F0F9FF"
-        android:pathData="M31,53 L47,53 L47,57 L35,57 L35,62 Q47,62 47,70 Q47,78 36,78 Q31,78 29,76 L31,72 Q33,74 36,74 Q42,74 42,70 Q42,66 31,66 Z" />
-
-    <!-- Стилизованная буква В -->
+        android:fillColor="#E9E2FF"
+        android:pathData="M27,51 L57,51 L57,59 L35,59 L35,66 Q56,64 56,78 Q56,91 39,91 Q30,91 24,86 L29,78 Q33,83 39,83 Q47,83 47,77 Q47,70 27,74 Z" />
     <path
-        android:fillColor="#7DD3FC"
-        android:pathData="M55,53 L68,53 Q76,53 76,59 Q76,63 72,65 Q77,67 77,72 Q77,78 68,78 L55,78 Z M60,57 L60,63 L67,63 Q71,63 71,60 Q71,57 67,57 Z M60,67 L60,74 L68,74 Q72,74 72,70.5 Q72,67 68,67 Z" />
-
+        android:fillColor="#B69CFF"
+        android:pathData="M64,51 L77,51 Q91,51 91,62 Q91,68 86,71 Q93,74 93,81 Q93,91 79,91 L64,91 Z M72,59 L72,68 L78,68 Q83,68 83,63.5 Q83,59 78,59 Z M72,75 L72,83 L79,83 Q85,83 85,79 Q85,75 79,75 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.22"
+        android:pathData="M19,15 L89,15 Q93,15 93,19 L93,22 Q54,34 15,22 L15,19 Q15,15 19,15 Z" />
 </vector>
