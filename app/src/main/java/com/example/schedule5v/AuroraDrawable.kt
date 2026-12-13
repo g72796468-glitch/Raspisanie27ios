@@ -15,7 +15,7 @@ import kotlin.math.sin
 /**
  * Soft animated aurora background. Motion stays behind interactive UI.
  */
-class AuroraDrawable : Drawable() {
+class AuroraDrawable(private val theme: Int = 0) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var phase = 0f
 
@@ -29,7 +29,7 @@ class AuroraDrawable : Drawable() {
         val height = bounds.height().toFloat().coerceAtLeast(1f)
         paint.shader = LinearGradient(
             0f, 0f, width, height,
-            intArrayOf(Color.rgb(7, 9, 20), Color.rgb(19, 14, 39), Color.rgb(8, 14, 29)),
+            backgroundColors(),
             null, Shader.TileMode.CLAMP
         )
         canvas.drawRect(bounds, paint)
@@ -40,23 +40,43 @@ class AuroraDrawable : Drawable() {
             width * (0.18f + 0.10f * sin(angle).toFloat()),
             height * (0.18f + 0.08f * cos(angle * 0.8).toFloat()),
             width * 0.78f,
-            intArrayOf(Color.argb(82, 116, 65, 224), Color.argb(34, 86, 66, 190), Color.TRANSPARENT)
+            glowColors(0)
         )
         drawGlow(
             canvas,
             width * (0.92f - 0.12f * cos(angle * 0.7).toFloat()),
             height * (0.58f + 0.12f * sin(angle).toFloat()),
             width * 0.72f,
-            intArrayOf(Color.argb(62, 48, 113, 204), Color.argb(25, 68, 74, 164), Color.TRANSPARENT)
+            glowColors(1)
         )
         drawGlow(
             canvas,
             width * (0.48f + 0.08f * sin(angle * 0.55).toFloat()),
             height * 0.98f,
             width * 0.90f,
-            intArrayOf(Color.argb(46, 155, 74, 197), Color.argb(18, 110, 63, 160), Color.TRANSPARENT)
+            glowColors(2)
         )
         paint.shader = null
+    }
+
+    private fun backgroundColors(): IntArray = when (theme) {
+        1 -> intArrayOf(Color.rgb(5, 14, 26), Color.rgb(7, 31, 48), Color.rgb(5, 18, 34))
+        2 -> intArrayOf(Color.rgb(24, 7, 20), Color.rgb(43, 13, 35), Color.rgb(22, 8, 25))
+        3 -> intArrayOf(Color.rgb(5, 19, 16), Color.rgb(10, 35, 29), Color.rgb(5, 20, 17))
+        4 -> intArrayOf(Color.BLACK, Color.rgb(5, 5, 8), Color.BLACK)
+        else -> intArrayOf(Color.rgb(7, 9, 20), Color.rgb(19, 14, 39), Color.rgb(8, 14, 29))
+    }
+
+    private fun glowColors(layer: Int): IntArray {
+        val rgb = when (theme) {
+            1 -> intArrayOf(Color.rgb(32, 164, 220), Color.rgb(28, 102, 175), Color.rgb(58, 190, 210))[layer]
+            2 -> intArrayOf(Color.rgb(230, 72, 150), Color.rgb(190, 52, 125), Color.rgb(244, 110, 170))[layer]
+            3 -> intArrayOf(Color.rgb(40, 190, 128), Color.rgb(24, 128, 100), Color.rgb(92, 210, 145))[layer]
+            4 -> intArrayOf(Color.rgb(70, 70, 82), Color.rgb(42, 42, 52), Color.rgb(88, 88, 100))[layer]
+            else -> intArrayOf(Color.rgb(116, 65, 224), Color.rgb(48, 113, 204), Color.rgb(155, 74, 197))[layer]
+        }
+        return intArrayOf(Color.argb(72, Color.red(rgb), Color.green(rgb), Color.blue(rgb)),
+            Color.argb(25, Color.red(rgb), Color.green(rgb), Color.blue(rgb)), Color.TRANSPARENT)
     }
 
     private fun drawGlow(canvas: Canvas, x: Float, y: Float, radius: Float, colors: IntArray) {
