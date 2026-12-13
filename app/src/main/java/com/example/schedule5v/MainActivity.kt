@@ -44,6 +44,10 @@ class MainActivity : Activity() {
     private var streakTv: TextView? = null
     private var dayTitleTv: TextView? = null
     private var homeworkSummaryTv: TextView? = null
+    private var dashboardLessonsTv: TextView? = null
+    private var dashboardHomeworkTv: TextView? = null
+    private var dashboardProgressTv: TextView? = null
+    private var dashboardProgressBar: ProgressBar? = null
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
     private var heroStatusCardView: View? = null
@@ -330,6 +334,87 @@ class MainActivity : Activity() {
             root.addView(homeworkSummaryTv)
             animateEntrance(homeworkSummaryTv!!, 260L, 10)
             addPressAnimation(homeworkSummaryTv!!)
+
+            // Weekly command center: real progress, not decorative counters.
+            val dashboard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#ED37345F", "#F10D1228", "#A58F82E8", 24)
+                elevation = dp(6).toFloat()
+                setPadding(dp(14), dp(12), dp(14), dp(13))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+            val dashboardHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            dashboardHeader.addView(TextView(this).apply {
+                text = "✦  НЕДЕЛЯ В ЦИФРАХ"
+                setTextColor(Color.parseColor("#E9E1FF"))
+                textSize = 10f
+                letterSpacing = 0.12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            dashboardProgressTv = TextView(this).apply {
+                text = "0%"
+                setTextColor(Color.parseColor("#C4B5FD"))
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+            dashboardHeader.addView(dashboardProgressTv)
+            dashboard.addView(dashboardHeader)
+
+            val dashboardMetrics = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+            }
+            fun metricTile(label: String, accent: String, setter: (TextView) -> Unit): TextView {
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = glassBox("#7D282747", "#6B171A32", "#554F477A", 15)
+                    setPadding(dp(10), dp(8), dp(8), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                        marginEnd = dp(6)
+                    }
+                }
+                val value = TextView(this).apply {
+                    text = "—"
+                    setTextColor(Color.parseColor(accent))
+                    textSize = 17f
+                    setTypeface(typeface, Typeface.BOLD)
+                }
+                tile.addView(value)
+                tile.addView(TextView(this).apply {
+                    text = label
+                    setTextColor(Color.parseColor("#AFA7C9"))
+                    textSize = 9f
+                    setPadding(0, dp(1), 0, 0)
+                })
+                dashboardMetrics.addView(tile)
+                setter(value)
+                return value
+            }
+            dashboardLessonsTv = metricTile("УРОКОВ", "#F0EAFE") {}
+            dashboardHomeworkTv = metricTile("АКТИВНЫХ ДЗ", "#C4B5FD") {}
+            dashboard.addView(dashboardMetrics)
+
+            dashboardProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = 0
+                progressDrawable = progressDrawable("#B49AFF", "#35304F", 7)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
+                ).apply { topMargin = dp(10) }
+            }
+            dashboard.addView(dashboardProgressBar)
+            root.addView(dashboard)
+            animateEntrance(dashboard, 300L, 16)
+            addPressAnimation(dashboard)
 
             val quickActions = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -822,6 +907,34 @@ class MainActivity : Activity() {
         } else {
             "📚 $pending ${if (pending == 1) "задание" else if (pending in 2..4) "задания" else "заданий"} ждут выполнения"
         }
+        updateWeeklyDashboard(prefs, pending)
+    }
+
+    private fun updateWeeklyDashboard(
+        prefs: android.content.SharedPreferences,
+        pending: Int
+    ) {
+        val schoolLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
+            .flatMap { day -> ScheduleData.getLessonsForDay(day).map { lesson ->
+                "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+            } }
+        val totalLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
+            .sumOf { ScheduleData.getLessonsForDay(it).size }
+        val written = schoolLessons.count { prefs.getString(it, "").orEmpty().isNotBlank() }
+        val completed = schoolLessons.count {
+            prefs.getString(it, "").orEmpty().isNotBlank() && prefs.getBoolean("${it}_done", false)
+        }
+        val percent = if (written == 0) 100 else (completed * 100 / written)
+        dashboardLessonsTv?.text = totalLessons.toString()
+        dashboardHomeworkTv?.text = pending.toString()
+        dashboardProgressTv?.text = "$percent%"
+        dashboardProgressBar?.let { bar ->
+            android.animation.ObjectAnimator.ofInt(bar, "progress", bar.progress, percent).apply {
+                duration = 650L
+                interpolator = android.view.animation.DecelerateInterpolator()
+                start()
+            }
+        }
     }
 
     private fun refreshStreakAndWidget() {
@@ -962,11 +1075,11 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
                 elevation = dp(4).toFloat()
-                setPadding(dp(17), dp(15), dp(17), dp(15))
+                setPadding(dp(17), dp(17), dp(17), dp(17))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(11) }
+                ).apply { bottomMargin = dp(13) }
             }
 
             val lessonHeader = LinearLayout(this).apply {
@@ -1237,8 +1350,8 @@ class MainActivity : Activity() {
             card.animate().alpha(1f).scaleX(1f).scaleY(1f)
                 .translationY(0f).rotationX(0f)
                 .setStartDelay(revealDelay)
-                .setDuration(760L)
-                .setInterpolator(android.view.animation.OvershootInterpolator(0.82f))
+                .setDuration(880L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.92f))
                 .start()
 
             motionTargets.add(card to false)
