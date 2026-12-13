@@ -166,11 +166,22 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     val hw = prefs.getString(hwKey, "").orEmpty().trim()
                     val done = prefs.getBoolean("${hwKey}_done", false)
                     val mark = when {
-                        done -> "  ✓"
-                        hw.isNotBlank() -> "  · ДЗ"
+                        done -> " ✓"
+                        hw.isNotBlank() -> " · ДЗ"
                         else -> ""
                     }
-                    "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}  ·  ${lesson.timeLabel.substringBefore("–")}$mark"
+                    val compactSubject = when {
+                        lesson.subject.contains("труд", ignoreCase = true) -> "Технология"
+                        lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
+                        lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
+                        lesson.subject.contains("англий", ignoreCase = true) -> "Англ. язык"
+                        lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
+                        lesson.subject.contains("литератур", ignoreCase = true) -> "Литература"
+                        lesson.subject.contains("информат", ignoreCase = true) -> "Информатика"
+                        lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
+                        else -> lesson.subject
+                    }
+                    "${lesson.number}. $compactSubject · ${lesson.timeLabel.substringBefore("–")}$mark"
                 }
             }
 
