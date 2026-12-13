@@ -219,7 +219,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
                     else -> lesson.subject
                 }
-                "${lesson.number}. $compactSubject · ${lesson.timeLabel.substringBefore("–")}$mark"
+                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}$mark"
             }
             val homeworkTotal = lessons.count { lesson ->
                 prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
@@ -256,10 +256,21 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val lessonNumber = index + 1
                         val isActiveRow = active?.number == lessonNumber
                         val isNextRow = active == null && next?.number == lessonNumber && isToday
-                        setTextColor(
-                            viewId,
-                            if (isActiveRow || isNextRow) 0xFFF4F0FF.toInt() else 0xFFD8D3EA.toInt()
-                        )
+                        val isCompletedRow = isToday && lessons[index].endMin <= now
+                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.KEY_HW_PREFIX}${day}_${lessons[index].number}_done", false)
+                        val rowBackground = when {
+                            isActiveRow -> R.drawable.bg_widget_lesson_active
+                            isNextRow -> R.drawable.bg_widget_lesson_next
+                            isCompletedRow || isHomeworkDone -> R.drawable.bg_widget_lesson_done
+                            else -> R.drawable.bg_widget_lesson_row
+                        }
+                        setInt(viewId, "setBackgroundResource", rowBackground)
+                        setTextColor(viewId, when {
+                            isActiveRow -> 0xFFFFFFFF.toInt()
+                            isNextRow -> 0xFFE7DEFF.toInt()
+                            isCompletedRow -> 0xFFAAA4C1.toInt()
+                            else -> 0xFFD8D3EA.toInt()
+                        })
                     }
                 }
                 setTextViewText(
