@@ -450,6 +450,19 @@ class MainActivity : Activity() {
             header.scaleY = 0.96f
             header.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(90L)
                 .setDuration(620L).setInterpolator(android.view.animation.OvershootInterpolator(0.75f)).start()
+            eyebrow.alpha = 0f
+            eyebrow.translationX = -dp(12).toFloat()
+            eyebrow.animate().alpha(1f).translationX(0f).setStartDelay(170L)
+                .setDuration(680L).setInterpolator(android.view.animation.OvershootInterpolator(0.8f)).start()
+            titleTv.alpha = 0f
+            titleTv.scaleX = 0.92f
+            titleTv.scaleY = 0.92f
+            titleTv.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(230L)
+                .setDuration(620L).setInterpolator(android.view.animation.OvershootInterpolator(0.9f)).start()
+            departureBtn?.alpha = 0f
+            departureBtn?.translationX = dp(14).toFloat()
+            departureBtn?.animate()?.alpha(1f)?.translationX(0f)?.setStartDelay(300L)
+                ?.setDuration(560L)?.setInterpolator(android.view.animation.DecelerateInterpolator())?.start()
             heroStatusCard.alpha = 0f
             heroStatusCard.translationY = dp(22).toFloat()
             heroStatusCard.animate().alpha(1f).translationY(0f).setStartDelay(180L)
