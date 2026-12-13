@@ -246,6 +246,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
+                setTextColor(R.id.widget_header, accent)
+                setTextColor(R.id.widget_departure, accent)
                 val widgetBackground = when (widgetTheme) {
                     1 -> R.drawable.bg_widget_theme_ocean
                     2 -> R.drawable.bg_widget_theme_rose
@@ -303,8 +305,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         }
                         setInt(viewId, "setBackgroundResource", rowBackground)
                         setTextColor(viewId, when {
-                            isActiveRow -> 0xFFFFFFFF.toInt()
-                            isNextRow -> 0xFFE7DEFF.toInt()
+                            isActiveRow -> if (widgetTheme == 4) 0xFFFFFFFF.toInt() else accent
+                            isNextRow -> accent
                             isCompletedRow -> 0xFFAAA4C1.toInt()
                             else -> 0xFFD8D3EA.toInt()
                         })
@@ -312,7 +314,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 setTextViewText(
                     R.id.widget_footer,
-                    if (homeworkTotal == 0) "✦  Домашние задания под контролем"
+                    if (!showHomework || homeworkTotal == 0) "✦  Расписание под контролем"
                     else "✦  ДЗ: $homeworkTotal  ·  Выполнено: $homeworkDone"
                 )
 
