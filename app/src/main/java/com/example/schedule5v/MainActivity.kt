@@ -13,6 +13,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -41,12 +42,15 @@ class MainActivity : Activity() {
     private var breakStatusTv: TextView? = null
     private var breakRemainingTv: TextView? = null
     private var breakProgressBar: ProgressBar? = null
+    private var nextLessonTitleTv: TextView? = null
+    private var nextLessonInfoTv: TextView? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickerRunnable = object : Runnable {
         override fun run() {
             updateTimelineBar()
             updateBreakBar()
+            updateNextLessonCard()
             handler.postDelayed(this, 30_000L)
         }
     }
@@ -250,6 +254,29 @@ class MainActivity : Activity() {
             breakCard.addView(breakProgressBar)
             root.addView(breakCard)
 
+            val nextLessonCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E5233150", "#F20B1020", "#777D8CFF", 24)
+                elevation = dp(4).toFloat()
+                setPadding(dp(16), dp(12), dp(16), dp(13))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+            }
+            nextLessonTitleTv = TextView(this).apply {
+                text = "⏭ Следующий урок"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 14f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+            nextLessonInfoTv = TextView(this).apply {
+                text = "Загружаем расписание..."
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 12f
+                setPadding(0, dp(5), 0, 0)
+            }
+            nextLessonCard.addView(nextLessonTitleTv)
+            nextLessonCard.addView(nextLessonInfoTv)
+            root.addView(nextLessonCard)
+
             aliceBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = View.GONE
@@ -320,6 +347,7 @@ class MainActivity : Activity() {
             renderLessons()
             updateTimelineBar()
             updateBreakBar()
+            updateNextLessonCard()
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
                 text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
@@ -335,6 +363,7 @@ class MainActivity : Activity() {
         super.onResume()
         updateTimelineBar()
         updateBreakBar()
+        updateNextLessonCard()
         handler.removeCallbacks(tickerRunnable)
         handler.postDelayed(tickerRunnable, 30_000L)
     }
@@ -462,6 +491,28 @@ class MainActivity : Activity() {
         timelineRemainingTv?.text = remainingText
         timelineProgressBar?.progress = progressPercent
         updateBreakBar()
+        updateNextLessonCard()
+    }
+
+    private fun updateNextLessonCard() {
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        if (lessons.isEmpty()) {
+            nextLessonTitleTv?.text = "⏭ Следующий урок"
+            nextLessonInfoTv?.text = "В этот день уроков нет"
+            return
+        }
+        val cal = Calendar.getInstance()
+        val isToday = cal.get(Calendar.DAY_OF_WEEK) == selectedDay
+        val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        val next = if (isToday) lessons.firstOrNull { it.startMin > now } else lessons.first()
+        if (next == null) {
+            nextLessonTitleTv?.text = "✅ Уроки на сегодня закончились"
+            nextLessonInfoTv?.text = "На сегодня больше нет занятий"
+        } else {
+            nextLessonTitleTv?.text = "⏭ Следующий урок · №\${next.number}"
+            val countdown = if (isToday) " · через \${formatRemaining(next.startMin - now)}" else ""
+            nextLessonInfoTv?.text = "\${ScheduleData.subjectEmoji(next.subject)} \${next.subject}\\n🕒 \${next.timeLabel}\$countdown"
+        }
     }
 
     private fun updateBreakBar() {
@@ -481,8 +532,8 @@ class MainActivity : Activity() {
             val duration = maxOf(1, next.startMin - previous.endMin)
             val elapsed = (now - previous.endMin).coerceIn(0, duration)
             val left = duration - elapsed
-            breakStatusTv?.text = "☕ Перемена · \${previous.number} → \${next.number} урок"
-            breakRemainingTv?.text = "Ещё \${formatRemaining(left)}"
+            breakStatusTv?.text = "☕ Перемена · ${previous.number} → ${next.number} урок"
+            breakRemainingTv?.text = "Ещё ${formatRemaining(left)}"
             breakProgressBar?.progress = (elapsed * 100f / duration).toInt().coerceIn(0, 100)
             breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#A78BFA"))
             return
@@ -490,7 +541,7 @@ class MainActivity : Activity() {
         val nextPair = lessons.zipWithNext().firstOrNull { (_, next) -> now < next.startMin }
         if (nextPair != null) {
             val (previous, _) = nextPair
-            breakStatusTv?.text = "☕ Следующая перемена после \${previous.number} урока"
+            breakStatusTv?.text = "☕ Следующая перемена после ${previous.number} урока"
             breakRemainingTv?.text = "Впереди"
             breakProgressBar?.progress = 0
         } else {
@@ -710,6 +761,22 @@ class MainActivity : Activity() {
                 setPadding(dp(12), dp(9), dp(12), dp(9))
             }
             card.addView(input)
+
+            val doneKey = "\${key}_done"
+            val homeworkDone = CheckBox(this).apply {
+                text = "ДЗ выполнено"
+                isChecked = prefs.getBoolean(doneKey, false)
+                setTextColor(Color.parseColor("#A7F3D0"))
+                textSize = 12f
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+                setPadding(0, dp(4), 0, 0)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(doneKey, checked).apply()
+                    refreshStreakAndWidget()
+                    Toast.makeText(this@MainActivity, if (checked) "✅ ДЗ отмечено выполненным" else "ДЗ снова отмечено как невыполненное", Toast.LENGTH_SHORT).show()
+                }
+            }
+            card.addView(homeworkDone)
 
             val btnRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
