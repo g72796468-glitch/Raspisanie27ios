@@ -50,7 +50,7 @@ jobs:
           diff = Path("review-diff.txt").read_text(encoding="utf-8", errors="replace")
           limit = 40000
           if len(diff) > limit:
-              diff = diff[:limit] + "\\n\\n[DIFF TRUNCATED]"
+              diff = diff[:limit] + "\n\n[DIFF TRUNCATED]"
           prompt = """Ты — независимый опытный Android/Kotlin code reviewer проекта Schedule 5V.
           Проверь только предоставленный diff. Ищи реальные ошибки компиляции, логические баги,
           проблемы Android lifecycle/threading, сохранения данных, UI и безопасности.
@@ -153,7 +153,7 @@ jobs:
               raise SystemExit(f"DeepSeek returned an empty review. Finish reason: {reason}")
           Path("deepseek-review.md").write_text(report, encoding="utf-8")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("# DeepSeek code review\\n\\n" + report + "\\n")
+              f.write("# DeepSeek code review\n\n" + report + "\n")
           PY
 
       - name: Upload DeepSeek review
