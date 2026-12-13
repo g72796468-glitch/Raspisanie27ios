@@ -2,6 +2,13 @@ name: Gemini Product Ideas
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths:
+      - "app/src/main/java/**/*.kt"
+      - "app/src/main/res/**"
+      - "app/build.gradle*"
+      - "build.gradle*"
   schedule:
     - cron: "0 9 * * 1"
 
