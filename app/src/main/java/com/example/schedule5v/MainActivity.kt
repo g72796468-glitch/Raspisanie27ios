@@ -1923,7 +1923,7 @@ class MainActivity : Activity() {
         content.addView(reminderSpinner)
         val reminderSound = settingSwitch("Звук напоминания", ReminderScheduler.KEY_SOUND, true)
         val reminderVibration = settingSwitch("Вибрация напоминания", ReminderScheduler.KEY_VIBRATION, true)
-        val reminderDnd = settingSwitch("Разрешить звук в режиме «Не беспокоить»", ReminderScheduler.KEY_BYPASS_DND, false)
+        val reminderDnd = settingSwitch("Разрешить звук в режиме «Не беспокоить»", ReminderScheduler.KEY_BYPASS_DND, true)
 
         val notificationPermissionButton = Button(this).apply {
             text = "Разрешить уведомления"
