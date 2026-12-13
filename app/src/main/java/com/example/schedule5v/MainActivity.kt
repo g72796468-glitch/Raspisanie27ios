@@ -48,6 +48,8 @@ class MainActivity : Activity() {
     private var heroPulseAnimator: ValueAnimator? = null
     private var heroStatusCardView: View? = null
     private var appRoot: View? = null
+    private val motionTargets = mutableListOf<Pair<View, Boolean>>()
+    private val motionAnimators = mutableListOf<ValueAnimator>()
 
     private var timelineStatusTv: TextView? = null
     private var timelineRemainingTv: TextView? = null
@@ -495,6 +497,7 @@ class MainActivity : Activity() {
         handler.postDelayed(tickerRunnable, 30_000L)
         if (ambientAnimator?.isStarted != true) appRoot?.let { startAmbientAnimation(it) }
         if (heroPulseAnimator?.isStarted != true) heroStatusCardView?.let { startHeroPulse(it) }
+        startCardMotionAnimations()
         ScheduleWidgetProvider.refreshAll(this)
     }
 
@@ -505,6 +508,7 @@ class MainActivity : Activity() {
         ambientAnimator = null
         heroPulseAnimator?.cancel()
         heroPulseAnimator = null
+        stopCardMotionAnimations()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -547,6 +551,40 @@ class MainActivity : Activity() {
                 }
             }
             false
+        }
+    }
+
+    private fun stopCardMotionAnimations() {
+        motionAnimators.forEach { it.cancel() }
+        motionAnimators.clear()
+    }
+
+    private fun startCardMotionAnimations() {
+        stopCardMotionAnimations()
+        motionTargets.forEachIndexed { index, target ->
+            val view = target.first
+            val isBadge = target.second
+            val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = if (isBadge) 2100L + (index % 4) * 170L else 3200L + (index % 5) * 190L
+                startDelay = (index % 7) * 95L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                addUpdateListener { animation ->
+                    val wave = animation.animatedValue as Float
+                    if (isBadge) {
+                        val scale = 1f + 0.018f * wave
+                        view.scaleX = scale
+                        view.scaleY = scale
+                        view.alpha = 0.91f + 0.09f * wave
+                    } else {
+                        view.translationY = -dp(1).toFloat() * wave
+                        view.elevation = dp(3).toFloat() + dp(1).toFloat() * wave
+                    }
+                }
+            }
+            motionAnimators.add(animator)
+            animator.start()
         }
     }
 
@@ -848,6 +886,8 @@ class MainActivity : Activity() {
 
     private fun renderLessons() {
         val container = lessonsContainer ?: return
+        stopCardMotionAnimations()
+        motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЁ РАСПИСАНИЕ"
@@ -905,6 +945,7 @@ class MainActivity : Activity() {
             }
             weekendCard.addView(saveBtn)
             container.addView(weekendCard)
+            motionTargets.add(weekendCard to false)
             animateEntrance(weekendCard, 40L, 18)
             addPressAnimation(weekendCard)
             lessonCountTv?.text = "0 уроков"
@@ -1199,6 +1240,8 @@ class MainActivity : Activity() {
                 .setInterpolator(android.view.animation.OvershootInterpolator(0.82f))
                 .start()
 
+            motionTargets.add(card to false)
+            motionTargets.add(lessonNumber to true)
             lessonNumber.alpha = 0f
             lessonNumber.scaleX = 0.45f
             lessonNumber.scaleY = 0.45f
@@ -1222,6 +1265,7 @@ class MainActivity : Activity() {
             container.addView(card)
         }
         applyLessonSearch()
+        startCardMotionAnimations()
     }
 
     private fun applyLessonSearch() {
