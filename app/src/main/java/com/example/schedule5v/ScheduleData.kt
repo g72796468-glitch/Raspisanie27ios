@@ -124,6 +124,24 @@ object ScheduleData {
         return LessonItem(num, subject, label, bounds.first, bounds.second, room)
     }
 
+    /**
+     * После окончания занятий показываем следующий учебный день.
+     * В выходные сразу открываем понедельник.
+     */
+    fun getDefaultDisplayDay(now: Calendar = Calendar.getInstance()): Int {
+        val today = now.get(Calendar.DAY_OF_WEEK)
+        val hour = now.get(Calendar.HOUR_OF_DAY)
+        if (today == Calendar.SATURDAY || today == Calendar.SUNDAY) return Calendar.MONDAY
+        if (hour < 15) return today
+        return when (today) {
+            Calendar.MONDAY -> Calendar.TUESDAY
+            Calendar.TUESDAY -> Calendar.WEDNESDAY
+            Calendar.WEDNESDAY -> Calendar.THURSDAY
+            Calendar.THURSDAY, Calendar.FRIDAY -> Calendar.MONDAY.takeIf { today == Calendar.FRIDAY } ?: Calendar.FRIDAY
+            else -> Calendar.MONDAY
+        }
+    }
+
     fun getLessonsForDay(dayOfWeek: Int): List<LessonItem> = when (dayOfWeek) {
         Calendar.MONDAY -> listOf(
             lesson(1, "Русский язык", "каб. 41"),
