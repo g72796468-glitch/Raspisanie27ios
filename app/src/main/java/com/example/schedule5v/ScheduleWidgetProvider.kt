@@ -215,12 +215,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val lessonNumber = index + 1
                         val isActiveRow = active?.number == lessonNumber
                         val isNextRow = active == null && next?.number == lessonNumber && isToday
-                        setInt(
-                            viewId,
-                            "setBackgroundResource",
-                            if (isActiveRow || isNextRow) R.drawable.bg_widget_lesson_active
-                            else R.drawable.bg_widget_lesson_row
-                        )
                         setTextColor(
                             viewId,
                             if (isActiveRow || isNextRow) 0xFFF4F0FF.toInt() else 0xFFD8D3EA.toInt()
