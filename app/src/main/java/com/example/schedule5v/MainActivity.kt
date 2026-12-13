@@ -338,7 +338,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#F2EDFF"))
                 setHintTextColor(Color.parseColor("#8B849F"))
                 textSize = 12f
-                singleLine = true
+                setSingleLine(true)
                 imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
                 background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 18)
                 setPadding(dp(13), dp(10), dp(13), dp(10))
