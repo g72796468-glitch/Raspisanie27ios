@@ -199,11 +199,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 4)
+            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
+            val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
                 val hwKey = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
-                val mark = when {
+                val mark = if (!showHomework) "" else when {
                     done -> " ✓"
                     hw.isNotBlank() -> " · ДЗ"
                     else -> ""
@@ -219,7 +222,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
                     else -> lesson.subject
                 }
-                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}$mark"
+                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
+                    (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
                 prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
@@ -242,8 +246,27 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
+                val widgetBackground = when (widgetTheme) {
+                    1 -> R.drawable.bg_widget_theme_ocean
+                    2 -> R.drawable.bg_widget_theme_rose
+                    3 -> R.drawable.bg_widget_theme_emerald
+                    4 -> R.drawable.bg_widget_theme_amoled
+                    else -> R.drawable.bg_widget_ios27_glass
+                }
+                val accent = when (widgetTheme) {
+                    1 -> 0xFF8BDCF5.toInt()
+                    2 -> 0xFFFFB5D9.toInt()
+                    3 -> 0xFF9CEBC7.toInt()
+                    4 -> 0xFFD8D8E5.toInt()
+                    else -> 0xFFCDBFFF.toInt()
+                }
+                setInt(R.id.widget_root, "setBackgroundResource", widgetBackground)
                 setTextViewText(R.id.widget_lessons_count, "${lessons.size} УРОКОВ")
+                setViewVisibility(R.id.widget_hw_count, if (showHomework) android.view.View.VISIBLE else android.view.View.GONE)
                 setTextViewText(R.id.widget_hw_count, "ДЗ  $homeworkDone / $homeworkTotal")
+                setTextColor(R.id.widget_status, accent)
+                setTextColor(R.id.widget_lessons_count, accent)
+                setTextColor(R.id.widget_hw_count, accent)
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
@@ -261,8 +284,20 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val isCompletedRow = isToday && lessons[index].endMin <= now
                         val isHomeworkDone = prefs.getBoolean("${ScheduleData.KEY_HW_PREFIX}${day}_${lessons[index].number}_done", false)
                         val rowBackground = when {
-                            isActiveRow -> R.drawable.bg_widget_lesson_active
-                            isNextRow -> R.drawable.bg_widget_lesson_next
+                            isActiveRow -> when (widgetTheme) {
+                                1 -> R.drawable.bg_widget_lesson_active_ocean
+                                2 -> R.drawable.bg_widget_lesson_active_rose
+                                3 -> R.drawable.bg_widget_lesson_active_emerald
+                                4 -> R.drawable.bg_widget_lesson_active_amoled
+                                else -> R.drawable.bg_widget_lesson_active
+                            }
+                            isNextRow -> when (widgetTheme) {
+                                1 -> R.drawable.bg_widget_lesson_next_ocean
+                                2 -> R.drawable.bg_widget_lesson_next_rose
+                                3 -> R.drawable.bg_widget_lesson_next_emerald
+                                4 -> R.drawable.bg_widget_lesson_next_amoled
+                                else -> R.drawable.bg_widget_lesson_next
+                            }
                             isCompletedRow || isHomeworkDone -> R.drawable.bg_widget_lesson_done
                             else -> R.drawable.bg_widget_lesson_row
                         }
