@@ -126,6 +126,7 @@ class MainActivity : Activity() {
             }
 
             val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            ScheduleData.migrateLegacyHomework(prefs)
             val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
 
             departureBtn = Button(this).apply {
@@ -938,7 +939,7 @@ class MainActivity : Activity() {
         val pending = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day ->
                 ScheduleData.getLessonsForDay(day).map { lesson ->
-                    "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                    ScheduleData.homeworkKey(day, lesson.number)
                 }
             }
             .count { key ->
@@ -958,7 +959,7 @@ class MainActivity : Activity() {
     ) {
         val schoolLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day -> ScheduleData.getLessonsForDay(day).map { lesson ->
-                "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                ScheduleData.homeworkKey(day, lesson.number)
             } }
         val totalLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .sumOf { ScheduleData.getLessonsForDay(it).size }
@@ -1048,7 +1049,7 @@ class MainActivity : Activity() {
         motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЁ РАСПИСАНИЕ"
+        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForDay(selectedDay)}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
@@ -1112,7 +1113,7 @@ class MainActivity : Activity() {
         }
 
         for (lesson in lessons) {
-            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
+            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
             val savedHw = prefs.getString(key, "").orEmpty()
 
             val card = LinearLayout(this).apply {
@@ -1532,10 +1533,10 @@ class MainActivity : Activity() {
         val schoolDays = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
         val lessons = schoolDays.flatMap { day -> ScheduleData.getLessonsForDay(day).map { day to it } }
         val assigned = lessons.count { (day, lesson) ->
-            prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
+            prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
         }
         val completed = lessons.count { (day, lesson) ->
-            val key = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+            val key = ScheduleData.homeworkKey(day, lesson.number)
             prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
         }
         val pending = (assigned - completed).coerceAtLeast(0)
