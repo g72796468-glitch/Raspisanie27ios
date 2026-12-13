@@ -203,7 +203,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
-                val hwKey = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                val hwKey = ScheduleData.homeworkKey(day, lesson.number)
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
                 val mark = if (!showHomework) "" else when {
@@ -226,10 +226,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
-                prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
+                prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
             }
             val homeworkDone = lessons.count { lesson ->
-                val key = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                val key = ScheduleData.homeworkKey(day, lesson.number)
                 prefs.getBoolean("${key}_done", false)
             }
 
