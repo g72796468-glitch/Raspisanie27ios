@@ -241,7 +241,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
-                setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak     ·     ${lessons.size} уроков")
+                setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
+                setTextViewText(R.id.widget_lessons_count, "${lessons.size} УРОКОВ")
+                setTextViewText(R.id.widget_hw_count, "ДЗ  $homeworkDone / $homeworkTotal")
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
