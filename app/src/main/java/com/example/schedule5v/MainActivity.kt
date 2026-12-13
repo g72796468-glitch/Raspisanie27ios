@@ -1768,19 +1768,14 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
         val body = buildString {
-            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}
-
-")
-            if (lessons.isEmpty()) append("Уроков нет — день свободный.
-")
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\n\n")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.\n")
             lessons.forEach { lesson ->
                 append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
                 if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
-                append('
-')
+                append('\n')
             }
-            if (note.isNotBlank()) append("
-📝 Заметка: $note")
+            if (note.isNotBlank()) append("\n📝 Заметка: $note")
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
