@@ -1882,6 +1882,17 @@ class MainActivity : Activity() {
         })
         content.addView(widgetThemeSpinner)
 
+        fun settingSwitch(label: String, key: String, default: Boolean): Switch {
+            return Switch(this).apply {
+                text = label
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                isChecked = prefs.getBoolean(key, default)
+                setPadding(0, dp(7), 0, dp(7))
+                content.addView(this)
+            }
+        }
+
         section("НАПОМИНАНИЯ ОБ УРОКАХ")
         val reminderEnabled = settingSwitch("Уведомлять перед каждым уроком", ReminderScheduler.KEY_ENABLED, true)
         val reminderOptions = listOf("За 1 минуту", "За 2 минуты", "За 3 минуты", "За 4 минуты", "За 5 минут", "За 10 минут", "За 15 минут", "За 20 минут", "За 30 минут")
@@ -1943,16 +1954,6 @@ class MainActivity : Activity() {
         })
 
         section("ПОВЕДЕНИЕ")
-        fun settingSwitch(label: String, key: String, default: Boolean): Switch {
-            return Switch(this).apply {
-                text = label
-                textSize = 13f
-                setTextColor(Color.WHITE)
-                isChecked = prefs.getBoolean(key, default)
-                setPadding(0, dp(7), 0, dp(7))
-                content.addView(this)
-            }
-        }
         val animations = settingSwitch("Анимации и живой фон", KEY_ANIMATIONS, true)
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
         val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
