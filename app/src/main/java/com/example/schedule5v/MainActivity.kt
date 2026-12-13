@@ -1157,7 +1157,8 @@ class MainActivity : Activity() {
             })
             lessonHeader.addView(lessonNumber)
             lessonHeader.addView(lessonTitleColumn)
-            if (lesson.roomOrNote.isNotBlank()) {
+            if (lesson.roomOrNote.isNotBlank() && getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_APP_ROOMS, true)) {
                 lessonHeader.addView(TextView(this).apply {
                     text = lesson.roomOrNote
                     gravity = Gravity.CENTER
@@ -1602,13 +1603,7 @@ class MainActivity : Activity() {
         }
         fun renderTime() {
             val seconds = (remaining / 1000L).coerceAtLeast(0L)
-            val showSeconds = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_TIMER_SECONDS, false)
-            timeLabel.text = if (showSeconds) {
-                String.format("%02d:%02d:%02d", seconds / 60L, seconds % 60L, seconds % 60L)
-            } else {
-                String.format("%02d:%02d", seconds / 60L, seconds % 60L)
-            }
+            timeLabel.text = String.format("%02d:%02d", seconds / 60L, seconds % 60L)
         }
         fun startTimer() {
             if (running || remaining <= 0L) return
@@ -1891,7 +1886,7 @@ class MainActivity : Activity() {
 
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
-        val seconds = settingSwitch("Показывать секунды в таймере", KEY_TIMER_SECONDS, false)
+        val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
         AlertDialog.Builder(this)
             .setTitle("⚙  Настройки Schedule 5В")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1899,7 +1894,7 @@ class MainActivity : Activity() {
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_TIMER_SECONDS).apply()
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
@@ -1912,7 +1907,7 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
-                    .putBoolean(KEY_TIMER_SECONDS, seconds.isChecked)
+                    .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
                     .apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
@@ -1929,7 +1924,7 @@ class MainActivity : Activity() {
         const val KEY_WIDGET_HOMEWORK = "settings_widget_homework"
         const val KEY_HAPTICS = "settings_haptics"
         const val KEY_COMPACT = "settings_compact"
-        const val KEY_TIMER_SECONDS = "settings_timer_seconds"
+        const val KEY_APP_ROOMS = "settings_app_rooms"
     }
 
     private fun dp(value: Int): Int {
