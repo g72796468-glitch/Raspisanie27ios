@@ -523,7 +523,7 @@ class MainActivity : Activity() {
 
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
-        timelineProgressBar?.progress = progressPercent
+        animateProgress(timelineProgressBar, progressPercent)
         updateBreakBar()
         updateNextLessonCard()
     }
@@ -557,7 +557,7 @@ class MainActivity : Activity() {
         if (lessons.size < 2 || !isToday) {
             breakStatusTv?.text = if (lessons.size < 2) "☕ Перемены" else "☕ Перемены сегодня"
             breakRemainingTv?.text = if (lessons.size < 2) "Нет уроков" else "По расписанию"
-            breakProgressBar?.progress = 0
+            animateProgress(breakProgressBar, 0)
             return
         }
         val currentBreak = lessons.zipWithNext().firstOrNull { (a, b) -> now in a.endMin until b.startMin }
@@ -568,7 +568,7 @@ class MainActivity : Activity() {
             val left = duration - elapsed
             breakStatusTv?.text = "☕ Перемена · ${previous.number} → ${next.number} урок"
             breakRemainingTv?.text = "Ещё ${formatRemaining(left)}"
-            breakProgressBar?.progress = (elapsed * 100f / duration).toInt().coerceIn(0, 100)
+            animateProgress(breakProgressBar, (elapsed * 100f / duration).toInt().coerceIn(0, 100))
             breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#A78BFA"))
             return
         }
@@ -581,8 +581,18 @@ class MainActivity : Activity() {
         } else {
             breakStatusTv?.text = "✨ Перемены закончились"
             breakRemainingTv?.text = "До завтра"
-            breakProgressBar?.progress = 100
+            animateProgress(breakProgressBar, 100)
             breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+        }
+    }
+
+    private fun animateProgress(view: ProgressBar?, target: Int) {
+        view ?: return
+        val safeTarget = target.coerceIn(0, 100)
+        android.animation.ObjectAnimator.ofInt(view, "progress", view.progress, safeTarget).apply {
+            duration = 420L
+            interpolator = android.view.animation.DecelerateInterpolator()
+            start()
         }
     }
 
@@ -761,20 +771,58 @@ class MainActivity : Activity() {
                 ).apply { bottomMargin = dp(10) }
             }
 
-            val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
-            card.addView(TextView(this).apply {
-                text = "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}$roomSuffix"
+            val lessonHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+            }
+            val lessonNumber = TextView(this).apply {
+                text = lesson.number.toString().padStart(2, '0')
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor("#CC15243C"))
+                    setStroke(dp(1), Color.parseColor("#6638BDF8"))
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                    marginEnd = dp(10)
+                }
+            }
+            val lessonTitleColumn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            lessonTitleColumn.addView(TextView(this).apply {
+                text = "${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}"
                 setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 15f
+                textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
             })
-
-            card.addView(TextView(this).apply {
+            lessonTitleColumn.addView(TextView(this).apply {
                 text = lesson.timeLabel
                 setTextColor(Color.parseColor("#94A3B8"))
-                textSize = 12f
-                setPadding(0, dp(2), 0, dp(8))
+                textSize = 11f
+                setPadding(0, dp(3), 0, 0)
             })
+            lessonHeader.addView(lessonNumber)
+            lessonHeader.addView(lessonTitleColumn)
+            if (lesson.roomOrNote.isNotBlank()) {
+                lessonHeader.addView(TextView(this).apply {
+                    text = lesson.roomOrNote
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.parseColor("#7DD3FC"))
+                    textSize = 10f
+                    setTypeface(typeface, Typeface.BOLD)
+                    background = glassBox("#A5162742", "#A50D1B30", "#5538BDF8", 9)
+                    setPadding(dp(8), dp(6), dp(8), dp(6))
+                })
+            }
+            card.addView(lessonHeader)
 
             // Live progress for each lesson: updates whenever the screen refreshes.
             val clock = Calendar.getInstance()
@@ -788,6 +836,10 @@ class MainActivity : Activity() {
                 else -> (((now - lesson.startMin).toFloat() /
                     (lesson.endMin - lesson.startMin).coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
             }
+            val isActiveLesson = isToday && now in lesson.startMin until lesson.endMin
+            if (isActiveLesson) {
+                card.background = glassBox("#E51A3555", "#F20A1425", "#AA38BDF8", 24)
+            }
             val lessonState = when {
                 !isToday -> "В расписании"
                 now < lesson.startMin -> "Начнётся через ${formatRemaining(lesson.startMin - now)}"
@@ -796,8 +848,7 @@ class MainActivity : Activity() {
             }
             card.addView(TextView(this).apply {
                 text = lessonState
-                setTextColor(if (isToday && now in lesson.startMin until lesson.endMin)
-                    Color.parseColor("#7DD3FC") else Color.parseColor("#94A3B8"))
+                setTextColor(if (isActiveLesson) Color.parseColor("#7DD3FC") else Color.parseColor("#94A3B8"))
                 textSize = 11f
                 setPadding(0, 0, 0, dp(4))
             })
