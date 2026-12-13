@@ -648,6 +648,9 @@ class MainActivity : Activity() {
         view.setOnTouchListener { target, event ->
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
+                    if (target.isHapticFeedbackEnabled) {
+                        target.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                    }
                     target.animate().scaleX(0.985f).scaleY(0.985f).setDuration(100L)
                         .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
                 }
@@ -1794,11 +1797,16 @@ class MainActivity : Activity() {
         val color = Color.parseColor(hex)
         val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_APP_THEME, 0)
+        if (theme == 4) {
+            val gray = FloatArray(3)
+            Color.colorToHSV(color, gray)
+            gray[1] = 0.08f
+            return Color.HSVToColor(Color.alpha(color), gray)
+        }
         val targetHue = when (theme) {
             1 -> 195f
             2 -> 332f
             3 -> 151f
-            4 -> 0f
             else -> return color
         }
         val hsv = FloatArray(3)
