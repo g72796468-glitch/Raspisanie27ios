@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private var dayTitleTv: TextView? = null
     private var homeworkSummaryTv: TextView? = null
     private var ambientAnimator: ValueAnimator? = null
+    private var appRoot: View? = null
 
     private var timelineStatusTv: TextView? = null
     private var timelineRemainingTv: TextView? = null
@@ -378,6 +379,7 @@ class MainActivity : Activity() {
             scroll.addView(lessonsContainer)
             root.addView(scroll)
 
+            appRoot = root
             setContentView(root)
             startAmbientAnimation(root)
             root.alpha = 0f
@@ -416,7 +418,7 @@ class MainActivity : Activity() {
         updateNextLessonCard()
         handler.removeCallbacks(tickerRunnable)
         handler.postDelayed(tickerRunnable, 30_000L)
-        if (ambientAnimator?.isStarted != true) findViewById<View>(android.R.id.content)?.let { startAmbientAnimation(it) }
+        if (ambientAnimator?.isStarted != true) appRoot?.let { startAmbientAnimation(it) }
     }
 
     override fun onPause() {
@@ -454,7 +456,7 @@ class MainActivity : Activity() {
             addUpdateListener { animation ->
                 val t = animation.animatedValue as Float
                 val evaluator = android.animation.ArgbEvaluator()
-                gradient.colors = IntArray(3) { i -> evaluator.evaluate(t, from[i], to[i]) as Int }
+                gradient.setColors(IntArray(3) { i -> evaluator.evaluate(t, from[i], to[i]) as Int })
             }
             start()
         }
