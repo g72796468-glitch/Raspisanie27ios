@@ -582,6 +582,16 @@ class MainActivity : Activity() {
             updateTimelineBar()
             updateBreakBar()
             updateNextLessonCard()
+
+            // Ask once on first launch so enabled-by-default lesson reminders can actually appear.
+            if (Build.VERSION.SDK_INT >= 33 &&
+                prefs.getBoolean(ReminderScheduler.KEY_ENABLED, true) &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+                !prefs.getBoolean("notification_permission_prompted", false)
+            ) {
+                prefs.edit().putBoolean("notification_permission_prompted", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+            }
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
                 text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
