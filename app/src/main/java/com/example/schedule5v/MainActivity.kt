@@ -13,6 +13,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -36,6 +37,7 @@ class MainActivity : Activity() {
     private var aliceBodyTv: TextView? = null
     private var streakTv: TextView? = null
     private var dayTitleTv: TextView? = null
+    private var homeworkSummaryTv: TextView? = null
 
     private var timelineStatusTv: TextView? = null
     private var timelineRemainingTv: TextView? = null
@@ -70,8 +72,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         try {
-            val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-            selectedDay = if (today in days) today else Calendar.MONDAY
+            selectedDay = ScheduleData.getDefaultDisplayDay()
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -231,6 +232,44 @@ class MainActivity : Activity() {
             }
             heroStatusCard.addView(timelineProgressBar)
 
+            val heroDivider = View(this).apply {
+                setBackgroundColor(Color.parseColor("#334155"))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
+                ).apply { topMargin = dp(12); bottomMargin = dp(9) }
+            }
+            heroStatusCard.addView(heroDivider)
+
+            val breakRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            breakStatusTv = TextView(this).apply {
+                text = "☕ Перемена"
+                setTextColor(Color.parseColor("#C4B5FD"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            breakRemainingTv = TextView(this).apply {
+                text = "По расписанию"
+                setTextColor(Color.parseColor("#A5B4FC"))
+                textSize = 11f
+            }
+            breakRow.addView(breakStatusTv)
+            breakRow.addView(breakRemainingTv)
+            heroStatusCard.addView(breakRow)
+
+            breakProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = 0
+                progressDrawable = progressDrawable("#A78BFA", "#26334A", 6)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(5)
+                ).apply { topMargin = dp(7) }
+            }
+            heroStatusCard.addView(breakProgressBar)
+
             nextLessonTitleTv = TextView(this).apply {
                 text = "⏭ ДАЛЬШЕ"
                 setTextColor(Color.parseColor("#7DD3FC"))
@@ -296,11 +335,33 @@ class MainActivity : Activity() {
             aliceBox?.addView(aliceBodyTv)
             root.addView(aliceBox)
 
+            homeworkSummaryTv = TextView(this).apply {
+                text = "📚 Проверяем домашние задания..."
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#A51B2A49", "#8A10182D", "#447DD3FC", 16)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(9) }
+            }
+            root.addView(homeworkSummaryTv)
+
+            val tabsScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                clipToPadding = false
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                )
+            }
             dayTabsRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 setPadding(0, dp(10), 0, dp(10))
             }
-            root.addView(dayTabsRow)
+            tabsScroll.addView(dayTabsRow)
+            root.addView(tabsScroll)
 
             val scroll = ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -525,6 +586,20 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun updateHomeworkSummary() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val pending = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
+            .flatMap { ScheduleData.getLessonsForDay(it).map { lesson -> "${ScheduleData.KEY_HW_PREFIX}${it}_${lesson.number}" } }
+            .count { key ->
+                prefs.getString(key, "").orEmpty().isNotBlank() && !prefs.getBoolean("${key}_done", false)
+            }
+        homeworkSummaryTv?.text = if (pending == 0) {
+            "✨ Все записанные задания выполнены"
+        } else {
+            "📚 $pending ${if (pending == 1) "задание" else if (pending in 2..4) "задания" else "заданий"} ждут выполнения"
+        }
+    }
+
     private fun refreshStreakAndWidget() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val streak = ScheduleData.recordActivity(prefs)
@@ -572,22 +647,33 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(if (active) Color.parseColor("#F0F9FF") else Color.parseColor("#94A3B8"))
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#8290A8"))
                 background = if (active) {
-                    glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 16)
+                    glassBox("#F20284C7", "#F2075985", "#AA7DD3FC", 18)
                 } else {
-                    glassBox("#C2101F38", "#C2080E1A", "#44BAE6FD", 16)
+                    glassBox("#9910182D", "#9910182D", "#443B82A8", 18)
                 }
-                setPadding(dp(2), dp(8), dp(2), dp(8))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = dp(2)
-                    marginEnd = dp(2)
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(34)).apply {
+                    marginStart = if (dow == Calendar.SATURDAY) dp(10) else dp(3)
+                    marginEnd = dp(3)
                 }
                 setOnClickListener {
+                    if (selectedDay == dow) return@setOnClickListener
+                    performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     selectedDay = dow
                     renderTabs()
                     renderLessons()
+                    val content = lessonsContainer
+                    content?.alpha = 0f
+                    content?.translationY = dp(8).toFloat()
+                    content?.animate()?.alpha(1f)?.translationY(0f)?.setDuration(260L)
+                        ?.setInterpolator(android.view.animation.DecelerateInterpolator())?.start()
                     updateTimelineBar()
+                    updateHomeworkSummary()
+                }
+                if (active) {
+                    animate().scaleX(1.04f).scaleY(1.04f).setDuration(180L)
+                        .withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(160L).start() }.start()
                 }
             }
             tabsRow.addView(tab)
@@ -599,6 +685,7 @@ class MainActivity : Activity() {
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         dayTitleTv?.text = "Schedule 5V · ${ScheduleData.dayFullName(selectedDay)}"
+        updateHomeworkSummary()
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
         if (lessons.isEmpty()) {
@@ -822,6 +909,7 @@ class MainActivity : Activity() {
                 }
                 setOnClickListener {
                     prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    updateHomeworkSummary()
                     homeworkHint.text = if (homeworkDone.isChecked) "✓ Домашка выполнена" else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                     refreshStreakAndWidget()
                     Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
@@ -850,6 +938,7 @@ class MainActivity : Activity() {
             input.addTextChangedListener(object : android.text.TextWatcher {
                 private val autosave = Runnable {
                     prefs.edit().putString(key, input.text.toString()).apply()
+                    updateHomeworkSummary()
                     if (!homeworkDone.isChecked) homeworkHint.text =
                         if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                 }
