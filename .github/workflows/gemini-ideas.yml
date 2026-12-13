@@ -2,17 +2,6 @@ name: Gemini Product Ideas
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["main"]
-    paths:
-      - ".github/workflows/gemini-ideas.yml"
-      - "app/src/main/java/**/*.kt"
-      - "app/src/main/res/**"
-      - "app/build.gradle*"
-      - "build.gradle*"
-      - "README.md"
-  schedule:
-    - cron: "0 9 * * 1"
 
 permissions:
   contents: read
