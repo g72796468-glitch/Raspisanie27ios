@@ -6,6 +6,8 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import java.text.SimpleDateFormat
+import java.util.Locale
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ClipDrawable
@@ -124,7 +126,7 @@ class MainActivity : Activity() {
             addPressAnimation(departureBtn!!)
 
             val eyebrow = TextView(this).apply {
-                text = "S C H O O L   P L A N N E R   /   5В"
+                text = SimpleDateFormat("EEEE, d MMMM", Locale("ru")).format(Calendar.getInstance().time).uppercase(Locale("ru")) + "  ·  5В"
                 setTextColor(Color.parseColor("#AFA0E8"))
                 textSize = 9f
                 letterSpacing = 0.12f
@@ -445,11 +447,11 @@ class MainActivity : Activity() {
             root.translationY = dp(10).toFloat()
             root.animate().alpha(1f).translationY(0f).setDuration(650L)
                 .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            header.animate().cancel()
             header.alpha = 0f
-            header.scaleX = 0.96f
-            header.scaleY = 0.96f
-            header.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(90L)
-                .setDuration(620L).setInterpolator(android.view.animation.OvershootInterpolator(0.75f)).start()
+            header.translationY = dp(12).toFloat()
+            header.animate().alpha(1f).translationY(0f).setStartDelay(90L)
+                .setDuration(620L).setInterpolator(android.view.animation.DecelerateInterpolator()).start()
             eyebrow.alpha = 0f
             eyebrow.translationX = -dp(12).toFloat()
             eyebrow.animate().alpha(1f).translationX(0f).setStartDelay(170L)
@@ -566,20 +568,13 @@ class MainActivity : Activity() {
 
     private fun startAmbientAnimation(view: View) {
         ambientAnimator?.cancel()
-        val gradient = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
-        view.background = gradient
-        val from = intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020"))
-        val to = intArrayOf(Color.parseColor("#101226"), Color.parseColor("#21183A"), Color.parseColor("#101A30"))
+        val aurora = AuroraDrawable()
+        view.background = aurora
         ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 9000L
+            duration = 14_000L
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
-            addUpdateListener { animation ->
-                val t = animation.animatedValue as Float
-                val evaluator = android.animation.ArgbEvaluator()
-                gradient.setColors(IntArray(3) { i -> evaluator.evaluate(t, from[i], to[i]) as Int })
-            }
+            addUpdateListener { animation -> aurora.setPhase(animation.animatedValue as Float) }
             start()
         }
     }
@@ -855,7 +850,7 @@ class MainActivity : Activity() {
         val container = lessonsContainer ?: return
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        dayTitleTv?.text = "Schedule 5V · ${ScheduleData.dayFullName(selectedDay)}"
+        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
@@ -924,12 +919,12 @@ class MainActivity : Activity() {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
                 background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
-                elevation = dp(3).toFloat()
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                elevation = dp(4).toFloat()
+                setPadding(dp(17), dp(15), dp(17), dp(15))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
+                ).apply { bottomMargin = dp(11) }
             }
 
             val lessonHeader = LinearLayout(this).apply {
@@ -998,20 +993,51 @@ class MainActivity : Activity() {
                     (lesson.endMin - lesson.startMin).coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
             }
             val isActiveLesson = isToday && now in lesson.startMin until lesson.endMin
-            if (isActiveLesson) {
-                card.background = glassBox("#E52D2852", "#F2141028", "#AAAF98FF", 24)
-            }
+            val isFinishedLesson = isToday && now >= lesson.endMin
             val lessonState = when {
-                !isToday -> "В расписании"
-                now < lesson.startMin -> "Начнётся через ${formatRemaining(lesson.startMin - now)}"
-                now < lesson.endMin -> "Сейчас идёт · осталось ${formatRemaining(lesson.endMin - now)}"
-                else -> "Урок завершён"
+                isActiveLesson -> "●  СЕЙЧАС  ·  осталось ${formatRemaining(lesson.endMin - now)}"
+                isFinishedLesson -> "✓  ЗАВЕРШЁН"
+                isToday -> "◷  НАЧНЁТСЯ ЧЕРЕЗ ${formatRemaining(lesson.startMin - now)}"
+                else -> "✦  В РАСПИСАНИИ"
+            }
+            val accentTop = when {
+                isActiveLesson -> "#F04D3F86"
+                isFinishedLesson -> "#B52B6657"
+                else -> "#C5323159"
+            }
+            val accentBottom = when {
+                isActiveLesson -> "#F0161734"
+                isFinishedLesson -> "#D10D201F"
+                else -> "#ED101426"
+            }
+            val accentStroke = when {
+                isActiveLesson -> "#D6B6A0FF"
+                isFinishedLesson -> "#887DE5B6"
+                else -> "#777F72B8"
+            }
+            card.background = glassBox(accentTop, accentBottom, accentStroke, 26)
+            card.elevation = dp(if (isActiveLesson) 9 else 4).toFloat()
+            lessonNumber.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor(if (isActiveLesson) "#805C4BC0" else if (isFinishedLesson) "#503D8B68" else "#CC2A2448"))
+                setStroke(dp(1), Color.parseColor(if (isActiveLesson) "#D6B6A0FF" else if (isFinishedLesson) "#887DE5B6" else "#667E70B8"))
             }
             card.addView(TextView(this).apply {
                 text = lessonState
-                setTextColor(if (isActiveLesson) Color.parseColor("#C4B5FD") else Color.parseColor("#A6A0BC"))
-                textSize = 11f
-                setPadding(0, 0, 0, dp(4))
+                setTextColor(Color.parseColor(if (isActiveLesson) "#E5D9FF" else if (isFinishedLesson) "#9AE6C2" else "#B9B0D5"))
+                textSize = 10f
+                letterSpacing = 0.035f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox(
+                    if (isActiveLesson) "#8D684EC8" else if (isFinishedLesson) "#653A8968" else "#662A2948",
+                    if (isActiveLesson) "#753B2D76" else if (isFinishedLesson) "#4B244B3D" else "#55191A30",
+                    if (isActiveLesson) "#B9B0A0FF" else if (isFinishedLesson) "#777DE5B6" else "#555E5687",
+                    12
+                )
+                setPadding(dp(10), dp(7), dp(10), dp(7))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(9) }
             })
             val lessonProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
