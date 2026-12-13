@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -342,6 +343,18 @@ class MainActivity : Activity() {
             quickActions.addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
             root.addView(quickActions)
             animateEntrance(quickActions, 320L, 8)
+
+            val smartActions = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(2); bottomMargin = dp(5) }
+            }
+            smartActions.addView(quickAction("📊 Моя статистика", ::showWeeklyStatsDialog))
+            smartActions.addView(quickAction("⏱ Фокус · 25 мин", ::showFocusTimerDialog))
+            root.addView(smartActions)
+            animateEntrance(smartActions, 390L, 8)
 
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -1223,6 +1236,178 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun showWeeklyStatsDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val schoolDays = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
+        val lessons = schoolDays.flatMap { day -> ScheduleData.getLessonsForDay(day).map { day to it } }
+        val assigned = lessons.count { (day, lesson) ->
+            prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
+        }
+        val completed = lessons.count { (day, lesson) ->
+            val key = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+            prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
+        }
+        val pending = (assigned - completed).coerceAtLeast(0)
+        val percent = if (assigned == 0) 0 else completed * 100 / assigned
+        val bagItems = listOf("Учебники и тетради", "Пенал", "Дневник", "Спортивная форма", "Домашнее задание")
+        val bagDone = bagItems.indices.count { prefs.getBoolean("bag_${selectedDay}_$it", false) }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(10), dp(18), dp(8))
+            background = glassBox("#B5222042", "#C8101020", "#667F78B8", 22)
+        }
+        val headline = TextView(this).apply {
+            text = "ТВОЙ УЧЕБНЫЙ ПРОГРЕСС"
+            setTextColor(Color.parseColor("#B9A7FF"))
+            textSize = 10f
+            letterSpacing = 0.12f
+            setTypeface(typeface, Typeface.BOLD)
+        }
+        val score = TextView(this).apply {
+            text = "$completed / $assigned выполнено"
+            setTextColor(Color.parseColor("#F7F4FF"))
+            textSize = 23f
+            setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(7), 0, dp(3))
+        }
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            this.progress = percent
+            progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply {
+                topMargin = dp(7)
+            }
+        }
+        val details = TextView(this).apply {
+            text = "✨ Выполнено: $percent%\n📝 Осталось заданий: $pending\n📚 Всего уроков за неделю: ${lessons.size}\n🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}\n🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
+            setTextColor(Color.parseColor("#D8D1F0"))
+            textSize = 13f
+            setLineSpacing(dp(5).toFloat(), 1f)
+            setPadding(0, dp(12), 0, 0)
+        }
+        content.addView(headline)
+        content.addView(score)
+        content.addView(progress)
+        content.addView(details)
+        AlertDialog.Builder(this)
+            .setTitle("📊 Статистика")
+            .setView(content)
+            .setPositiveButton("К расписанию", null)
+            .show()
+            .also { dialog ->
+                content.alpha = 0f
+                content.translationY = dp(12).toFloat()
+                content.animate().alpha(1f).translationY(0f).setDuration(380L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(0.7f)).start()
+            }
+    }
+
+    private fun showFocusTimerDialog() {
+        val totalMillis = 25L * 60L * 1000L
+        var remaining = totalMillis
+        var timer: CountDownTimer? = null
+        var running = false
+        val timeLabel = TextView(this).apply {
+            text = "25:00"
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#F7F4FF"))
+            textSize = 42f
+            setTypeface(typeface, Typeface.BOLD)
+            letterSpacing = 0.04f
+            setPadding(0, dp(18), 0, dp(8))
+        }
+        val hint = TextView(this).apply {
+            text = "Один предмет. Одна задача. Без отвлечений."
+            gravity = Gravity.CENTER
+            setTextColor(Color.parseColor("#C4B5FD"))
+            textSize = 12f
+            setPadding(dp(8), 0, dp(8), dp(16))
+        }
+        fun renderTime() {
+            val seconds = (remaining / 1000L).coerceAtLeast(0L)
+            timeLabel.text = String.format("%02d:%02d", seconds / 60L, seconds % 60L)
+        }
+        fun startTimer() {
+            if (running || remaining <= 0L) return
+            running = true
+            hint.text = "✦ Фокус включён — ты справишься!"
+            timer = object : CountDownTimer(remaining, 1000L) {
+                override fun onTick(millisUntilFinished: Long) {
+                    remaining = millisUntilFinished
+                    renderTime()
+                }
+                override fun onFinish() {
+                    remaining = 0L
+                    running = false
+                    renderTime()
+                    hint.text = "🎉 Отличная работа! Время для короткого отдыха."
+                    Toast.makeText(this@MainActivity, "🎉 25 минут фокуса завершены!", Toast.LENGTH_LONG).show()
+                    timeLabel.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+                }
+            }.start()
+        }
+        fun pauseTimer() {
+            timer?.cancel()
+            timer = null
+            running = false
+            hint.text = "Пауза. Продолжай, когда будешь готов."
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(10))
+        }
+        fun control(label: String, action: () -> Unit): TextView =
+            TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#F2EDFF"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#C13D3470", "#D5161730", "#887F78B8", 16)
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                layoutParams = LinearLayout.LayoutParams(0, dp(44), 1f).apply {
+                    marginStart = dp(3)
+                    marginEnd = dp(3)
+                }
+                setOnClickListener { action() }
+                addPressAnimation(this)
+            }
+        controls.addView(control("▶ Старт", ::startTimer))
+        controls.addView(control("Ⅱ Пауза", ::pauseTimer))
+        controls.addView(control("↻ Сброс") {
+            pauseTimer()
+            remaining = totalMillis
+            renderTime()
+            hint.text = "Таймер готов. Начни 25 минут продуктивности."
+        })
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#C82A264E", "#D90D1022", "#887F78B8", 24)
+            setPadding(dp(10), dp(4), dp(10), dp(8))
+            addView(timeLabel)
+            addView(hint)
+            addView(controls)
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("⏱ Режим фокуса")
+            .setView(panel)
+            .setNegativeButton("Закрыть", null)
+            .create()
+        dialog.setOnDismissListener {
+            timer?.cancel()
+            timer = null
+            running = false
+        }
+        dialog.show()
+        panel.alpha = 0f
+        panel.scaleX = 0.96f
+        panel.scaleY = 0.96f
+        panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(420L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.65f)).start()
+    }
 
     private fun showDayNoteDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
