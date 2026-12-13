@@ -30,7 +30,10 @@ android {
         }
         debug {
             minifyEnabled false
-            signingConfig signingConfigs.stable
+            // Use the stable key when CI provides it; otherwise use Android's default debug key.
+            if (System.getenv("ANDROID_KEYSTORE_PATH") != null) {
+                signingConfig signingConfigs.stable
+            }
         }
     }
 
