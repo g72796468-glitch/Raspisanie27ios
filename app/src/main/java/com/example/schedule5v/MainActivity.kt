@@ -121,7 +121,7 @@ class MainActivity : Activity() {
             }
 
             dayTitleTv = TextView(this).apply {
-                text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+                text = "Schedule 5V · ${ScheduleData.dayFullName(selectedDay)}"
                 setTextColor(Color.parseColor("#7DD3FC"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
@@ -179,27 +179,29 @@ class MainActivity : Activity() {
             header.addView(departureEditorRow)
             root.addView(header)
 
-            val timelineCard = LinearLayout(this).apply {
+            // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
+            val heroStatusCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E52B244D", "#F20B0D1C", "#887D8CFF", 26)
+                background = glassBox("#D918233C", "#E80B0F1E", "#557DD3FC", 22)
                 elevation = dp(5).toFloat()
-                setPadding(dp(16), dp(13), dp(16), dp(14))
+                setPadding(dp(16), dp(14), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(8) }
             }
 
-            val timelineTop = LinearLayout(this).apply {
+            val heroTop = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
 
             timelineStatusTv = TextView(this).apply {
-                text = "⏳ Линейка времени"
+                text = "⏳ Статус дня"
                 setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 12f
+                textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
+                maxLines = 1
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
 
@@ -210,9 +212,9 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
             }
 
-            timelineTop.addView(timelineStatusTv)
-            timelineTop.addView(timelineRemainingTv)
-            timelineCard.addView(timelineTop)
+            heroTop.addView(timelineStatusTv)
+            heroTop.addView(timelineRemainingTv)
+            heroStatusCard.addView(heroTop)
 
             timelineProgressBar = ProgressBar(
                 this,
@@ -220,63 +222,33 @@ class MainActivity : Activity() {
                 android.R.attr.progressBarStyleHorizontal
             ).apply {
                 max = 100
-                progress = 35
+                progress = 0
+                progressDrawable = progressDrawable("#38BDF8", "#26334A", 8)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(14)
-                ).apply { topMargin = dp(8) }
+                    dp(8)
+                ).apply { topMargin = dp(11) }
             }
-            timelineCard.addView(timelineProgressBar)
-            root.addView(timelineCard)
+            heroStatusCard.addView(timelineProgressBar)
 
-            val breakCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = glassBox("#E5233150", "#F20B1020", "#777D8CFF", 24)
-                elevation = dp(4).toFloat()
-                setPadding(dp(16), dp(12), dp(16), dp(13))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
-            }
-            val breakTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            breakStatusTv = TextView(this).apply {
-                text = "☕ Перемены"; setTextColor(Color.parseColor("#E9E7FF")); textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            breakRemainingTv = TextView(this).apply {
-                text = "Ожидание"; setTextColor(Color.parseColor("#A5B4FC")); textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-            }
-            breakTop.addView(breakStatusTv); breakTop.addView(breakRemainingTv); breakCard.addView(breakTop)
-            breakProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-                max = 100; progress = 0
-                progressDrawable = progressDrawable("#A78BFA", "#34324F", 8)
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(9)).apply { topMargin = dp(9) }
-            }
-            breakCard.addView(breakProgressBar)
-            root.addView(breakCard)
-
-            val nextLessonCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                background = glassBox("#E5233150", "#F20B1020", "#777D8CFF", 24)
-                elevation = dp(4).toFloat()
-                setPadding(dp(16), dp(12), dp(16), dp(13))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
-            }
             nextLessonTitleTv = TextView(this).apply {
-                text = "⏭ Следующий урок"
-                setTextColor(Color.parseColor("#F0F9FF"))
-                textSize = 14f
+                text = "⏭ ДАЛЬШЕ"
+                setTextColor(Color.parseColor("#7DD3FC"))
+                textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
+                letterSpacing = 0.08f
+                setPadding(0, dp(12), 0, 0)
             }
             nextLessonInfoTv = TextView(this).apply {
                 text = "Загружаем расписание..."
-                setTextColor(Color.parseColor("#BAE6FD"))
-                textSize = 12f
-                setPadding(0, dp(5), 0, 0)
+                setTextColor(Color.parseColor("#DCEBFA"))
+                textSize = 13f
+                setPadding(0, dp(3), 0, 0)
+                maxLines = 2
             }
-            nextLessonCard.addView(nextLessonTitleTv)
-            nextLessonCard.addView(nextLessonInfoTv)
-            root.addView(nextLessonCard)
+            heroStatusCard.addView(nextLessonTitleTv)
+            heroStatusCard.addView(nextLessonInfoTv)
+            root.addView(heroStatusCard)
 
             aliceBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -626,7 +598,7 @@ class MainActivity : Activity() {
         val container = lessonsContainer ?: return
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        dayTitleTv?.text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+        dayTitleTv?.text = "Schedule 5V · ${ScheduleData.dayFullName(selectedDay)}"
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
         if (lessons.isEmpty()) {
