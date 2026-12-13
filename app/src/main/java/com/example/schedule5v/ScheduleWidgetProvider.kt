@@ -158,32 +158,37 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            val body = if (lessons.isEmpty()) {
-                "На этот день уроков нет."
-            } else {
-                lessons.joinToString("\n") { lesson ->
-                    val hwKey = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
-                    val hw = prefs.getString(hwKey, "").orEmpty().trim()
-                    val done = prefs.getBoolean("${hwKey}_done", false)
-                    val mark = when {
-                        done -> " ✓"
-                        hw.isNotBlank() -> " · ДЗ"
-                        else -> ""
-                    }
-                    val compactSubject = when {
-                        lesson.subject.contains("труд", ignoreCase = true) -> "Технология"
-                        lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
-                        lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
-                        lesson.subject.contains("англий", ignoreCase = true) -> "Англ. язык"
-                        lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
-                        lesson.subject.contains("литератур", ignoreCase = true) -> "Литература"
-                        lesson.subject.contains("информат", ignoreCase = true) -> "Информатика"
-                        lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
-                        else -> lesson.subject
-                    }
-                    "${lesson.number}. $compactSubject · ${lesson.timeLabel.substringBefore("–")}$mark"
+            val lessonRows = lessons.take(7).map { lesson ->
+                val hwKey = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                val hw = prefs.getString(hwKey, "").orEmpty().trim()
+                val done = prefs.getBoolean("${hwKey}_done", false)
+                val mark = when {
+                    done -> " ✓"
+                    hw.isNotBlank() -> " · ДЗ"
+                    else -> ""
                 }
+                val compactSubject = when {
+                    lesson.subject.contains("труд", ignoreCase = true) -> "Технология"
+                    lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
+                    lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
+                    lesson.subject.contains("англий", ignoreCase = true) -> "Англ. язык"
+                    lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
+                    lesson.subject.contains("литератур", ignoreCase = true) -> "Литература"
+                    lesson.subject.contains("информат", ignoreCase = true) -> "Информатика"
+                    lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
+                    else -> lesson.subject
+                }
+                "${lesson.number}. $compactSubject · ${lesson.timeLabel.substringBefore("–")}$mark"
             }
+            val lessonViewIds = intArrayOf(
+                R.id.widget_lesson_1,
+                R.id.widget_lesson_2,
+                R.id.widget_lesson_3,
+                R.id.widget_lesson_4,
+                R.id.widget_lesson_5,
+                R.id.widget_lesson_6,
+                R.id.widget_lesson_7
+            )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
@@ -191,7 +196,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
                 setProgressBar(R.id.widget_progress, 100, progress, true)
-                setTextViewText(R.id.widget_lessons, body)
+                lessonViewIds.forEachIndexed { index, viewId ->
+                    val rowText = lessonRows.getOrNull(index)
+                        ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                    if (rowText == null) {
+                        setViewVisibility(viewId, android.view.View.GONE)
+                    } else {
+                        setViewVisibility(viewId, android.view.View.VISIBLE)
+                        setTextViewText(viewId, rowText)
+                    }
+                }
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
