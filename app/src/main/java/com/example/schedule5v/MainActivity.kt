@@ -949,6 +949,7 @@ class MainActivity : Activity() {
             animateEntrance(weekendCard, 40L, 18)
             addPressAnimation(weekendCard)
             lessonCountTv?.text = "0 уроков"
+            startCardMotionAnimations()
             return
         }
 
