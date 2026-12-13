@@ -643,7 +643,8 @@ class MainActivity : Activity() {
     }
 
     private fun addPressAnimation(view: View) {
-        view.isHapticFeedbackEnabled = true
+        view.isHapticFeedbackEnabled = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_HAPTICS, true)
         view.setOnTouchListener { target, event ->
             when (event.actionMasked) {
                 android.view.MotionEvent.ACTION_DOWN -> {
@@ -995,7 +996,10 @@ class MainActivity : Activity() {
                 }
                 setOnClickListener {
                     if (selectedDay == dow) return@setOnClickListener
-                    performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                    if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                            .getBoolean(KEY_HAPTICS, true)) {
+                        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                    }
                     selectedDay = dow
                     renderTabs()
                     renderLessons()
@@ -1103,7 +1107,10 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
                 elevation = dp(4).toFloat()
-                setPadding(dp(17), dp(17), dp(17), dp(17))
+                val compact = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_COMPACT, false)
+                setPadding(dp(if (compact) 12 else 17), dp(if (compact) 12 else 17),
+                    dp(if (compact) 12 else 17), dp(if (compact) 12 else 17))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1595,7 +1602,13 @@ class MainActivity : Activity() {
         }
         fun renderTime() {
             val seconds = (remaining / 1000L).coerceAtLeast(0L)
-            timeLabel.text = String.format("%02d:%02d", seconds / 60L, seconds % 60L)
+            val showSeconds = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_TIMER_SECONDS, false)
+            timeLabel.text = if (showSeconds) {
+                String.format("%02d:%02d:%02d", seconds / 60L, seconds % 60L, seconds % 60L)
+            } else {
+                String.format("%02d:%02d", seconds / 60L, seconds % 60L)
+            }
         }
         fun startTimer() {
             if (running || remaining <= 0L) return
@@ -1833,21 +1846,6 @@ class MainActivity : Activity() {
                 setTextColor(themedColor("#BBAAFF"))
                 setPadding(0, dp(12), 0, dp(5))
             })
-        }
-        fun chooser(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-            content.addView(TextView(this).apply {
-                text = label
-                textSize = 13f
-                setTextColor(Color.WHITE)
-                setPadding(0, dp(4), 0, dp(4))
-            })
-            val spinner = Spinner(this).apply {
-                adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, options)
-                setSelection(selected.coerceIn(options.indices))
-                background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
-            }
-            content.addView(spinner)
-            spinner.tag = onSelect
         }
         section("ВНЕШНИЙ ВИД")
         val appThemeSpinner = Spinner(this).apply {
