@@ -583,7 +583,8 @@ class MainActivity : Activity() {
             updateNextLessonCard()
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
-                text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
+                text = "Schedule 5V
+Ошибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#081326"))
                 setPadding(48, 96, 48, 48)
@@ -878,7 +879,8 @@ class MainActivity : Activity() {
         } else {
             nextLessonTitleTv?.text = "⏭ Следующий урок · №${next.number}"
             val countdown = if (isToday) " · через ${formatRemaining(next.startMin - now)}" else ""
-            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}$countdown"
+            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}
+🕒 ${next.timeLabel}$countdown"
         }
     }
 
@@ -1566,7 +1568,11 @@ class MainActivity : Activity() {
             }
         }
         val details = TextView(this).apply {
-            text = "✨ Выполнено: $percent%\n📝 Осталось заданий: $pending\n📚 Всего уроков за неделю: ${lessons.size}\n🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}\n🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
+            text = "✨ Выполнено: $percent%
+📝 Осталось заданий: $pending
+📚 Всего уроков за неделю: ${lessons.size}
+🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}
+🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
             setTextColor(Color.parseColor("#D8D1F0"))
             textSize = 13f
             setLineSpacing(dp(5).toFloat(), 1f)
@@ -1762,14 +1768,19 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
         val body = buildString {
-            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\n\n")
-            if (lessons.isEmpty()) append("Уроков нет — день свободный.\n")
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}
+
+")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.
+")
             lessons.forEach { lesson ->
                 append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
                 if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
-                append('\n')
+                append('
+')
             }
-            if (note.isNotBlank()) append("\n📝 Заметка: $note")
+            if (note.isNotBlank()) append("
+📝 Заметка: $note")
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -1969,7 +1980,10 @@ class MainActivity : Activity() {
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)\n                    .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)\n                    .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)\n                    .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
+                    .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
+                    .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
+                    .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
