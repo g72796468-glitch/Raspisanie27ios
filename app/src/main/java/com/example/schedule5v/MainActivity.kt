@@ -1809,6 +1809,18 @@ class MainActivity : Activity() {
             gray[1] = 0.08f
             return Color.HSVToColor(Color.alpha(color), gray)
         }
+        if (theme == 5 || theme == 6) {
+            val hsv = FloatArray(3)
+            Color.colorToHSV(color, hsv)
+            hsv[0] = 0f
+            hsv[1] = if (theme == 6) 0f else 0.10f
+            hsv[2] = if (hsv[2] < 0.35f) {
+                if (theme == 6) 0.015f else 0.075f
+            } else {
+                if (theme == 6) 0.94f else hsv[2].coerceIn(0.55f, 0.88f)
+            }
+            return Color.HSVToColor(Color.alpha(color), hsv)
+        }
         val targetHue = when (theme) {
             1 -> 195f
             2 -> 332f
