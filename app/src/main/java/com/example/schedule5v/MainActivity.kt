@@ -1,6 +1,11 @@
 package com.example.schedule5v
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.app.AlertDialog
 import android.animation.ValueAnimator
 import android.content.Context
@@ -604,6 +609,7 @@ class MainActivity : Activity() {
             stopCardMotionAnimations()
         }
         ScheduleWidgetProvider.refreshAll(this)
+        ReminderScheduler.scheduleUpcoming(this)
     }
 
     override fun onPause() {
@@ -1834,8 +1840,8 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · чёрная")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED")
+        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED")
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(8), dp(18), dp(4))
@@ -1876,6 +1882,66 @@ class MainActivity : Activity() {
         })
         content.addView(widgetThemeSpinner)
 
+        section("НАПОМИНАНИЯ ОБ УРОКАХ")
+        val reminderEnabled = settingSwitch("Уведомлять перед каждым уроком", ReminderScheduler.KEY_ENABLED, true)
+        val reminderOptions = listOf("За 1 минуту", "За 2 минуты", "За 3 минуты", "За 4 минуты", "За 5 минут", "За 10 минут", "За 15 минут", "За 20 минут", "За 30 минут")
+        val reminderValues = listOf(1, 2, 3, 4, 5, 10, 15, 20, 30)
+        val reminderSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, reminderOptions)
+            setSelection(reminderValues.indexOf(prefs.getInt(ReminderScheduler.KEY_MINUTES, 4)).coerceAtLeast(0))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Когда присылать уведомление"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(5), 0, dp(5))
+        })
+        content.addView(reminderSpinner)
+        val reminderSound = settingSwitch("Звук напоминания", ReminderScheduler.KEY_SOUND, true)
+        val reminderVibration = settingSwitch("Вибрация напоминания", ReminderScheduler.KEY_VIBRATION, true)
+        val reminderDnd = settingSwitch("Разрешить звук в режиме «Не беспокоить»", ReminderScheduler.KEY_BYPASS_DND, false)
+
+        val notificationPermissionButton = Button(this).apply {
+            text = "Разрешить уведомления"
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+                } else {
+                    Toast.makeText(this@MainActivity, "Уведомления уже разрешены", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        content.addView(notificationPermissionButton)
+        val exactAlarmButton = Button(this).apply {
+            text = "Разрешить точное время напоминаний"
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !ReminderScheduler.canUseExactAlarms(this@MainActivity)) {
+                    startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
+                } else {
+                    Toast.makeText(this@MainActivity, "Точные напоминания разрешены", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        content.addView(exactAlarmButton)
+        val dndButton = Button(this).apply {
+            text = "Разрешить обход режима «Не беспокоить»"
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !ReminderScheduler.hasDndAccess(this@MainActivity)) {
+                    startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+                } else {
+                    Toast.makeText(this@MainActivity, "Доступ уже разрешён", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        content.addView(dndButton)
+        content.addView(TextView(this).apply {
+            text = "Android отдельно спрашивает разрешения. Обход «Не беспокоить» работает только после системного допуска; громкость будильника телефона всё равно управляется самим телефоном."
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, dp(4), 0, dp(8))
+        })
+
         section("ПОВЕДЕНИЕ")
         fun settingSwitch(label: String, key: String, default: Boolean): Switch {
             return Switch(this).apply {
@@ -1902,7 +1968,7 @@ class MainActivity : Activity() {
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).apply()
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)\n                    .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)\n                    .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)\n                    .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
@@ -1916,7 +1982,16 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
+                    .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
+                    .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
+                    .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
+                    .putBoolean(ReminderScheduler.KEY_VIBRATION, reminderVibration.isChecked)
+                    .putBoolean(ReminderScheduler.KEY_BYPASS_DND, reminderDnd.isChecked)
                     .apply()
+                if (reminderEnabled.isChecked && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+                }
+                ReminderScheduler.scheduleUpcoming(this)
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
                 Toast.makeText(this, "Настройки сохранены", Toast.LENGTH_SHORT).show()
