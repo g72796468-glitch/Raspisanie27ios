@@ -1,0 +1,701 @@
+package com.example.schedule5v
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.util.Calendar
+
+class MainActivity : Activity() {
+
+    private var selectedDay = Calendar.MONDAY
+    private var dayTabsRow: LinearLayout? = null
+    private var lessonsContainer: LinearLayout? = null
+    private var departureBtn: Button? = null
+    private var departureEditorRow: LinearLayout? = null
+    private var departureInput: EditText? = null
+    private var aliceBox: LinearLayout? = null
+    private var aliceTitleTv: TextView? = null
+    private var aliceBodyTv: TextView? = null
+    private var streakTv: TextView? = null
+    private var dayTitleTv: TextView? = null
+
+    private var timelineStatusTv: TextView? = null
+    private var timelineRemainingTv: TextView? = null
+    private var timelineProgressBar: ProgressBar? = null
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val tickerRunnable = object : Runnable {
+        override fun run() {
+            updateTimelineBar()
+            handler.postDelayed(this, 30_000L)
+        }
+    }
+
+    private val days = listOf(
+        Calendar.MONDAY,
+        Calendar.TUESDAY,
+        Calendar.WEDNESDAY,
+        Calendar.THURSDAY,
+        Calendar.FRIDAY,
+        Calendar.SATURDAY,
+        Calendar.SUNDAY
+    )
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        try {
+            val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+            selectedDay = if (today in days) today else Calendar.MONDAY
+
+            val root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#081326"))
+                setPadding(dp(12), dp(20), dp(12), dp(12))
+            }
+
+            val header = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 26)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            }
+
+            val topRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            val titleTv = TextView(this).apply {
+                text = "🧊 Schedule 5V"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 19f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
+
+            departureBtn = Button(this).apply {
+                text = "🧤 Выход $depText"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 18)
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                setOnClickListener { toggleDepartureEditor() }
+            }
+
+            topRow.addView(titleTv)
+            topRow.addView(departureBtn)
+
+            val infoRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(6), 0, 0)
+            }
+
+            dayTitleTv = TextView(this).apply {
+                text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+                setTextColor(Color.parseColor("#7DD3FC"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            streakTv = TextView(this).apply {
+                text = "🔥 ${ScheduleData.getStreak(prefs)} дн."
+                setTextColor(Color.parseColor("#FBBF24"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+
+            infoRow.addView(dayTitleTv)
+            infoRow.addView(streakTv)
+
+            header.addView(topRow)
+            header.addView(infoRow)
+
+            departureEditorRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                visibility = View.GONE
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+
+            departureInput = EditText(this).apply {
+                hint = "ЧЧ:ММ (07:40)"
+                setText(depText)
+                setTextColor(Color.parseColor("#F0F9FF"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 16)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(8)
+                }
+            }
+
+            val saveDepBtn = Button(this).apply {
+                text = "OK"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 16)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnClickListener { saveDepartureTime() }
+            }
+
+            departureEditorRow?.addView(departureInput)
+            departureEditorRow?.addView(saveDepBtn)
+            header.addView(departureEditorRow)
+            root.addView(header)
+
+            val timelineCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#DF142A4D", "#EC060C17", "#887DD3FC", 24)
+                setPadding(dp(14), dp(10), dp(14), dp(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+
+            val timelineTop = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            timelineStatusTv = TextView(this).apply {
+                text = "⏳ Линейка времени"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            timelineRemainingTv = TextView(this).apply {
+                text = ""
+                setTextColor(Color.parseColor("#7DD3FC"))
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+
+            timelineTop.addView(timelineStatusTv)
+            timelineTop.addView(timelineRemainingTv)
+            timelineCard.addView(timelineTop)
+
+            timelineProgressBar = ProgressBar(
+                this,
+                null,
+                android.R.attr.progressBarStyleHorizontal
+            ).apply {
+                max = 100
+                progress = 35
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    dp(14)
+                ).apply { topMargin = dp(8) }
+            }
+            timelineCard.addView(timelineProgressBar)
+            root.addView(timelineCard)
+
+            aliceBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                background = glassBox("#E8162F54", "#F4060B14", "#997DD3FC", 24)
+                setPadding(dp(14), dp(10), dp(14), dp(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+
+            val aliceTop = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+
+            aliceTitleTv = TextView(this).apply {
+                text = "✨ Алиса ИИ"
+                setTextColor(Color.parseColor("#7DD3FC"))
+                textSize = 13f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val closeAliceBtn = TextView(this).apply {
+                text = "✕"
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 14f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(8), dp(2), dp(4), dp(2))
+                setOnClickListener { aliceBox?.visibility = View.GONE }
+            }
+
+            aliceTop.addView(aliceTitleTv)
+            aliceTop.addView(closeAliceBtn)
+            aliceBox?.addView(aliceTop)
+
+            aliceBodyTv = TextView(this).apply {
+                text = ""
+                setTextColor(Color.parseColor("#E2E8F0"))
+                textSize = 12f
+                setPadding(0, dp(6), 0, 0)
+            }
+            aliceBox?.addView(aliceBodyTv)
+            root.addView(aliceBox)
+
+            dayTabsRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setPadding(0, dp(10), 0, dp(10))
+            }
+            root.addView(dayTabsRow)
+
+            val scroll = ScrollView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    0,
+                    1f
+                )
+            }
+            lessonsContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            scroll.addView(lessonsContainer)
+            root.addView(scroll)
+
+            setContentView(root)
+            renderTabs()
+            renderLessons()
+            updateTimelineBar()
+        } catch (e: Exception) {
+            val fallback = TextView(this).apply {
+                text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#081326"))
+                setPadding(48, 96, 48, 48)
+            }
+            setContentView(fallback)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateTimelineBar()
+        handler.removeCallbacks(tickerRunnable)
+        handler.postDelayed(tickerRunnable, 30_000L)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(tickerRunnable)
+    }
+
+    private fun toggleDepartureEditor() {
+        val row = departureEditorRow ?: return
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        if (row.visibility == View.VISIBLE) {
+            row.visibility = View.GONE
+        } else {
+            departureInput?.setText(ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs)))
+            row.visibility = View.VISIBLE
+        }
+    }
+
+    private fun saveDepartureTime() {
+        val raw = departureInput?.text?.toString()?.trim()?.replace(".", ":").orEmpty()
+        val parts = raw.split(":")
+        val h = parts.getOrNull(0)?.toIntOrNull()
+        val m = parts.getOrNull(1)?.toIntOrNull()
+        if (parts.size == 2 && h != null && m != null && h in 0..23 && m in 0..59) {
+            val total = h * 60 + m
+            val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.edit().putInt(ScheduleData.KEY_DEPARTURE_MIN, total).apply()
+            departureBtn?.text = "🧤 Выход ${ScheduleData.formatMinutes(total)}"
+            departureEditorRow?.visibility = View.GONE
+            refreshStreakAndWidget()
+            Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(this, "Формат ЧЧ:ММ", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun formatRemaining(minutes: Int): String {
+        val clamped = maxOf(0, minutes)
+        val h = clamped / 60
+        val m = clamped % 60
+        return if (h > 0) "${h} ч ${m} мин" else "$m мин"
+    }
+
+    private fun updateTimelineBar() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val departureMin = ScheduleData.getDepartureMinutes(prefs)
+        val cal = Calendar.getInstance()
+        val realDow = cal.get(Calendar.DAY_OF_WEEK)
+        val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        var statusText = "🌴 Выходной"
+        var remainingText = "Отдых"
+        var progressPercent = 100
+
+        if (lessons.isEmpty()) {
+            statusText = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
+            remainingText = "Отдых"
+            progressPercent = 100
+        } else if (realDow != selectedDay) {
+            val first = lessons.first()
+            val last = lessons.last()
+            statusText = "🗓️ ${ScheduleData.dayShortName(selectedDay)}: ${first.timeLabel.substringBefore("–")} – ${last.timeLabel.substringAfter("–")}"
+            remainingText = "${lessons.size} ур."
+            progressPercent = 30
+        } else {
+            val activeLesson = lessons.find { nowMin in it.startMin until it.endMin }
+            val firstLesson = lessons.first()
+            val lastLesson = lessons.last()
+
+            if (activeLesson != null) {
+                val left = activeLesson.endMin - nowMin
+                val total = maxOf(1, activeLesson.endMin - activeLesson.startMin)
+                progressPercent = (((nowMin - activeLesson.startMin).toFloat() / total.toFloat()) * 100f)
+                    .toInt().coerceIn(8, 100)
+                statusText = "📘 Идёт ${activeLesson.number} урок: ${activeLesson.subject}"
+                remainingText = "Осталось ${formatRemaining(left)}"
+            } else if (nowMin < departureMin) {
+                val left = departureMin - nowMin
+                val startWindow = maxOf(0, departureMin - 60)
+                val total = maxOf(1, departureMin - startWindow)
+                progressPercent = if (nowMin >= startWindow) {
+                    (((nowMin - startWindow).toFloat() / total.toFloat()) * 100f)
+                        .toInt().coerceIn(8, 100)
+                } else {
+                    12
+                }
+                statusText = "🧤 До выхода из дома (${ScheduleData.formatMinutes(departureMin)})"
+                remainingText = "Осталось ${formatRemaining(left)}"
+            } else if (nowMin < firstLesson.startMin) {
+                val left = firstLesson.startMin - nowMin
+                val total = maxOf(1, firstLesson.startMin - departureMin)
+                progressPercent = (((nowMin - departureMin).toFloat() / total.toFloat()) * 100f)
+                    .toInt().coerceIn(8, 100)
+                statusText = "🚶 До 1 урока: ${firstLesson.subject}"
+                remainingText = "Осталось ${formatRemaining(left)}"
+            } else if (nowMin >= lastLesson.endMin) {
+                statusText = "✅ Уроки на сегодня закончились"
+                remainingText = "0 мин"
+                progressPercent = 100
+            } else {
+                var breakStart = firstLesson.endMin
+                var nextLesson = lessons.drop(1).first()
+                for (i in 0 until lessons.size - 1) {
+                    val cur = lessons[i]
+                    val nxt = lessons[i + 1]
+                    if (nowMin in cur.endMin until nxt.startMin) {
+                        breakStart = cur.endMin
+                        nextLesson = nxt
+                        break
+                    }
+                }
+                val left = nextLesson.startMin - nowMin
+                val total = maxOf(1, nextLesson.startMin - breakStart)
+                progressPercent = (((nowMin - breakStart).toFloat() / total.toFloat()) * 100f)
+                    .toInt().coerceIn(8, 100)
+                statusText = "☕ Перемена → ${nextLesson.number} урок: ${nextLesson.subject}"
+                remainingText = "Осталось ${formatRemaining(left)}"
+            }
+        }
+
+        timelineStatusTv?.text = statusText
+        timelineRemainingTv?.text = remainingText
+        timelineProgressBar?.progress = progressPercent
+    }
+
+    private fun refreshStreakAndWidget() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val streak = ScheduleData.recordActivity(prefs)
+        streakTv?.text = "🔥 $streak дн."
+        ScheduleWidgetProvider.refreshAll(this)
+        updateTimelineBar()
+    }
+
+    private fun buildAliceTip(subject: String, hwText: String): String {
+        val s = subject.lowercase()
+        val task = if (hwText.isBlank()) "задание не записано" else "«$hwText»"
+        val base = when {
+            "матем" in s || "геометр" in s ->
+                "1. Перепиши условие и выдели числа.\n2. Определи, что нужно найти.\n3. Сначала выполни действия в скобках, затем умножение/деление и проверь ответ."
+            "русск" in s ->
+                "1. Найди грамматическую основу (кто/что и что делает).\n2. Выдели орфограмму и подбери проверочное слово.\n3. Проверь знаки препинания."
+            "литер" in s ->
+                "1. Выпиши главных героев и место действия.\n2. Отметь ключевые поступки персонажей.\n3. Сформулируй главную мысль своими словами (2–3 предложения)."
+            "истор" in s ->
+                "1. Выпиши даты, имена и названия событий.\n2. Ответь: где происходило, почему началось и к чему привело.\n3. Составь короткий план из 3–4 пунктов."
+            "англ" in s ->
+                "1. Выпиши незнакомые слова и посмотри перевод.\n2. Определи время глагола и число.\n3. Прочитай вслух и проверь порядок слов."
+            "биол" in s || "геогр" in s ->
+                "1. Выдели главные термины и определения.\n2. Свяжи тему с примером из жизни или карты.\n3. Перескажи суть одним абзацем."
+            else ->
+                "1. Разбей задание на маленькие шаги.\n2. Сначала выполни самую понятную часть.\n3. Перед сдачей сверься с условием."
+        }
+        return "Задание: $task\n$base"
+    }
+
+    private fun showAlicePanel(subject: String, hwText: String) {
+        aliceTitleTv?.text = "✨ Алиса ИИ · $subject"
+        aliceBodyTv?.text = buildAliceTip(subject, hwText)
+        aliceBox?.visibility = View.VISIBLE
+        refreshStreakAndWidget()
+    }
+
+    private fun renderTabs() {
+        val tabsRow = dayTabsRow ?: return
+        tabsRow.removeAllViews()
+        for (dow in days) {
+            val active = dow == selectedDay
+            val tab = TextView(this).apply {
+                text = ScheduleData.dayShortName(dow)
+                gravity = Gravity.CENTER
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (active) Color.parseColor("#F0F9FF") else Color.parseColor("#94A3B8"))
+                background = if (active) {
+                    glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 16)
+                } else {
+                    glassBox("#C2101F38", "#C2080E1A", "#44BAE6FD", 16)
+                }
+                setPadding(dp(2), dp(8), dp(2), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(2)
+                    marginEnd = dp(2)
+                }
+                setOnClickListener {
+                    selectedDay = dow
+                    renderTabs()
+                    renderLessons()
+                    updateTimelineBar()
+                }
+            }
+            tabsRow.addView(tab)
+        }
+    }
+
+    private fun renderLessons() {
+        val container = lessonsContainer ?: return
+        container.removeAllViews()
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        dayTitleTv?.text = "iOS 27 Glass · ${ScheduleData.dayFullName(selectedDay)}"
+
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        if (lessons.isEmpty()) {
+            val weekendCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 26)
+                setPadding(dp(16), dp(16), dp(16), dp(16))
+            }
+            weekendCard.addView(TextView(this).apply {
+                text = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 16f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            weekendCard.addView(TextView(this).apply {
+                text = "Уроков нет. Можно спокойно отдохнуть или записать заметку на понедельник."
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 13f
+                setPadding(0, dp(8), 0, dp(12))
+            })
+
+            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_note"
+            val savedNote = prefs.getString(key, "").orEmpty()
+            val noteInput = EditText(this).apply {
+                hint = "Заметка на выходной или ДЗ на понедельник..."
+                setText(savedNote)
+                setTextColor(Color.parseColor("#E2E8F0"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+            }
+            weekendCard.addView(noteInput)
+
+            val saveBtn = Button(this).apply {
+                text = "💾 Сохранить заметку"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 12f
+                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(10) }
+                setOnClickListener {
+                    prefs.edit().putString(key, noteInput.text.toString().trim()).apply()
+                    refreshStreakAndWidget()
+                    Toast.makeText(this@MainActivity, "💾 Заметка сохранена", Toast.LENGTH_SHORT).show()
+                }
+            }
+            weekendCard.addView(saveBtn)
+            container.addView(weekendCard)
+            return
+        }
+
+        for (lesson in lessons) {
+            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
+            val savedHw = prefs.getString(key, "").orEmpty()
+
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 26)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+            }
+
+            val roomSuffix = if (lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
+            card.addView(TextView(this).apply {
+                text = "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}$roomSuffix"
+                setTextColor(Color.parseColor("#F0F9FF"))
+                textSize = 15f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+
+            card.addView(TextView(this).apply {
+                text = lesson.timeLabel
+                setTextColor(Color.parseColor("#94A3B8"))
+                textSize = 12f
+                setPadding(0, dp(2), 0, dp(8))
+            })
+
+            // Live progress for each lesson: updates whenever the screen refreshes.
+            val clock = Calendar.getInstance()
+            val today = clock.get(Calendar.DAY_OF_WEEK)
+            val now = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
+            val isToday = selectedDay == today
+            val lessonProgress = when {
+                !isToday -> 0
+                now < lesson.startMin -> 0
+                now >= lesson.endMin -> 100
+                else -> (((now - lesson.startMin).toFloat() /
+                    (lesson.endMin - lesson.startMin).coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
+            }
+            val lessonState = when {
+                !isToday -> "В расписании"
+                now < lesson.startMin -> "Начнётся через ${formatRemaining(lesson.startMin - now)}"
+                now < lesson.endMin -> "Сейчас идёт · осталось ${formatRemaining(lesson.endMin - now)}"
+                else -> "Урок завершён"
+            }
+            card.addView(TextView(this).apply {
+                text = lessonState
+                setTextColor(if (isToday && now in lesson.startMin until lesson.endMin)
+                    Color.parseColor("#7DD3FC") else Color.parseColor("#94A3B8"))
+                textSize = 11f
+                setPadding(0, 0, 0, dp(4))
+            })
+            card.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = lessonProgress
+                progressTintList = android.content.res.ColorStateList.valueOf(
+                    Color.parseColor(if (lessonProgress == 100) "#34D399" else "#38BDF8")
+                )
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                    Color.parseColor("#334155")
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
+                ).apply { bottomMargin = dp(10) }
+            })
+
+            val input = EditText(this).apply {
+                hint = "Домашнее задание..."
+                setText(savedHw)
+                setTextColor(Color.parseColor("#E2E8F0"))
+                setHintTextColor(Color.parseColor("#64748B"))
+                textSize = 13f
+                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+            }
+            card.addView(input)
+
+            val btnRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+
+            val saveBtn = Button(this).apply {
+                text = "💾 Сохранить"
+                setTextColor(Color.parseColor("#E0F2FE"))
+                textSize = 12f
+                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = dp(4)
+                }
+                setOnClickListener {
+                    prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    refreshStreakAndWidget()
+                    Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            val aliceBtn = Button(this).apply {
+                text = "✨ Алиса ИИ"
+                setTextColor(Color.parseColor("#BAE6FD"))
+                textSize = 12f
+                background = glassBox("#CC102C4F", "#CC071324", "#777DD3FC", 18)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(4)
+                }
+                setOnClickListener {
+                    showAlicePanel(lesson.subject, input.text.toString().trim())
+                }
+            }
+
+            btnRow.addView(saveBtn)
+            btnRow.addView(aliceBtn)
+            card.addView(btnRow)
+
+            container.addView(card)
+        }
+    }
+
+    private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(Color.parseColor(top), Color.parseColor(bottom))
+        ).apply {
+            shape = GradientDrawable.RECTANGLE
+            setStroke(dp(1), Color.parseColor(stroke))
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+    }
+
+    private fun dp(value: Int): Int {
+        val density = resources?.displayMetrics?.density ?: 1f
+        return (value * density).toInt()
+    }
+}
