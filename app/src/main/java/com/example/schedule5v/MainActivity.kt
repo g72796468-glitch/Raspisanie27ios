@@ -90,8 +90,9 @@ class MainActivity : Activity() {
 
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#C9363670", "#E8121428", "#88B9A7FF", 28)
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = glassBox("#E83C3475", "#F0121428", "#AAB9A7FF", 28)
+                elevation = dp(7).toFloat()
+                setPadding(dp(16), dp(14), dp(16), dp(14))
             }
 
             val topRow = LinearLayout(this).apply {
@@ -100,9 +101,10 @@ class MainActivity : Activity() {
             }
 
             val titleTv = TextView(this).apply {
-                text = "✦ Schedule 5V"
+                text = "Расписание"
                 setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 19f
+                textSize = 23f
+                letterSpacing = -0.025f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -121,6 +123,15 @@ class MainActivity : Activity() {
             }
             addPressAnimation(departureBtn!!)
 
+            val eyebrow = TextView(this).apply {
+                text = "S C H O O L   P L A N N E R   /   5В"
+                setTextColor(Color.parseColor("#AFA0E8"))
+                textSize = 9f
+                letterSpacing = 0.12f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(2), 0, 0, dp(8))
+            }
+            header.addView(eyebrow)
             topRow.addView(titleTv)
             topRow.addView(departureBtn)
 
@@ -131,7 +142,7 @@ class MainActivity : Activity() {
             }
 
             dayTitleTv = TextView(this).apply {
-                text = "Schedule 5V · ${ScheduleData.dayFullName(selectedDay)}"
+                text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЙ ПЛАН"
                 setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
@@ -193,9 +204,9 @@ class MainActivity : Activity() {
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#D92A2850", "#E80D1022", "#668D8AFF", 26)
-                elevation = dp(5).toFloat()
-                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = glassBox("#E83A326D", "#F10C1023", "#99A99BFF", 28)
+                elevation = dp(8).toFloat()
+                setPadding(dp(17), dp(16), dp(17), dp(16))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -209,7 +220,7 @@ class MainActivity : Activity() {
             }
 
             timelineStatusTv = TextView(this).apply {
-                text = "⏳ Статус дня"
+                text = "✦  СЕЙЧАС"
                 setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
@@ -282,7 +293,7 @@ class MainActivity : Activity() {
             heroStatusCard.addView(breakProgressBar)
 
             nextLessonTitleTv = TextView(this).apply {
-                text = "⏭ ДАЛЬШЕ"
+                text = "СЛЕДУЮЩЕЕ СОБЫТИЕ  ·  ДАЛЬШЕ"
                 setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
@@ -302,7 +313,7 @@ class MainActivity : Activity() {
             addPressAnimation(heroStatusCard)
 
             homeworkSummaryTv = TextView(this).apply {
-                text = "📚 Проверяем домашние задания..."
+                text = "✦  ДОМАШНИЕ ЗАДАНИЯ  ·  ПРОВЕРЯЕМ..."
                 setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
