@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private var dayTitleTv: TextView? = null
     private var homeworkSummaryTv: TextView? = null
     private var ambientAnimator: ValueAnimator? = null
+    private var heroPulseAnimator: ValueAnimator? = null
     private var appRoot: View? = null
 
     private var timelineStatusTv: TextView? = null
@@ -398,6 +399,7 @@ class MainActivity : Activity() {
             heroStatusCard.translationY = dp(22).toFloat()
             heroStatusCard.animate().alpha(1f).translationY(0f).setStartDelay(180L)
                 .setDuration(680L).setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
+            startHeroPulse(heroStatusCard)
             renderTabs()
             renderLessons()
             updateTimelineBar()
@@ -429,6 +431,8 @@ class MainActivity : Activity() {
         handler.removeCallbacks(tickerRunnable)
         ambientAnimator?.cancel()
         ambientAnimator = null
+        heroPulseAnimator?.cancel()
+        heroPulseAnimator = null
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -458,6 +462,22 @@ class MainActivity : Activity() {
                 }
             }
             false
+        }
+    }
+
+    private fun startHeroPulse(view: View) {
+        heroPulseAnimator?.cancel()
+        heroPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 2600L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            addUpdateListener { animation ->
+                val t = animation.animatedValue as Float
+                view.elevation = dp(5).toFloat() + dp(2).toFloat() * t
+                view.scaleX = 1f + 0.003f * t
+                view.scaleY = 1f + 0.003f * t
+            }
+            start()
         }
     }
 
