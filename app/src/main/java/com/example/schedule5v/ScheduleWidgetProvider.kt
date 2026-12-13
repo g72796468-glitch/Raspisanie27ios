@@ -180,6 +180,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 "${lesson.number}. $compactSubject · ${lesson.timeLabel.substringBefore("–")}$mark"
             }
+            val homeworkTotal = lessons.count { lesson ->
+                prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
+            }
+            val homeworkDone = lessons.count { lesson ->
+                val key = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                prefs.getBoolean("${key}_done", false)
+            }
+
             val lessonViewIds = intArrayOf(
                 R.id.widget_lesson_1,
                 R.id.widget_lesson_2,
@@ -204,8 +212,26 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     } else {
                         setViewVisibility(viewId, android.view.View.VISIBLE)
                         setTextViewText(viewId, rowText)
+                        val lessonNumber = index + 1
+                        val isActiveRow = active?.number == lessonNumber
+                        val isNextRow = active == null && next?.number == lessonNumber && isToday
+                        setInt(
+                            viewId,
+                            "setBackgroundResource",
+                            if (isActiveRow || isNextRow) R.drawable.bg_widget_lesson_active
+                            else R.drawable.bg_widget_lesson_row
+                        )
+                        setTextColor(
+                            viewId,
+                            if (isActiveRow || isNextRow) 0xFFF4F0FF.toInt() else 0xFFD8D3EA.toInt()
+                        )
                     }
                 }
+                setTextViewText(
+                    R.id.widget_footer,
+                    if (homeworkTotal == 0) "✦  Домашние задания под контролем"
+                    else "✦  ДЗ: $homeworkTotal  ·  Выполнено: $homeworkDone"
+                )
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
