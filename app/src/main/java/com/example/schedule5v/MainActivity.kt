@@ -96,7 +96,7 @@ class MainActivity : Activity() {
 
             val titleTv = TextView(this).apply {
                 text = "✦ Schedule 5V"
-                setTextColor(Color.parseColor("#F0F9FF"))
+                setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 19f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -107,13 +107,14 @@ class MainActivity : Activity() {
 
             departureBtn = Button(this).apply {
                 text = "↗ Выход $depText"
-                setTextColor(Color.parseColor("#E0F2FE"))
+                setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
                 background = glassBox("#C83B397A", "#D9161C36", "#88C4B5FF", 20)
                 setPadding(dp(10), dp(6), dp(10), dp(6))
                 setOnClickListener { toggleDepartureEditor() }
             }
+            addPressAnimation(departureBtn!!)
 
             topRow.addView(titleTv)
             topRow.addView(departureBtn)
@@ -126,7 +127,7 @@ class MainActivity : Activity() {
 
             dayTitleTv = TextView(this).apply {
                 text = "Schedule 5V · ${ScheduleData.dayFullName(selectedDay)}"
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -158,10 +159,10 @@ class MainActivity : Activity() {
             departureInput = EditText(this).apply {
                 hint = "ЧЧ:ММ (07:40)"
                 setText(depText)
-                setTextColor(Color.parseColor("#F0F9FF"))
-                setHintTextColor(Color.parseColor("#64748B"))
+                setTextColor(Color.parseColor("#F7F4FF"))
+                setHintTextColor(Color.parseColor("#8B849F"))
                 textSize = 13f
-                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 16)
+                background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 16)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(8)
@@ -170,7 +171,7 @@ class MainActivity : Activity() {
 
             val saveDepBtn = Button(this).apply {
                 text = "OK"
-                setTextColor(Color.parseColor("#F0F9FF"))
+                setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 background = glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 16)
@@ -182,6 +183,7 @@ class MainActivity : Activity() {
             departureEditorRow?.addView(saveDepBtn)
             header.addView(departureEditorRow)
             root.addView(header)
+            addPressAnimation(header)
 
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
@@ -202,7 +204,7 @@ class MainActivity : Activity() {
 
             timelineStatusTv = TextView(this).apply {
                 text = "⏳ Статус дня"
-                setTextColor(Color.parseColor("#F0F9FF"))
+                setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
@@ -211,7 +213,7 @@ class MainActivity : Activity() {
 
             timelineRemainingTv = TextView(this).apply {
                 text = ""
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
             }
@@ -227,7 +229,7 @@ class MainActivity : Activity() {
             ).apply {
                 max = 100
                 progress = 0
-                progressDrawable = progressDrawable("#38BDF8", "#26334A", 8)
+                progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     dp(8)
@@ -236,7 +238,7 @@ class MainActivity : Activity() {
             heroStatusCard.addView(timelineProgressBar)
 
             val heroDivider = View(this).apply {
-                setBackgroundColor(Color.parseColor("#334155"))
+                setBackgroundColor(Color.parseColor("#3D3858"))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
                 ).apply { topMargin = dp(12); bottomMargin = dp(9) }
@@ -256,7 +258,7 @@ class MainActivity : Activity() {
             }
             breakRemainingTv = TextView(this).apply {
                 text = "По расписанию"
-                setTextColor(Color.parseColor("#A5B4FC"))
+                setTextColor(Color.parseColor("#B9A7FF"))
                 textSize = 11f
             }
             breakRow.addView(breakStatusTv)
@@ -266,7 +268,7 @@ class MainActivity : Activity() {
             breakProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = 0
-                progressDrawable = progressDrawable("#A78BFA", "#26334A", 6)
+                progressDrawable = progressDrawable("#A78BFA", "#35304F", 6)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(5)
                 ).apply { topMargin = dp(7) }
@@ -275,7 +277,7 @@ class MainActivity : Activity() {
 
             nextLessonTitleTv = TextView(this).apply {
                 text = "⏭ ДАЛЬШЕ"
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
                 letterSpacing = 0.08f
@@ -283,7 +285,7 @@ class MainActivity : Activity() {
             }
             nextLessonInfoTv = TextView(this).apply {
                 text = "Загружаем расписание..."
-                setTextColor(Color.parseColor("#DCEBFA"))
+                setTextColor(Color.parseColor("#EAE5FF"))
                 textSize = 13f
                 setPadding(0, dp(3), 0, 0)
                 maxLines = 2
@@ -291,6 +293,7 @@ class MainActivity : Activity() {
             heroStatusCard.addView(nextLessonTitleTv)
             heroStatusCard.addView(nextLessonInfoTv)
             root.addView(heroStatusCard)
+            addPressAnimation(heroStatusCard)
 
             aliceBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -310,7 +313,7 @@ class MainActivity : Activity() {
 
             aliceTitleTv = TextView(this).apply {
                 text = "✨ Алиса ИИ"
-                setTextColor(Color.parseColor("#7DD3FC"))
+                setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -318,7 +321,7 @@ class MainActivity : Activity() {
 
             val closeAliceBtn = TextView(this).apply {
                 text = "✕"
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(Color.parseColor("#A6A0BC"))
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(dp(8), dp(2), dp(4), dp(2))
@@ -331,7 +334,7 @@ class MainActivity : Activity() {
 
             aliceBodyTv = TextView(this).apply {
                 text = ""
-                setTextColor(Color.parseColor("#E2E8F0"))
+                setTextColor(Color.parseColor("#E8E3F8"))
                 textSize = 12f
                 setPadding(0, dp(6), 0, 0)
             }
@@ -340,7 +343,7 @@ class MainActivity : Activity() {
 
             homeworkSummaryTv = TextView(this).apply {
                 text = "📚 Проверяем домашние задания..."
-                setTextColor(Color.parseColor("#BAE6FD"))
+                setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
                 background = glassBox("#A51B2A49", "#8A10182D", "#447DD3FC", 16)
@@ -428,9 +431,8 @@ class MainActivity : Activity() {
         ambientAnimator = null
     }
 
-    override fun onNewIntent(intent: android.content.Intent?) {
+    override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        if (intent == null) return
         setIntent(intent)
         val requestedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, selectedDay)
         if (requestedDay in days) {
@@ -439,6 +441,23 @@ class MainActivity : Activity() {
             renderLessons()
             updateTimelineBar()
             updateHomeworkSummary()
+        }
+    }
+
+    private fun addPressAnimation(view: View) {
+        view.isHapticFeedbackEnabled = true
+        view.setOnTouchListener { target, event ->
+            when (event.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    target.animate().scaleX(0.985f).scaleY(0.985f).setDuration(100L)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                }
+                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    target.animate().scaleX(1f).scaleY(1f).setDuration(280L)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(1.15f)).start()
+                }
+            }
+            false
         }
     }
 
@@ -716,11 +735,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(if (active) Color.WHITE else Color.parseColor("#8290A8"))
+                setTextColor(if (active) Color.WHITE else Color.parseColor("#958EA9"))
                 background = if (active) {
-                    glassBox("#F20284C7", "#F2075985", "#AA7DD3FC", 18)
+                    glassBox("#F20284C7", "#F2075985", "#AABBAAFF", 18)
                 } else {
-                    glassBox("#9910182D", "#9910182D", "#443B82A8", 18)
+                    glassBox("#9910182D", "#9910182D", "#554E4678", 18)
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(42), dp(34)).apply {
                     marginStart = if (dow == Calendar.SATURDAY) dp(10) else dp(3)
@@ -766,13 +785,13 @@ class MainActivity : Activity() {
             }
             weekendCard.addView(TextView(this).apply {
                 text = "☀ Выходной · ${ScheduleData.dayFullName(selectedDay)}"
-                setTextColor(Color.parseColor("#F0F9FF"))
+                setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
             })
             weekendCard.addView(TextView(this).apply {
                 text = "Уроков нет. Можно спокойно отдохнуть или записать заметку на понедельник."
-                setTextColor(Color.parseColor("#BAE6FD"))
+                setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 13f
                 setPadding(0, dp(8), 0, dp(12))
             })
@@ -782,19 +801,19 @@ class MainActivity : Activity() {
             val noteInput = EditText(this).apply {
                 hint = "Заметка на выходной или ДЗ на понедельник..."
                 setText(savedNote)
-                setTextColor(Color.parseColor("#E2E8F0"))
-                setHintTextColor(Color.parseColor("#64748B"))
+                setTextColor(Color.parseColor("#E8E3F8"))
+                setHintTextColor(Color.parseColor("#8B849F"))
                 textSize = 13f
-                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 18)
                 setPadding(dp(12), dp(9), dp(12), dp(9))
             }
             weekendCard.addView(noteInput)
 
             val saveBtn = Button(this).apply {
                 text = "💾 Сохранить заметку"
-                setTextColor(Color.parseColor("#E0F2FE"))
+                setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 12f
-                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
+                background = glassBox("#CC443A75", "#CC1B1735", "#667DD3FC", 18)
                 setPadding(dp(10), dp(8), dp(10), dp(8))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -836,7 +855,7 @@ class MainActivity : Activity() {
             val lessonNumber = TextView(this).apply {
                 text = lesson.number.toString().padStart(2, '0')
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#BAE6FD"))
+                setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 background = GradientDrawable().apply {
@@ -854,13 +873,13 @@ class MainActivity : Activity() {
             }
             lessonTitleColumn.addView(TextView(this).apply {
                 text = "${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}"
-                setTextColor(Color.parseColor("#F0F9FF"))
+                setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
             })
             lessonTitleColumn.addView(TextView(this).apply {
                 text = lesson.timeLabel
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(Color.parseColor("#A6A0BC"))
                 textSize = 11f
                 setPadding(0, dp(3), 0, 0)
             })
@@ -870,10 +889,10 @@ class MainActivity : Activity() {
                 lessonHeader.addView(TextView(this).apply {
                     text = lesson.roomOrNote
                     gravity = Gravity.CENTER
-                    setTextColor(Color.parseColor("#7DD3FC"))
+                    setTextColor(Color.parseColor("#C4B5FD"))
                     textSize = 10f
                     setTypeface(typeface, Typeface.BOLD)
-                    background = glassBox("#A5162742", "#A50D1B30", "#5538BDF8", 9)
+                    background = glassBox("#A52C2348", "#A51A1730", "#5538BDF8", 9)
                     setPadding(dp(8), dp(6), dp(8), dp(6))
                 })
             }
@@ -903,7 +922,7 @@ class MainActivity : Activity() {
             }
             card.addView(TextView(this).apply {
                 text = lessonState
-                setTextColor(if (isActiveLesson) Color.parseColor("#7DD3FC") else Color.parseColor("#94A3B8"))
+                setTextColor(if (isActiveLesson) Color.parseColor("#C4B5FD") else Color.parseColor("#A6A0BC"))
                 textSize = 11f
                 setPadding(0, 0, 0, dp(4))
             })
@@ -911,10 +930,10 @@ class MainActivity : Activity() {
                 max = 100
                 progress = 0
                 progressTintList = android.content.res.ColorStateList.valueOf(
-                    Color.parseColor(if (lessonProgress == 100) "#34D399" else "#38BDF8")
+                    Color.parseColor(if (lessonProgress == 100) "#34D399" else "#9B8CFF")
                 )
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
-                    Color.parseColor("#334155")
+                    Color.parseColor("#3D3858")
                 )
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
@@ -939,7 +958,7 @@ class MainActivity : Activity() {
             val homeworkHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = glassBox("#A51B2A49", "#8A10182D", "#557DD3FC", 16)
+                background = glassBox("#A51B2A49", "#8A10182D", "#667F78B8", 16)
                 setPadding(dp(12), dp(9), dp(12), dp(9))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -948,7 +967,7 @@ class MainActivity : Activity() {
             val homeworkHint = TextView(this).apply {
                 text = if (prefs.getBoolean("${key}_done", false)) "✓ Домашка выполнена"
                     else if (savedHw.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
-                setTextColor(Color.parseColor(if (prefs.getBoolean("${key}_done", false)) "#86EFAC" else "#BAE6FD"))
+                setTextColor(Color.parseColor(if (prefs.getBoolean("${key}_done", false)) "#86EFAC" else "#D8CCFF"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -957,7 +976,7 @@ class MainActivity : Activity() {
                 text = "⌄"
                 rotation = if (expandedInitially) 180f else 0f
                 textSize = 19f
-                setTextColor(Color.parseColor("#A5B4FC"))
+                setTextColor(Color.parseColor("#B9A7FF"))
             }
             homeworkHeader.addView(homeworkHint)
             homeworkHeader.addView(expandIcon)
@@ -966,10 +985,10 @@ class MainActivity : Activity() {
             val input = EditText(this).apply {
                 hint = "Домашнее задание..."
                 setText(savedHw)
-                setTextColor(Color.parseColor("#E2E8F0"))
-                setHintTextColor(Color.parseColor("#64748B"))
+                setTextColor(Color.parseColor("#E8E3F8"))
+                setHintTextColor(Color.parseColor("#8B849F"))
                 textSize = 13f
-                background = glassBox("#BD0B1526", "#D6050811", "#557DD3FC", 18)
+                background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 18)
                 setPadding(dp(12), dp(9), dp(12), dp(9))
             }
             details.addView(input)
@@ -987,7 +1006,7 @@ class MainActivity : Activity() {
                     prefs.edit().putBoolean(doneKey, checked).apply()
                     homeworkHint.text = if (checked) "✓ Домашка выполнена"
                         else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
-                    homeworkHint.setTextColor(Color.parseColor(if (checked) "#86EFAC" else "#BAE6FD"))
+                    homeworkHint.setTextColor(Color.parseColor(if (checked) "#86EFAC" else "#D8CCFF"))
                     if (checked) {
                         card.animate().scaleX(1.012f).scaleY(1.012f).setDuration(130L)
                             .withEndAction { card.animate().scaleX(1f).scaleY(1f).setDuration(220L).start() }.start()
@@ -1011,9 +1030,9 @@ class MainActivity : Activity() {
 
             val saveBtn = Button(this).apply {
                 text = "💾 Сохранить"
-                setTextColor(Color.parseColor("#E0F2FE"))
+                setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 12f
-                background = glassBox("#CC153E6E", "#CC0A1F38", "#667DD3FC", 18)
+                background = glassBox("#CC443A75", "#CC1B1735", "#667DD3FC", 18)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(4)
@@ -1029,9 +1048,9 @@ class MainActivity : Activity() {
 
             val aliceBtn = Button(this).apply {
                 text = "✨ Алиса ИИ"
-                setTextColor(Color.parseColor("#BAE6FD"))
+                setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 12f
-                background = glassBox("#CC102C4F", "#CC071324", "#777DD3FC", 18)
+                background = glassBox("#CC30234F", "#CC171326", "#777DD3FC", 18)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(4)
@@ -1061,6 +1080,7 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: android.text.Editable?) = Unit
             })
 
+            addPressAnimation(homeworkHeader)
             homeworkHeader.setOnClickListener {
                 val opening = details.visibility != View.VISIBLE
                 prefs.edit().putBoolean("${key}_expanded", opening).apply()
@@ -1078,6 +1098,7 @@ class MainActivity : Activity() {
                 .setInterpolator(android.view.animation.OvershootInterpolator(0.62f))
                 .start()
 
+            addPressAnimation(card)
             container.addView(card)
         }
     }
