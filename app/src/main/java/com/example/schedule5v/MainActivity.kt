@@ -1428,6 +1428,7 @@ class MainActivity : Activity() {
             container.addView(card)
         }
         applyLessonSearch()
+        appRoot?.let { applyThemeToViewTree(it) }
         startCardMotionAnimations()
     }
 
