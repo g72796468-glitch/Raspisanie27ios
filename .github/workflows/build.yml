@@ -2,7 +2,7 @@ name: Build Schedule 5V APK
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "fix/reminder-permissions-and-alarms" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
@@ -24,9 +24,9 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      # PR builds use Gradle's standard debug keystore and do not need repository secrets.
+      # PR branch builds use Gradle's default debug key and need no secrets.
       - name: Prepare stable app signing
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
