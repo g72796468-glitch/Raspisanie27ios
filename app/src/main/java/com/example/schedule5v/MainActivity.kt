@@ -710,7 +710,7 @@ class MainActivity : Activity() {
                 textSize = 11f
                 setPadding(0, 0, 0, dp(4))
             })
-            card.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            val lessonProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = 0
                 progressTintList = android.content.res.ColorStateList.valueOf(
@@ -722,12 +722,21 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
                 ).apply { bottomMargin = dp(10) }
-            })
+            }
+            card.addView(lessonProgressBar)
+            lessonProgressBar.post {
+                android.animation.ObjectAnimator.ofInt(lessonProgressBar, "progress", 0, lessonProgress).apply {
+                    duration = 720L
+                    interpolator = android.view.animation.DecelerateInterpolator()
+                    start()
+                }
+            }
 
+            val expandedInitially = prefs.getBoolean("${key}_expanded", false)
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                visibility = View.GONE
-                alpha = 0f
+                visibility = if (expandedInitially) View.VISIBLE else View.GONE
+                alpha = if (expandedInitially) 1f else 0f
                 setPadding(0, dp(10), 0, 0)
             }
             val homeworkHeader = LinearLayout(this).apply {
@@ -749,6 +758,7 @@ class MainActivity : Activity() {
             }
             val expandIcon = TextView(this).apply {
                 text = "⌄"
+                rotation = if (expandedInitially) 180f else 0f
                 textSize = 19f
                 setTextColor(Color.parseColor("#A5B4FC"))
             }
@@ -812,6 +822,7 @@ class MainActivity : Activity() {
                 }
                 setOnClickListener {
                     prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    homeworkHint.text = if (homeworkDone.isChecked) "✓ Домашка выполнена" else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                     refreshStreakAndWidget()
                     Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
                 }
