@@ -545,7 +545,7 @@ class MainActivity : Activity() {
         } else {
             nextLessonTitleTv?.text = "⏭ Следующий урок · №${next.number}"
             val countdown = if (isToday) " · через ${formatRemaining(next.startMin - now)}" else ""
-            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}\$countdown"
+            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}$countdown"
         }
     }
 
