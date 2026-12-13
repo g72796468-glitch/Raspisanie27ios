@@ -1,11 +1,13 @@
 package com.example.schedule5v
 
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -16,11 +18,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray
     ) {
+        scheduleMinuteRefresh(context)
         appWidgetIds.forEach { updateSingleWidget(context, appWidgetManager, it) }
+    }
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        scheduleMinuteRefresh(context)
+    }
+
+    override fun onDisabled(context: Context) {
+        cancelMinuteRefresh(context)
+        super.onDisabled(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
+            ACTION_MINUTE_TICK -> refreshAll(context)
             ACTION_NEXT_DAY -> {
                 moveDay(context, 1)
                 refreshAll(context)
@@ -51,6 +65,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_NEXT_DAY = "com.example.schedule5v.WIDGET_NEXT_DAY"
         const val ACTION_PREVIOUS_DAY = "com.example.schedule5v.WIDGET_PREVIOUS_DAY"
         const val ACTION_TODAY = "com.example.schedule5v.WIDGET_TODAY"
+        private const val ACTION_MINUTE_TICK = "com.example.schedule5v.WIDGET_MINUTE_TICK"
         private const val KEY_WIDGET_DAY = "widget_selected_day"
 
         private val SCHOOL_DAYS = listOf(
@@ -72,6 +87,32 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val index = SCHOOL_DAYS.indexOf(current).coerceAtLeast(0)
             val nextIndex = (index + direction + SCHOOL_DAYS.size) % SCHOOL_DAYS.size
             prefs.edit().putInt(KEY_WIDGET_DAY, SCHOOL_DAYS[nextIndex]).apply()
+        }
+
+        private fun minuteTickIntent(context: Context): PendingIntent {
+            val intent = Intent(context, ScheduleWidgetProvider::class.java).setAction(ACTION_MINUTE_TICK)
+            return PendingIntent.getBroadcast(
+                context,
+                97531,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
+        private fun scheduleMinuteRefresh(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            val pendingIntent = minuteTickIntent(context)
+            alarmManager.setInexactRepeating(
+                AlarmManager.ELAPSED_REALTIME,
+                SystemClock.elapsedRealtime() + 60_000L,
+                60_000L,
+                pendingIntent
+            )
+        }
+
+        private fun cancelMinuteRefresh(context: Context) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+            alarmManager.cancel(minuteTickIntent(context))
         }
 
         fun refreshAll(context: Context) {
@@ -203,7 +244,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak     ·     ${lessons.size} уроков")
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
-                setProgressBar(R.id.widget_progress, 100, progress, true)
+                setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = lessonRows.getOrNull(index)
                         ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
