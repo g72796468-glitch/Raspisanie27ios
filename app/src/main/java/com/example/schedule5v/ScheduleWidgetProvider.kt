@@ -244,7 +244,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
+                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDay(day)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
                     1 -> R.drawable.bg_widget_theme_ocean
@@ -288,7 +288,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val isActiveRow = active?.number == lessonNumber
                         val isNextRow = active == null && next?.number == lessonNumber && isToday
                         val isCompletedRow = isToday && lessons[index].endMin <= now
-                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.KEY_HW_PREFIX}${day}_${lessons[index].number}_done", false)
+                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.homeworkKey(day, lessons[index].number)}_done", false)
                         val rowBackground = when {
                             isActiveRow -> when (widgetTheme) {
                                 1 -> R.drawable.bg_widget_lesson_active_ocean
