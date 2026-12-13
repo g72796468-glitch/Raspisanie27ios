@@ -1,8 +1,10 @@
 package com.example.schedule5v
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -312,6 +314,34 @@ class MainActivity : Activity() {
             root.addView(homeworkSummaryTv)
             animateEntrance(homeworkSummaryTv!!, 260L, 10)
             addPressAnimation(homeworkSummaryTv!!)
+
+            val quickActions = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8); bottomMargin = dp(4) }
+            }
+            fun quickAction(label: String, onClick: () -> Unit): TextView =
+                TextView(this).apply {
+                    text = label
+                    gravity = Gravity.CENTER
+                    textSize = 10f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#EDE7FF"))
+                    background = glassBox("#A52D294B", "#A5161830", "#667F78B8", 15)
+                    setPadding(dp(5), dp(11), dp(5), dp(11))
+                    layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
+                        marginEnd = dp(5)
+                    }
+                    setOnClickListener { onClick() }
+                    addPressAnimation(this)
+                }
+            quickActions.addView(quickAction("📝 Заметка", ::showDayNoteDialog))
+            quickActions.addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
+            quickActions.addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
+            root.addView(quickActions)
+            animateEntrance(quickActions, 320L, 8)
 
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -1191,6 +1221,91 @@ class MainActivity : Activity() {
                     view.translationY = 0f
                 }.start()
         }
+    }
+
+
+    private fun showDayNoteDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val key = "day_note_${selectedDay}"
+        val editor = EditText(this).apply {
+            hint = "Например: принести атлас, подготовить проект..."
+            setText(prefs.getString(key, "").orEmpty())
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#9189A8"))
+            textSize = 14f
+            minLines = 3
+            maxLines = 6
+            gravity = Gravity.TOP
+            background = glassBox("#9917152A", "#99100F1F", "#667F78B8", 16)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Заметка · ${ScheduleData.dayFullName(selectedDay)}")
+            .setView(editor)
+            .setNegativeButton("Отмена", null)
+            .setNeutralButton("Очистить") { _, _ ->
+                prefs.edit().remove(key).apply()
+                Toast.makeText(this, "Заметка удалена", Toast.LENGTH_SHORT).show()
+            }
+            .setPositiveButton("Сохранить") { _, _ ->
+                prefs.edit().putString(key, editor.text.toString().trim()).apply()
+                Toast.makeText(this, "Заметка сохранена", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun showBagChecklistDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val items = listOf("Учебники и тетради", "Пенал", "Дневник", "Спортивная форма", "Домашнее задание")
+        val checks = items.mapIndexed { index, label ->
+            CheckBox(this).apply {
+                text = label
+                textSize = 14f
+                setTextColor(Color.parseColor("#F0EAFE"))
+                isChecked = prefs.getBoolean("bag_${selectedDay}_$index", false)
+                setPadding(dp(8), dp(7), dp(8), dp(7))
+            }
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(4), dp(12), dp(4))
+            checks.forEach { addView(it) }
+        }
+        AlertDialog.Builder(this)
+            .setTitle("🎒 Собрать рюкзак")
+            .setMessage(ScheduleData.dayFullName(selectedDay))
+            .setView(content)
+            .setNegativeButton("Закрыть", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                prefs.edit().apply {
+                    checks.forEachIndexed { index, check ->
+                        putBoolean("bag_${selectedDay}_$index", check.isChecked)
+                    }
+                }.apply()
+                Toast.makeText(this, "Чек-лист сохранён", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    private fun shareSelectedDaySchedule() {
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
+        val body = buildString {
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\\n\\n")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.\\n")
+            lessons.forEach { lesson ->
+                append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
+                if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
+                append('\\n')
+            }
+            if (note.isNotBlank()) append("\\n📝 Заметка: $note")
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+        startActivity(Intent.createChooser(send, "Поделиться расписанием"))
     }
 
     private fun progressDrawable(fill: String, track: String, radiusDp: Int): LayerDrawable {
