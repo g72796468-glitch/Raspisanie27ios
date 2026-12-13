@@ -107,7 +107,7 @@
         android:textColor="#F2F0FF"
         android:textSize="11sp"
         android:lineSpacingExtra="2dp"
-        android:maxLines="4"
+        android:maxLines="10"
         android:ellipsize="end" />
 
     <LinearLayout
