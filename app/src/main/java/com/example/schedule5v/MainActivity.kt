@@ -33,9 +33,9 @@ class MainActivity : Activity() {
     private var departureBtn: Button? = null
     private var departureEditorRow: LinearLayout? = null
     private var departureInput: EditText? = null
-    private var aliceBox: LinearLayout? = null
-    private var aliceTitleTv: TextView? = null
-    private var aliceBodyTv: TextView? = null
+    private var lessonSearchInput: EditText? = null
+    private var lessonCountTv: TextView? = null
+    private var lessonSearchQuery: String = ""
     private var streakTv: TextView? = null
     private var dayTitleTv: TextView? = null
     private var homeworkSummaryTv: TextView? = null
@@ -298,52 +298,6 @@ class MainActivity : Activity() {
             root.addView(heroStatusCard)
             addPressAnimation(heroStatusCard)
 
-            aliceBox = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                visibility = View.GONE
-                background = glassBox("#3D285F", "#171326", "#AA9F8BFF", 24)
-                setPadding(dp(14), dp(10), dp(14), dp(12))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8) }
-            }
-
-            val aliceTop = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-
-            aliceTitleTv = TextView(this).apply {
-                text = "✨ Алиса ИИ"
-                setTextColor(Color.parseColor("#C4B5FD"))
-                textSize = 13f
-                setTypeface(typeface, Typeface.BOLD)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-            }
-
-            val closeAliceBtn = TextView(this).apply {
-                text = "✕"
-                setTextColor(Color.parseColor("#A6A0BC"))
-                textSize = 14f
-                setTypeface(typeface, Typeface.BOLD)
-                setPadding(dp(8), dp(2), dp(4), dp(2))
-                setOnClickListener { aliceBox?.visibility = View.GONE }
-            }
-
-            aliceTop.addView(aliceTitleTv)
-            aliceTop.addView(closeAliceBtn)
-            aliceBox?.addView(aliceTop)
-
-            aliceBodyTv = TextView(this).apply {
-                text = ""
-                setTextColor(Color.parseColor("#E8E3F8"))
-                textSize = 12f
-                setPadding(0, dp(6), 0, 0)
-            }
-            aliceBox?.addView(aliceBodyTv)
-            root.addView(aliceBox)
-
             homeworkSummaryTv = TextView(this).apply {
                 text = "📚 Проверяем домашние задания..."
                 setTextColor(Color.parseColor("#D8CCFF"))
@@ -371,6 +325,47 @@ class MainActivity : Activity() {
             }
             tabsScroll.addView(dayTabsRow)
             root.addView(tabsScroll)
+
+            val searchRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            lessonSearchInput = EditText(this).apply {
+                hint = "⌕  Найти предмет или урок..."
+                setTextColor(Color.parseColor("#F2EDFF"))
+                setHintTextColor(Color.parseColor("#8B849F"))
+                textSize = 12f
+                singleLine = true
+                imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 18)
+                setPadding(dp(13), dp(10), dp(13), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, dp(42), 1f).apply {
+                    marginEnd = dp(8)
+                }
+                addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                        lessonSearchQuery = s?.toString()?.trim().orEmpty()
+                        applyLessonSearch()
+                    }
+                    override fun afterTextChanged(s: android.text.Editable?) = Unit
+                })
+            }
+            lessonCountTv = TextView(this).apply {
+                text = "0 уроков"
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#D8CCFF"))
+                textSize = 10f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#A52C2348", "#A51A1730", "#557E70B8", 14)
+                setPadding(dp(9), dp(8), dp(9), dp(8))
+            }
+            searchRow.addView(lessonSearchInput)
+            searchRow.addView(lessonCountTv)
+            root.addView(searchRow)
 
             val scroll = ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -720,35 +715,6 @@ class MainActivity : Activity() {
         updateTimelineBar()
     }
 
-    private fun buildAliceTip(subject: String, hwText: String): String {
-        val s = subject.lowercase()
-        val task = if (hwText.isBlank()) "задание не записано" else "«$hwText»"
-        val base = when {
-            "матем" in s || "геометр" in s ->
-                "1. Перепиши условие и выдели числа.\n2. Определи, что нужно найти.\n3. Сначала выполни действия в скобках, затем умножение/деление и проверь ответ."
-            "русск" in s ->
-                "1. Найди грамматическую основу (кто/что и что делает).\n2. Выдели орфограмму и подбери проверочное слово.\n3. Проверь знаки препинания."
-            "литер" in s ->
-                "1. Выпиши главных героев и место действия.\n2. Отметь ключевые поступки персонажей.\n3. Сформулируй главную мысль своими словами (2–3 предложения)."
-            "истор" in s ->
-                "1. Выпиши даты, имена и названия событий.\n2. Ответь: где происходило, почему началось и к чему привело.\n3. Составь короткий план из 3–4 пунктов."
-            "англ" in s ->
-                "1. Выпиши незнакомые слова и посмотри перевод.\n2. Определи время глагола и число.\n3. Прочитай вслух и проверь порядок слов."
-            "биол" in s || "геогр" in s ->
-                "1. Выдели главные термины и определения.\n2. Свяжи тему с примером из жизни или карты.\n3. Перескажи суть одним абзацем."
-            else ->
-                "1. Разбей задание на маленькие шаги.\n2. Сначала выполни самую понятную часть.\n3. Перед сдачей сверься с условием."
-        }
-        return "Задание: $task\n$base"
-    }
-
-    private fun showAlicePanel(subject: String, hwText: String) {
-        aliceTitleTv?.text = "✨ Алиса ИИ · $subject"
-        aliceBodyTv?.text = buildAliceTip(subject, hwText)
-        aliceBox?.visibility = View.VISIBLE
-        refreshStreakAndWidget()
-    }
-
     private fun renderTabs() {
         val tabsRow = dayTabsRow ?: return
         tabsRow.removeAllViews()
@@ -859,6 +825,7 @@ class MainActivity : Activity() {
             val savedHw = prefs.getString(key, "").orEmpty()
 
             val card = LinearLayout(this).apply {
+                tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
                 background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
                 elevation = dp(3).toFloat()
@@ -1070,22 +1037,7 @@ class MainActivity : Activity() {
                 }
             }
 
-            val aliceBtn = Button(this).apply {
-                text = "✨ Алиса ИИ"
-                setTextColor(Color.parseColor("#D8CCFF"))
-                textSize = 12f
-                background = glassBox("#CC30234F", "#CC171326", "#777E70B8", 18)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                    marginStart = dp(4)
-                }
-                setOnClickListener {
-                    showAlicePanel(lesson.subject, input.text.toString().trim())
-                }
-            }
-
             btnRow.addView(saveBtn)
-            btnRow.addView(aliceBtn)
             details.addView(btnRow)
             card.addView(details)
 
@@ -1125,7 +1077,27 @@ class MainActivity : Activity() {
             addPressAnimation(card)
             container.addView(card)
         }
+        applyLessonSearch()
     }
+
+    private fun applyLessonSearch() {
+        val container = lessonsContainer ?: return
+        val query = lessonSearchQuery.lowercase()
+        var visibleCount = 0
+        container.childrenForSearch().forEach { child ->
+            val subject = child.tag as? String
+            if (subject != null) {
+                val visible = query.isBlank() || subject.lowercase().contains(query)
+                child.visibility = if (visible) View.VISIBLE else View.GONE
+                if (visible) visibleCount++
+            }
+        }
+        val total = ScheduleData.getLessonsForDay(selectedDay).size
+        lessonCountTv?.text = if (query.isBlank()) "$total уроков" else "$visibleCount / $total"
+    }
+
+    private fun LinearLayout.childrenForSearch(): List<View> =
+        (0 until childCount).map { getChildAt(it) }
 
     private fun animateExpand(view: View, expand: Boolean) {
         view.animate().cancel()
