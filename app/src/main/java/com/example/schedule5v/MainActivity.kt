@@ -509,9 +509,9 @@ class MainActivity : Activity() {
             nextLessonTitleTv?.text = "✅ Уроки на сегодня закончились"
             nextLessonInfoTv?.text = "На сегодня больше нет занятий"
         } else {
-            nextLessonTitleTv?.text = "⏭ Следующий урок · №\${next.number}"
-            val countdown = if (isToday) " · через \${formatRemaining(next.startMin - now)}" else ""
-            nextLessonInfoTv?.text = "\${ScheduleData.subjectEmoji(next.subject)} \${next.subject}\\n🕒 \${next.timeLabel}\$countdown"
+            nextLessonTitleTv?.text = "⏭ Следующий урок · №${next.number}"
+            val countdown = if (isToday) " · через ${formatRemaining(next.startMin - now)}" else ""
+            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}\$countdown"
         }
     }
 
@@ -762,7 +762,7 @@ class MainActivity : Activity() {
             }
             card.addView(input)
 
-            val doneKey = "\${key}_done"
+            val doneKey = "${key}_done"
             val homeworkDone = CheckBox(this).apply {
                 text = "ДЗ выполнено"
                 isChecked = prefs.getBoolean(doneKey, false)
