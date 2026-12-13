@@ -161,7 +161,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val body = if (lessons.isEmpty()) {
                 "На этот день уроков нет."
             } else {
-                lessons.take(4).joinToString("\n") { lesson ->
+                lessons.joinToString("\n") { lesson ->
                     val hwKey = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
                     val hw = prefs.getString(hwKey, "").orEmpty().trim()
                     val done = prefs.getBoolean("${hwKey}_done", false)
@@ -171,12 +171,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         else -> ""
                     }
                     "${lesson.number}. ${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}  ·  ${lesson.timeLabel.substringBefore("–")}$mark"
-                } + if (lessons.size > 4) "\n＋ ещё ${lessons.size - 4} урока" else ""
+                }
             }
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
-                setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
+                setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak     ·     ${lessons.size} уроков")
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
