@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="13dp"
+    android:padding="10dp"
     android:background="@drawable/bg_widget_ios27_glass">
 
     <LinearLayout
@@ -102,11 +102,11 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="4dp"
         android:text="Загрузка расписания..."
         android:textColor="#F2F0FF"
         android:textSize="11sp"
-        android:lineSpacingExtra="2dp"
+        android:lineSpacingExtra="0dp"
         android:maxLines="10"
         android:ellipsize="end" />
 
