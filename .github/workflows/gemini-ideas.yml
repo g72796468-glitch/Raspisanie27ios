@@ -9,6 +9,7 @@ on:
       - "app/src/main/res/**"
       - "app/build.gradle*"
       - "build.gradle*"
+      - "README.md"
   schedule:
     - cron: "0 9 * * 1"
 
