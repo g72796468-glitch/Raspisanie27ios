@@ -41,6 +41,7 @@ class MainActivity : Activity() {
     private var homeworkSummaryTv: TextView? = null
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
+    private var heroStatusCardView: View? = null
     private var appRoot: View? = null
 
     private var timelineStatusTv: TextView? = null
@@ -197,6 +198,7 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(8) }
             }
+            heroStatusCardView = heroStatusCard
 
             val heroTop = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -424,6 +426,8 @@ class MainActivity : Activity() {
         handler.removeCallbacks(tickerRunnable)
         handler.postDelayed(tickerRunnable, 30_000L)
         if (ambientAnimator?.isStarted != true) appRoot?.let { startAmbientAnimation(it) }
+        if (heroPulseAnimator?.isStarted != true) heroStatusCardView?.let { startHeroPulse(it) }
+        ScheduleWidgetProvider.refreshAll(this)
     }
 
     override fun onPause() {
