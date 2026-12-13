@@ -561,7 +561,7 @@ class MainActivity : Activity() {
                 } else {
                     12
                 }
-                statusText = "🧤 До выхода из дома (${ScheduleData.formatMinutes(departureMin)})"
+                statusText = "↗ До выхода из дома (${ScheduleData.formatMinutes(departureMin)})"
                 remainingText = "Осталось ${formatRemaining(left)}"
             } else if (nowMin < firstLesson.startMin) {
                 val left = firstLesson.startMin - nowMin
