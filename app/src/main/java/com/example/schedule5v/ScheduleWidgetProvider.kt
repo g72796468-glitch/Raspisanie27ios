@@ -179,7 +179,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak     ·     ${lessons.size} уроков")
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
-                setProgressBar(R.id.widget_progress, 100, progress, false)
+                setProgressBar(R.id.widget_progress, 100, progress, true)
                 setTextViewText(R.id.widget_lessons, body)
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
