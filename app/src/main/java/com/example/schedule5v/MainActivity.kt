@@ -1,6 +1,7 @@
 package com.example.schedule5v
 
 import android.app.Activity
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -38,6 +39,7 @@ class MainActivity : Activity() {
     private var streakTv: TextView? = null
     private var dayTitleTv: TextView? = null
     private var homeworkSummaryTv: TextView? = null
+    private var ambientAnimator: ValueAnimator? = null
 
     private var timelineStatusTv: TextView? = null
     private var timelineRemainingTv: TextView? = null
@@ -72,17 +74,17 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         try {
-            selectedDay = ScheduleData.getDefaultDisplayDay()
+            selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#080912"), Color.parseColor("#111126"), Color.parseColor("#090D1B")))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
                 setPadding(dp(14), dp(22), dp(14), dp(14))
             }
 
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8214A82", "#F5070E1C", "#AA99E1FF", 26)
+                background = glassBox("#C9363670", "#E8121428", "#88B9A7FF", 28)
                 setPadding(dp(14), dp(12), dp(14), dp(12))
             }
 
@@ -92,7 +94,7 @@ class MainActivity : Activity() {
             }
 
             val titleTv = TextView(this).apply {
-                text = "🧊 Schedule 5V"
+                text = "✦ Schedule 5V"
                 setTextColor(Color.parseColor("#F0F9FF"))
                 textSize = 19f
                 setTypeface(typeface, Typeface.BOLD)
@@ -103,11 +105,11 @@ class MainActivity : Activity() {
             val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
 
             departureBtn = Button(this).apply {
-                text = "🧤 Выход $depText"
+                text = "↗ Выход $depText"
                 setTextColor(Color.parseColor("#E0F2FE"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                background = glassBox("#D91A4273", "#D90A1B33", "#88BAE6FD", 18)
+                background = glassBox("#C83B397A", "#D9161C36", "#88C4B5FF", 20)
                 setPadding(dp(10), dp(6), dp(10), dp(6))
                 setOnClickListener { toggleDepartureEditor() }
             }
@@ -183,7 +185,7 @@ class MainActivity : Activity() {
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#D918233C", "#E80B0F1E", "#557DD3FC", 22)
+                background = glassBox("#D92A2850", "#E80D1022", "#668D8AFF", 26)
                 elevation = dp(5).toFloat()
                 setPadding(dp(16), dp(14), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
@@ -377,6 +379,20 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             setContentView(root)
+            startAmbientAnimation(root)
+            root.alpha = 0f
+            root.translationY = dp(10).toFloat()
+            root.animate().alpha(1f).translationY(0f).setDuration(650L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            header.alpha = 0f
+            header.scaleX = 0.96f
+            header.scaleY = 0.96f
+            header.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(90L)
+                .setDuration(620L).setInterpolator(android.view.animation.OvershootInterpolator(0.75f)).start()
+            heroStatusCard.alpha = 0f
+            heroStatusCard.translationY = dp(22).toFloat()
+            heroStatusCard.animate().alpha(1f).translationY(0f).setStartDelay(180L)
+                .setDuration(680L).setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
             renderTabs()
             renderLessons()
             updateTimelineBar()
@@ -400,11 +416,48 @@ class MainActivity : Activity() {
         updateNextLessonCard()
         handler.removeCallbacks(tickerRunnable)
         handler.postDelayed(tickerRunnable, 30_000L)
+        if (ambientAnimator?.isStarted != true) findViewById<View>(android.R.id.content)?.let { startAmbientAnimation(it) }
     }
 
     override fun onPause() {
         super.onPause()
         handler.removeCallbacks(tickerRunnable)
+        ambientAnimator?.cancel()
+        ambientAnimator = null
+    }
+
+    override fun onNewIntent(intent: android.content.Intent?) {
+        super.onNewIntent(intent)
+        if (intent == null) return
+        setIntent(intent)
+        val requestedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, selectedDay)
+        if (requestedDay in days) {
+            selectedDay = requestedDay
+            renderTabs()
+            renderLessons()
+            updateTimelineBar()
+            updateHomeworkSummary()
+        }
+    }
+
+    private fun startAmbientAnimation(view: View) {
+        ambientAnimator?.cancel()
+        val gradient = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+        view.background = gradient
+        val from = intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020"))
+        val to = intArrayOf(Color.parseColor("#101226"), Color.parseColor("#21183A"), Color.parseColor("#101A30"))
+        ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 9000L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            addUpdateListener { animation ->
+                val t = animation.animatedValue as Float
+                val evaluator = android.animation.ArgbEvaluator()
+                gradient.colors = IntArray(3) { i -> evaluator.evaluate(t, from[i], to[i]) as Int }
+            }
+            start()
+        }
     }
 
     private fun toggleDepartureEditor() {
@@ -427,7 +480,7 @@ class MainActivity : Activity() {
             val total = h * 60 + m
             val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             prefs.edit().putInt(ScheduleData.KEY_DEPARTURE_MIN, total).apply()
-            departureBtn?.text = "🧤 Выход ${ScheduleData.formatMinutes(total)}"
+            departureBtn?.text = "↗ Выход ${ScheduleData.formatMinutes(total)}"
             departureEditorRow?.visibility = View.GONE
             refreshStreakAndWidget()
             Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
@@ -705,12 +758,12 @@ class MainActivity : Activity() {
         if (lessons.isEmpty()) {
             val weekendCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E5252948", "#F20A0D1B", "#777D8CFF", 26)
+                background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
                 elevation = dp(3).toFloat()
                 setPadding(dp(16), dp(16), dp(16), dp(16))
             }
             weekendCard.addView(TextView(this).apply {
-                text = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
+                text = "☀ Выходной · ${ScheduleData.dayFullName(selectedDay)}"
                 setTextColor(Color.parseColor("#F0F9FF"))
                 textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
@@ -762,7 +815,7 @@ class MainActivity : Activity() {
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E5252948", "#F20A0D1B", "#777D8CFF", 26)
+                background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
                 elevation = dp(3).toFloat()
                 setPadding(dp(16), dp(14), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
@@ -1014,11 +1067,13 @@ class MainActivity : Activity() {
             }
 
             card.alpha = 0f
-            card.translationY = dp(16).toFloat()
-            card.animate().alpha(1f).translationY(0f)
-                .setStartDelay((lesson.number - 1) * 45L)
-                .setDuration(380L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator())
+            card.scaleX = 0.965f
+            card.scaleY = 0.965f
+            card.translationY = dp(24).toFloat()
+            card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setStartDelay((lesson.number - 1) * 85L)
+                .setDuration(620L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.62f))
                 .start()
 
             container.addView(card)
