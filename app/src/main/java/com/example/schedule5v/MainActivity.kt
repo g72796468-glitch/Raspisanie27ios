@@ -583,8 +583,7 @@ class MainActivity : Activity() {
             updateNextLessonCard()
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
-                text = "Schedule 5V
-Ошибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
+                text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#081326"))
                 setPadding(48, 96, 48, 48)
@@ -879,8 +878,7 @@ class MainActivity : Activity() {
         } else {
             nextLessonTitleTv?.text = "⏭ Следующий урок · №${next.number}"
             val countdown = if (isToday) " · через ${formatRemaining(next.startMin - now)}" else ""
-            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}
-🕒 ${next.timeLabel}$countdown"
+            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}$countdown"
         }
     }
 
@@ -1568,11 +1566,7 @@ class MainActivity : Activity() {
             }
         }
         val details = TextView(this).apply {
-            text = "✨ Выполнено: $percent%
-📝 Осталось заданий: $pending
-📚 Всего уроков за неделю: ${lessons.size}
-🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}
-🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
+            text = "✨ Выполнено: $percent%\n📝 Осталось заданий: $pending\n📚 Всего уроков за неделю: ${lessons.size}\n🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}\n🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
             setTextColor(Color.parseColor("#D8D1F0"))
             textSize = 13f
             setLineSpacing(dp(5).toFloat(), 1f)
