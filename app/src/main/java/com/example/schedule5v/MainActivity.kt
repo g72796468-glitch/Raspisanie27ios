@@ -927,7 +927,8 @@ class MainActivity : Activity() {
                 textSize = 12f
                 buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
                 setPadding(0, dp(4), 0, 0)
-                setOnCheckedChangeListener { _, checked ->
+                setOnCheckedChangeListener { buttonView, checked ->
+                    buttonView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     prefs.edit().putBoolean(doneKey, checked).apply()
                     homeworkHint.text = if (checked) "✓ Домашка выполнена"
                         else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
