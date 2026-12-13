@@ -817,6 +817,7 @@ class MainActivity : Activity() {
             }
             weekendCard.addView(saveBtn)
             container.addView(weekendCard)
+            lessonCountTv?.text = "0 уроков"
             return
         }
 
@@ -1084,16 +1085,35 @@ class MainActivity : Activity() {
         val container = lessonsContainer ?: return
         val query = lessonSearchQuery.lowercase()
         var visibleCount = 0
+        var emptyState: TextView? = null
         container.childrenForSearch().forEach { child ->
-            val subject = child.tag as? String
-            if (subject != null) {
-                val visible = query.isBlank() || subject.lowercase().contains(query)
-                child.visibility = if (visible) View.VISIBLE else View.GONE
-                if (visible) visibleCount++
+            if (child.tag == "search-empty") {
+                emptyState = child as? TextView
+            } else {
+                val subject = child.tag as? String
+                if (subject != null) {
+                    val visible = query.isBlank() || subject.lowercase().contains(query)
+                    child.visibility = if (visible) View.VISIBLE else View.GONE
+                    if (visible) visibleCount++
+                }
             }
         }
         val total = ScheduleData.getLessonsForDay(selectedDay).size
         lessonCountTv?.text = if (query.isBlank()) "$total уроков" else "$visibleCount / $total"
+        if (query.isNotBlank() && visibleCount == 0) {
+            val empty = emptyState ?: TextView(this).apply {
+                tag = "search-empty"
+                text = "⌕  Ничего не найдено. Попробуй другое название."
+                setTextColor(Color.parseColor("#B9B2D8"))
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setPadding(dp(18), dp(28), dp(18), dp(28))
+                background = glassBox("#661C1830", "#661C1830", "#554E4678", 20)
+            }.also { container.addView(it) }
+            empty.visibility = View.VISIBLE
+        } else {
+            emptyState?.visibility = View.GONE
+        }
     }
 
     private fun LinearLayout.childrenForSearch(): List<View> =
