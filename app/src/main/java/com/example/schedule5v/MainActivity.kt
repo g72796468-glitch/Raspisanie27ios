@@ -37,11 +37,15 @@ class MainActivity : Activity() {
     private var timelineStatusTv: TextView? = null
     private var timelineRemainingTv: TextView? = null
     private var timelineProgressBar: ProgressBar? = null
+    private var breakStatusTv: TextView? = null
+    private var breakRemainingTv: TextView? = null
+    private var breakProgressBar: ProgressBar? = null
 
     private val handler = Handler(Looper.getMainLooper())
     private val tickerRunnable = object : Runnable {
         override fun run() {
             updateTimelineBar()
+            updateBreakBar()
             handler.postDelayed(this, 30_000L)
         }
     }
@@ -65,8 +69,8 @@ class MainActivity : Activity() {
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundColor(Color.parseColor("#081326"))
-                setPadding(dp(12), dp(20), dp(12), dp(12))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#080912"), Color.parseColor("#111126"), Color.parseColor("#090D1B")))
+                setPadding(dp(14), dp(22), dp(14), dp(14))
             }
 
             val header = LinearLayout(this).apply {
@@ -171,8 +175,9 @@ class MainActivity : Activity() {
 
             val timelineCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#DF142A4D", "#EC060C17", "#887DD3FC", 24)
-                setPadding(dp(14), dp(10), dp(14), dp(12))
+                background = glassBox("#E52B244D", "#F20B0D1C", "#887D8CFF", 26)
+                elevation = dp(5).toFloat()
+                setPadding(dp(16), dp(13), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -217,6 +222,32 @@ class MainActivity : Activity() {
             }
             timelineCard.addView(timelineProgressBar)
             root.addView(timelineCard)
+
+            val breakCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#E5233150", "#F20B1020", "#777D8CFF", 24)
+                elevation = dp(4).toFloat()
+                setPadding(dp(16), dp(12), dp(16), dp(13))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+            }
+            val breakTop = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            breakStatusTv = TextView(this).apply {
+                text = "☕ Перемены"; setTextColor(Color.parseColor("#E9E7FF")); textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            breakRemainingTv = TextView(this).apply {
+                text = "Ожидание"; setTextColor(Color.parseColor("#A5B4FC")); textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+            }
+            breakTop.addView(breakStatusTv); breakTop.addView(breakRemainingTv); breakCard.addView(breakTop)
+            breakProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100; progress = 0
+                progressDrawable = progressDrawable("#A78BFA", "#34324F", 8)
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(9)).apply { topMargin = dp(9) }
+            }
+            breakCard.addView(breakProgressBar)
+            root.addView(breakCard)
 
             aliceBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -287,6 +318,7 @@ class MainActivity : Activity() {
             renderTabs()
             renderLessons()
             updateTimelineBar()
+            updateBreakBar()
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
                 text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
@@ -301,6 +333,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         updateTimelineBar()
+        updateBreakBar()
         handler.removeCallbacks(tickerRunnable)
         handler.postDelayed(tickerRunnable, 30_000L)
     }
@@ -427,6 +460,44 @@ class MainActivity : Activity() {
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
         timelineProgressBar?.progress = progressPercent
+        updateBreakBar()
+    }
+
+    private fun updateBreakBar() {
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        val cal = Calendar.getInstance()
+        val isToday = cal.get(Calendar.DAY_OF_WEEK) == selectedDay
+        val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+        if (lessons.size < 2 || !isToday) {
+            breakStatusTv?.text = if (lessons.size < 2) "☕ Перемены" else "☕ Перемены сегодня"
+            breakRemainingTv?.text = if (lessons.size < 2) "Нет уроков" else "По расписанию"
+            breakProgressBar?.progress = 0
+            return
+        }
+        val currentBreak = lessons.zipWithNext().firstOrNull { (a, b) -> now in a.endMin until b.startMin }
+        if (currentBreak != null) {
+            val (previous, next) = currentBreak
+            val duration = maxOf(1, next.startMin - previous.endMin)
+            val elapsed = (now - previous.endMin).coerceIn(0, duration)
+            val left = duration - elapsed
+            breakStatusTv?.text = "☕ Перемена · \${previous.number} → \${next.number} урок"
+            breakRemainingTv?.text = "Ещё \${formatRemaining(left)}"
+            breakProgressBar?.progress = (elapsed * 100f / duration).toInt().coerceIn(0, 100)
+            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#A78BFA"))
+            return
+        }
+        val nextPair = lessons.zipWithNext().firstOrNull { (_, next) -> now < next.startMin }
+        if (nextPair != null) {
+            val (previous, _) = nextPair
+            breakStatusTv?.text = "☕ Следующая перемена после \${previous.number} урока"
+            breakRemainingTv?.text = "Впереди"
+            breakProgressBar?.progress = 0
+        } else {
+            breakStatusTv?.text = "✨ Перемены закончились"
+            breakRemainingTv?.text = "До завтра"
+            breakProgressBar?.progress = 100
+            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+        }
     }
 
     private fun refreshStreakAndWidget() {
@@ -508,7 +579,8 @@ class MainActivity : Activity() {
         if (lessons.isEmpty()) {
             val weekendCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 26)
+                background = glassBox("#E5252948", "#F20A0D1B", "#777D8CFF", 26)
+                elevation = dp(3).toFloat()
                 setPadding(dp(16), dp(16), dp(16), dp(16))
             }
             weekendCard.addView(TextView(this).apply {
@@ -564,8 +636,9 @@ class MainActivity : Activity() {
 
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E8193157", "#F2070C17", "#88C7EEFF", 26)
-                setPadding(dp(14), dp(12), dp(14), dp(12))
+                background = glassBox("#E5252948", "#F20A0D1B", "#777D8CFF", 26)
+                elevation = dp(3).toFloat()
+                setPadding(dp(16), dp(14), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
