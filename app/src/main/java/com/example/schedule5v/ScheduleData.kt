@@ -2,6 +2,8 @@ package com.example.schedule5v
 
 import android.content.SharedPreferences
 import java.util.Calendar
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 data class LessonItem(
     val number: Int,
@@ -18,6 +20,54 @@ object ScheduleData {
     const val KEY_HW_PREFIX = "hw_"
     private const val KEY_STREAK_COUNT = "streak_count"
     private const val KEY_STREAK_LAST_DAY = "streak_last_day"
+
+    private const val KEY_HW_DATE_MIGRATED = "homework_date_migration_v1"
+
+    /** Resolve a weekday to its actual date in the Monday–Sunday week containing reference. */
+    fun dateForDay(dayOfWeek: Int, reference: Calendar = Calendar.getInstance()): Calendar {
+        val result = (reference.clone() as Calendar)
+        val currentOffset = (result.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val targetOffset = (dayOfWeek + 5) % 7
+        result.add(Calendar.DAY_OF_MONTH, targetOffset - currentOffset)
+        result.set(Calendar.HOUR_OF_DAY, 0)
+        result.set(Calendar.MINUTE, 0)
+        result.set(Calendar.SECOND, 0)
+        result.set(Calendar.MILLISECOND, 0)
+        return result
+    }
+
+    fun homeworkKey(dayOfWeek: Int, lessonNumber: Int, reference: Calendar = Calendar.getInstance()): String {
+        val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(dateForDay(dayOfWeek, reference).time)
+        return "${KEY_HW_PREFIX}${stamp}_${lessonNumber}"
+    }
+
+    fun dateLabelForDay(dayOfWeek: Int, reference: Calendar = Calendar.getInstance()): String {
+        return SimpleDateFormat("d MMM", Locale("ru")).format(dateForDay(dayOfWeek, reference).time)
+    }
+
+    /**
+     * Copy old weekday-based homework to this week's matching date once.
+     * Legacy entries are intentionally retained so this migration never deletes user data.
+     */
+    fun migrateLegacyHomework(prefs: SharedPreferences) {
+        if (prefs.getBoolean(KEY_HW_DATE_MIGRATED, false)) return
+        val editor = prefs.edit()
+        for (day in Calendar.MONDAY..Calendar.FRIDAY) {
+            for (lesson in getLessonsForDay(day)) {
+                val legacyKey = "${KEY_HW_PREFIX}${day}_${lesson.number}"
+                val newKey = homeworkKey(day, lesson.number)
+                val oldText = prefs.getString(legacyKey, "").orEmpty()
+                val oldDone = prefs.getBoolean("${legacyKey}_done", false)
+                val oldExpanded = prefs.getBoolean("${legacyKey}_expanded", false)
+                if ((oldText.isNotBlank() || oldDone || oldExpanded) && !prefs.contains(newKey)) {
+                    editor.putString(newKey, oldText)
+                    editor.putBoolean("${newKey}_done", oldDone)
+                    editor.putBoolean("${newKey}_expanded", oldExpanded)
+                }
+            }
+        }
+        editor.putBoolean(KEY_HW_DATE_MIGRATED, true).apply()
+    }
 
     private fun todayDayKey(): Long {
         val cal = Calendar.getInstance().apply {
