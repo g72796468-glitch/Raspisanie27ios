@@ -5,6 +5,7 @@ on:
   push:
     branches: ["main"]
     paths:
+      - ".github/workflows/gemini-ideas.yml"
       - "app/src/main/java/**/*.kt"
       - "app/src/main/res/**"
       - "app/build.gradle*"
@@ -29,11 +30,11 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import json
 
           allowed = {".kt", ".kts", ".gradle", ".xml", ".md"}
           files = []
           total = 0
+          limit = 55000
           for path in sorted(Path(".").rglob("*")):
               if not path.is_file() or path.suffix not in allowed:
                   continue
@@ -43,13 +44,14 @@ jobs:
                   content = path.read_text(encoding="utf-8", errors="replace")
               except Exception:
                   continue
-              remaining = 65000 - total
+              remaining = limit - total
               if remaining <= 0:
                   break
               chunk = content[:remaining]
               files.append(f"\\n\\n===== {path.as_posix()} =====\\n{chunk}")
               total += len(chunk)
           Path("project-context.txt").write_text("".join(files), encoding="utf-8")
+          print(f"Prepared project context: {total} characters.")
           PY
 
       - name: Ask Gemini for product and visual ideas
@@ -58,7 +60,7 @@ jobs:
         shell: bash
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
-            echo "GEMINI_API_KEY is missing." >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::GEMINI_API_KEY is missing. Add it in Settings > Secrets and variables > Actions."
             exit 1
           fi
 
@@ -96,31 +98,88 @@ jobs:
           """ + context
           Path("gemini-ideas-request.json").write_text(json.dumps({
               "contents": [{"parts": [{"text": prompt}]}],
-              "generationConfig": {"temperature": 0.7, "maxOutputTokens": 6000}
+              "generationConfig": {"temperature": 0.6, "maxOutputTokens": 6000}
           }, ensure_ascii=False), encoding="utf-8")
           PY
 
-          HTTP_CODE=$(curl -sS -o gemini-ideas-response.json -w "%{http_code}" \
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent" \
-            -H "x-goog-api-key: $GEMINI_API_KEY" \
-            -H "Content-Type: application/json" \
-            --data-binary @gemini-ideas-request.json)
+          MAX_ATTEMPTS=4
+          ATTEMPT=1
+          HTTP_CODE="000"
+          CURL_EXIT=0
 
-          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
-            echo "Gemini API request failed (HTTP $HTTP_CODE). Check model access and quota." >> "$GITHUB_STEP_SUMMARY"
+          while [ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]; do
+            echo "Gemini request attempt $ATTEMPT/$MAX_ATTEMPTS..."
+            if HTTP_CODE=$(curl --silent --show-error \
+              --connect-timeout 20 --max-time 180 \
+              --output gemini-ideas-response.json --write-out "%{http_code}" \
+              "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent" \
+              -H "x-goog-api-key: $GEMINI_API_KEY" \
+              -H "Content-Type: application/json" \
+              --data-binary @gemini-ideas-request.json); then
+              CURL_EXIT=0
+            else
+              CURL_EXIT=$?
+              HTTP_CODE="000"
+            fi
+
+            if [ "$CURL_EXIT" -eq 0 ] && [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
+              echo "Gemini API request succeeded (HTTP $HTTP_CODE)."
+              break
+            fi
+
+            echo "Gemini request failed: curl=$CURL_EXIT, HTTP=$HTTP_CODE."
+            if [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ] && { [ "$HTTP_CODE" = "000" ] || [ "$HTTP_CODE" = "408" ] || [ "$HTTP_CODE" = "429" ] || [ "$HTTP_CODE" -ge 500 ]; }; then
+              WAIT_SECONDS=$((ATTEMPT * 15))
+              echo "Temporary failure. Retrying in $WAIT_SECONDS seconds..."
+              sleep "$WAIT_SECONDS"
+              ATTEMPT=$((ATTEMPT + 1))
+              continue
+            fi
+            break
+          done
+
+          if [ "$CURL_EXIT" -ne 0 ] || [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            ERROR_MESSAGE=$(python3 - <<'PY'
+          import json
+          from pathlib import Path
+          try:
+              data = json.loads(Path("gemini-ideas-response.json").read_text(encoding="utf-8"))
+              error = data.get("error", {})
+              message = error.get("message") or data.get("message") or "No error details returned by Gemini."
+              status = error.get("status", "")
+              print(f"{status}: {message}" if status else message)
+          except Exception:
+              print("Gemini did not return a readable JSON error response.")
+          PY
+          )
+            {
+              echo "## Gemini API request failed"
+              echo ""
+              echo "- HTTP status: $HTTP_CODE"
+              echo "- curl exit code: $CURL_EXIT"
+              echo "- Attempts: $ATTEMPT/$MAX_ATTEMPTS"
+              echo "- API details: $ERROR_MESSAGE"
+              echo ""
+              echo "Check Gemini API quota, model access, and temporary service availability. The API key itself is not printed."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Gemini API failed (HTTP $HTTP_CODE): $ERROR_MESSAGE"
             exit 1
           fi
 
           python3 - <<'PY'
           import json
+          import os
           from pathlib import Path
+
           data = json.loads(Path("gemini-ideas-response.json").read_text(encoding="utf-8"))
           parts = data.get("candidates", [{}])[0].get("content", {}).get("parts", [])
           report = "\\n".join(p.get("text", "") for p in parts if p.get("text"))
           if not report.strip():
-              raise SystemExit("Gemini returned an empty ideas report.")
+              feedback = data.get("promptFeedback", {})
+              reason = feedback.get("blockReason", "unknown")
+              raise SystemExit(f"Gemini returned no text. Block reason: {reason}")
           Path("gemini-ideas.md").write_text(report, encoding="utf-8")
-          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write(report + "\\n")
           PY
 
@@ -159,7 +218,9 @@ jobs:
             }
 
       - name: Upload ideas report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: gemini-product-ideas
           path: gemini-ideas.md
+          if-no-files-found: ignore
