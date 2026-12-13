@@ -548,6 +548,7 @@ class MainActivity : Activity() {
 
             appRoot = root
             setContentView(root)
+            applyThemeToViewTree(root)
             startAmbientAnimation(root)
             root.alpha = 0f
             root.translationY = dp(10).toFloat()
@@ -639,12 +640,12 @@ class MainActivity : Activity() {
         view.animate().cancel()
         view.alpha = 0f
         view.translationY = dp(distanceDp).toFloat()
-        view.scaleX = 0.975f
-        view.scaleY = 0.975f
+        view.scaleX = 0.92f
+        view.scaleY = 0.92f
         view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
             .setStartDelay(delay)
-            .setDuration(520L)
-            .setInterpolator(android.view.animation.OvershootInterpolator(0.7f))
+            .setDuration(720L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.95f))
             .start()
     }
 
@@ -689,13 +690,16 @@ class MainActivity : Activity() {
                 addUpdateListener { animation ->
                     val wave = animation.animatedValue as Float
                     if (isBadge) {
-                        val scale = 1f + 0.018f * wave
+                        val scale = 1f + 0.055f * wave
                         view.scaleX = scale
                         view.scaleY = scale
-                        view.alpha = 0.91f + 0.09f * wave
+                        view.alpha = 0.82f + 0.18f * wave
+                        view.rotation = -1.2f + 2.4f * wave
                     } else {
-                        view.translationY = -dp(1).toFloat() * wave
-                        view.elevation = dp(3).toFloat() + dp(1).toFloat() * wave
+                        view.translationY = -dp(3).toFloat() * wave
+                        view.scaleX = 1f + 0.009f * wave
+                        view.scaleY = 1f + 0.009f * wave
+                        view.elevation = dp(3).toFloat() + dp(4).toFloat() * wave
                     }
                 }
             }
@@ -713,9 +717,9 @@ class MainActivity : Activity() {
             repeatMode = ValueAnimator.REVERSE
             addUpdateListener { animation ->
                 val t = animation.animatedValue as Float
-                view.elevation = dp(5).toFloat() + dp(2).toFloat() * t
-                view.scaleX = 1f + 0.003f * t
-                view.scaleY = 1f + 0.003f * t
+                view.elevation = dp(5).toFloat() + dp(5).toFloat() * t
+                view.scaleX = 1f + 0.012f * t
+                view.scaleY = 1f + 0.012f * t
             }
             start()
         }
@@ -1787,7 +1791,7 @@ class MainActivity : Activity() {
         val foreground = ClipDrawable(
             GradientDrawable().apply {
                 shape = GradientDrawable.RECTANGLE
-                setColor(Color.parseColor(fill))
+                setColor(themedTextColor(Color.parseColor(fill)))
                 cornerRadius = dp(radiusDp).toFloat()
             },
             Gravity.START,
@@ -1813,12 +1817,8 @@ class MainActivity : Activity() {
             val hsv = FloatArray(3)
             Color.colorToHSV(color, hsv)
             hsv[0] = 0f
-            hsv[1] = if (theme == 6) 0f else 0.10f
-            hsv[2] = if (hsv[2] < 0.35f) {
-                if (theme == 6) 0.015f else 0.075f
-            } else {
-                if (theme == 6) 0.94f else hsv[2].coerceIn(0.55f, 0.88f)
-            }
+            hsv[1] = if (theme == 6) 0f else 0.12f
+            hsv[2] = if (theme == 6) 0.012f else 0.14f
             return Color.HSVToColor(Color.alpha(color), hsv)
         }
         val targetHue = when (theme) {
@@ -1833,6 +1833,34 @@ class MainActivity : Activity() {
         hsv[0] = targetHue
         hsv[1] = (hsv[1] * 0.82f).coerceIn(0.12f, 0.78f)
         return Color.HSVToColor(Color.alpha(color), hsv)
+    }
+
+    private fun themedTextColor(color: Int): Int {
+        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_APP_THEME, 0)
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+        when (theme) {
+            4 -> hsv[1] = 0.05f
+            5, 6 -> {
+                hsv[0] = 0f
+                hsv[1] = if (theme == 6) 0f else 0.08f
+                hsv[2] = if (hsv[2] < 0.45f) 0.52f else 0.96f
+            }
+            1 -> hsv[0] = 195f
+            2 -> hsv[0] = 332f
+            3 -> hsv[0] = 151f
+        }
+        return Color.HSVToColor(Color.alpha(color), hsv)
+    }
+
+    private fun applyThemeToViewTree(view: View) {
+        if (view is TextView && view !is EditText) {
+            view.setTextColor(themedTextColor(view.currentTextColor))
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) applyThemeToViewTree(view.getChildAt(index))
+        }
     }
 
     private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
@@ -1864,7 +1892,7 @@ class MainActivity : Activity() {
                 textSize = 11f
                 letterSpacing = 0.08f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(themedColor("#BBAAFF"))
+                setTextColor(themedTextColor(Color.parseColor("#BBAAFF")) )
                 setPadding(0, dp(12), 0, dp(5))
             })
         }
