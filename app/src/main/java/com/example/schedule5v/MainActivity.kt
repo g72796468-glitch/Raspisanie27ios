@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ClipDrawable
+import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -821,6 +822,27 @@ class MainActivity : Activity() {
             card.addView(btnRow)
 
             container.addView(card)
+        }
+    }
+
+    private fun progressDrawable(fill: String, track: String, radiusDp: Int): LayerDrawable {
+        val background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            setColor(Color.parseColor(track))
+            cornerRadius = dp(radiusDp).toFloat()
+        }
+        val foreground = ClipDrawable(
+            GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                setColor(Color.parseColor(fill))
+                cornerRadius = dp(radiusDp).toFloat()
+            },
+            Gravity.START,
+            ClipDrawable.HORIZONTAL
+        )
+        return LayerDrawable(arrayOf(background, foreground)).apply {
+            setId(0, android.R.id.background)
+            setId(1, android.R.id.progress)
         }
     }
 
