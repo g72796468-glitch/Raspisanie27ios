@@ -310,6 +310,8 @@ class MainActivity : Activity() {
                 ).apply { topMargin = dp(9) }
             }
             root.addView(homeworkSummaryTv)
+            animateEntrance(homeworkSummaryTv!!, 260L, 10)
+            addPressAnimation(homeworkSummaryTv!!)
 
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -447,6 +449,19 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun animateEntrance(view: View, delay: Long = 0L, distanceDp: Int = 14) {
+        view.animate().cancel()
+        view.alpha = 0f
+        view.translationY = dp(distanceDp).toFloat()
+        view.scaleX = 0.975f
+        view.scaleY = 0.975f
+        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setStartDelay(delay)
+            .setDuration(520L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.7f))
+            .start()
+    }
+
     private fun addPressAnimation(view: View) {
         view.isHapticFeedbackEnabled = true
         view.setOnTouchListener { target, event ->
@@ -504,10 +519,10 @@ class MainActivity : Activity() {
         val row = departureEditorRow ?: return
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         if (row.visibility == View.VISIBLE) {
-            row.visibility = View.GONE
+            animateExpand(row, false)
         } else {
             departureInput?.setText(ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs)))
-            row.visibility = View.VISIBLE
+            animateExpand(row, true)
         }
     }
 
@@ -754,6 +769,7 @@ class MainActivity : Activity() {
                         .withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(160L).start() }.start()
                 }
             }
+            addPressAnimation(tab)
             tabsRow.addView(tab)
         }
     }
@@ -817,6 +833,8 @@ class MainActivity : Activity() {
             }
             weekendCard.addView(saveBtn)
             container.addView(weekendCard)
+            animateEntrance(weekendCard, 40L, 18)
+            addPressAnimation(weekendCard)
             lessonCountTv?.text = "0 уроков"
             return
         }
@@ -1099,7 +1117,18 @@ class MainActivity : Activity() {
             }
         }
         val total = ScheduleData.getLessonsForDay(selectedDay).size
-        lessonCountTv?.text = if (query.isBlank()) "$total уроков" else "$visibleCount / $total"
+        val countLabel = if (query.isBlank()) "$total уроков" else "$visibleCount / $total"
+        if (lessonCountTv?.text?.toString() != countLabel) {
+            lessonCountTv?.text = countLabel
+            lessonCountTv?.animate()?.cancel()
+            lessonCountTv?.apply {
+                scaleX = 0.88f
+                scaleY = 0.88f
+                alpha = 0.65f
+                animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.25f)).start()
+            }
+        }
         if (query.isNotBlank() && visibleCount == 0) {
             val empty = emptyState ?: TextView(this).apply {
                 tag = "search-empty"
@@ -1110,7 +1139,10 @@ class MainActivity : Activity() {
                 setPadding(dp(18), dp(28), dp(18), dp(28))
                 background = glassBox("#661C1830", "#661C1830", "#554E4678", 20)
             }.also { container.addView(it) }
-            empty.visibility = View.VISIBLE
+            if (empty.visibility != View.VISIBLE) {
+                empty.visibility = View.VISIBLE
+                animateEntrance(empty, 0L, 8)
+            }
         } else {
             emptyState?.visibility = View.GONE
         }
