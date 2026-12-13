@@ -28,6 +28,9 @@ import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.widget.Switch
 import java.util.Calendar
 
 class MainActivity : Activity() {
@@ -142,6 +145,17 @@ class MainActivity : Activity() {
             header.addView(eyebrow)
             topRow.addView(titleTv)
             topRow.addView(departureBtn)
+            val settingsButton = TextView(this).apply {
+                text = "⚙"
+                gravity = Gravity.CENTER
+                textSize = 21f
+                setTextColor(Color.parseColor("#F2EDFF"))
+                background = glassBox("#A83B397A", "#D9161C36", "#88C4B5FF", 16)
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(7) }
+                setOnClickListener { showSettingsDialog() }
+            }
+            topRow.addView(settingsButton)
+            addPressAnimation(settingsButton)
 
             val infoRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -580,9 +594,15 @@ class MainActivity : Activity() {
         updateNextLessonCard()
         handler.removeCallbacks(tickerRunnable)
         handler.postDelayed(tickerRunnable, 30_000L)
-        if (ambientAnimator?.isStarted != true) appRoot?.let { startAmbientAnimation(it) }
-        if (heroPulseAnimator?.isStarted != true) heroStatusCardView?.let { startHeroPulse(it) }
-        startCardMotionAnimations()
+        if (animationsEnabled()) {
+            if (ambientAnimator?.isStarted != true) appRoot?.let { startAmbientAnimation(it) }
+            if (heroPulseAnimator?.isStarted != true) heroStatusCardView?.let { startHeroPulse(it) }
+            startCardMotionAnimations()
+        } else {
+            ambientAnimator?.cancel()
+            heroPulseAnimator?.cancel()
+            stopCardMotionAnimations()
+        }
         ScheduleWidgetProvider.refreshAll(this)
     }
 
@@ -646,6 +666,7 @@ class MainActivity : Activity() {
 
     private fun startCardMotionAnimations() {
         stopCardMotionAnimations()
+        if (!animationsEnabled()) return
         motionTargets.forEachIndexed { index, target ->
             val view = target.first
             val isBadge = target.second
@@ -675,6 +696,7 @@ class MainActivity : Activity() {
 
     private fun startHeroPulse(view: View) {
         heroPulseAnimator?.cancel()
+        if (!animationsEnabled()) return
         heroPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 2600L
             repeatCount = ValueAnimator.INFINITE
@@ -691,7 +713,13 @@ class MainActivity : Activity() {
 
     private fun startAmbientAnimation(view: View) {
         ambientAnimator?.cancel()
-        val aurora = AuroraDrawable()
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val theme = prefs.getInt(KEY_APP_THEME, 0)
+        if (!animationsEnabled()) {
+            view.background = AuroraDrawable(theme)
+            return
+        }
+        val aurora = AuroraDrawable(theme)
         view.background = aurora
         ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
             duration = 14_000L
@@ -1754,15 +1782,156 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun themedColor(hex: String): Int {
+        val color = Color.parseColor(hex)
+        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_APP_THEME, 0)
+        val targetHue = when (theme) {
+            1 -> 195f
+            2 -> 332f
+            3 -> 151f
+            4 -> 0f
+            else -> return color
+        }
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+        if (hsv[1] < 0.10f) return color
+        hsv[0] = targetHue
+        hsv[1] = (hsv[1] * 0.82f).coerceIn(0.12f, 0.78f)
+        return Color.HSVToColor(Color.alpha(color), hsv)
+    }
+
     private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
         return GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(Color.parseColor(top), Color.parseColor(bottom))
+            intArrayOf(themedColor(top), themedColor(bottom))
         ).apply {
             shape = GradientDrawable.RECTANGLE
-            setStroke(dp(1), Color.parseColor(stroke))
+            setStroke(dp(1), themedColor(stroke))
             cornerRadius = dp(radiusDp).toFloat()
         }
+    }
+
+    private fun animationsEnabled(): Boolean =
+        getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ANIMATIONS, true)
+
+    private fun showSettingsDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · чёрная")
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED")
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(4))
+        }
+        fun section(title: String) {
+            content.addView(TextView(this).apply {
+                text = title
+                textSize = 11f
+                letterSpacing = 0.08f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(themedColor("#BBAAFF"))
+                setPadding(0, dp(12), 0, dp(5))
+            })
+        }
+        fun chooser(label: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+            content.addView(TextView(this).apply {
+                text = label
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                setPadding(0, dp(4), 0, dp(4))
+            })
+            val spinner = Spinner(this).apply {
+                adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, options)
+                setSelection(selected.coerceIn(options.indices))
+                background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+            }
+            content.addView(spinner)
+            spinner.tag = onSelect
+        }
+        section("ВНЕШНИЙ ВИД")
+        val appThemeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
+            setSelection(prefs.getInt(KEY_APP_THEME, 0).coerceIn(0, appThemes.lastIndex))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Тема приложения"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(4), 0, dp(5))
+        })
+        content.addView(appThemeSpinner)
+        val widgetThemeSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, widgetThemes)
+            setSelection(prefs.getInt(KEY_WIDGET_THEME, 0).coerceIn(0, widgetThemes.lastIndex))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Тема виджета"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(12), 0, dp(5))
+        })
+        content.addView(widgetThemeSpinner)
+
+        section("ПОВЕДЕНИЕ")
+        fun settingSwitch(label: String, key: String, default: Boolean): Switch {
+            return Switch(this).apply {
+                text = label
+                textSize = 13f
+                setTextColor(Color.WHITE)
+                isChecked = prefs.getBoolean(key, default)
+                setPadding(0, dp(7), 0, dp(7))
+                content.addView(this)
+            }
+        }
+        val animations = settingSwitch("Анимации и живой фон", KEY_ANIMATIONS, true)
+        val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
+        val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
+        val haptics = settingSwitch("Виброотклик при нажатиях", KEY_HAPTICS, true)
+
+        section("ВИД И УДОБСТВО")
+        val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
+        val seconds = settingSwitch("Показывать секунды в таймере", KEY_TIMER_SECONDS, false)
+        AlertDialog.Builder(this)
+            .setTitle("⚙  Настройки Schedule 5В")
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton("Отмена", null)
+            .setNeutralButton("Сбросить") { _, _ ->
+                prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
+                    .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_TIMER_SECONDS).apply()
+                ScheduleWidgetProvider.refreshAll(this)
+                recreate()
+            }
+            .setPositiveButton("Сохранить") { _, _ ->
+                prefs.edit()
+                    .putInt(KEY_APP_THEME, appThemeSpinner.selectedItemPosition)
+                    .putInt(KEY_WIDGET_THEME, widgetThemeSpinner.selectedItemPosition)
+                    .putBoolean(KEY_ANIMATIONS, animations.isChecked)
+                    .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
+                    .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
+                    .putBoolean(KEY_HAPTICS, haptics.isChecked)
+                    .putBoolean(KEY_COMPACT, compact.isChecked)
+                    .putBoolean(KEY_TIMER_SECONDS, seconds.isChecked)
+                    .apply()
+                ScheduleWidgetProvider.refreshAll(this)
+                recreate()
+                Toast.makeText(this, "Настройки сохранены", Toast.LENGTH_SHORT).show()
+            }
+            .show()
+    }
+
+    companion object {
+        const val KEY_APP_THEME = "settings_app_theme"
+        const val KEY_WIDGET_THEME = "settings_widget_theme"
+        const val KEY_ANIMATIONS = "settings_animations"
+        const val KEY_WIDGET_ROOMS = "settings_widget_rooms"
+        const val KEY_WIDGET_HOMEWORK = "settings_widget_homework"
+        const val KEY_HAPTICS = "settings_haptics"
+        const val KEY_COMPACT = "settings_compact"
+        const val KEY_TIMER_SECONDS = "settings_timer_seconds"
     }
 
     private fun dp(value: Int): Int {
