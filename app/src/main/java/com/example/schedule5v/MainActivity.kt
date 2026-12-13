@@ -588,8 +588,12 @@ class MainActivity : Activity() {
 
     private fun updateHomeworkSummary() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val pending = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
-            .flatMap { ScheduleData.getLessonsForDay(it).map { lesson -> "${ScheduleData.KEY_HW_PREFIX}${it}_${lesson.number}" } }
+        val pending = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
+            .flatMap { day ->
+                ScheduleData.getLessonsForDay(day).map { lesson ->
+                    "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                }
+            }
             .count { key ->
                 prefs.getString(key, "").orEmpty().isNotBlank() && !prefs.getBoolean("${key}_done", false)
             }
