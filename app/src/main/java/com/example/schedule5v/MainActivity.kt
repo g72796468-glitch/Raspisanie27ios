@@ -174,7 +174,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
-                background = glassBox("#F20284C7", "#F2075985", "#AAE6F6FF", 16)
+                background = glassBox("#D36BDE", "#6546A4", "#D8CCFF", 16)
                 setPadding(dp(14), dp(8), dp(14), dp(8))
                 setOnClickListener { saveDepartureTime() }
             }
@@ -298,7 +298,7 @@ class MainActivity : Activity() {
             aliceBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = View.GONE
-                background = glassBox("#E8162F54", "#F4060B14", "#997DD3FC", 24)
+                background = glassBox("#3D285F", "#171326", "#AA9F8BFF", 24)
                 setPadding(dp(14), dp(10), dp(14), dp(12))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -346,7 +346,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                background = glassBox("#A51B2A49", "#8A10182D", "#447DD3FC", 16)
+                background = glassBox("#A51B2A49", "#8A10182D", "#556B5B9C", 16)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -737,9 +737,9 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(if (active) Color.WHITE else Color.parseColor("#958EA9"))
                 background = if (active) {
-                    glassBox("#F20284C7", "#F2075985", "#AABBAAFF", 18)
+                    glassBox("#D36BDE", "#6546A4", "#AABBAAFF", 18)
                 } else {
-                    glassBox("#9910182D", "#9910182D", "#554E4678", 18)
+                    glassBox("#991C1830", "#991C1830", "#554E4678", 18)
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(42), dp(34)).apply {
                     marginStart = if (dow == Calendar.SATURDAY) dp(10) else dp(3)
@@ -813,7 +813,7 @@ class MainActivity : Activity() {
                 text = "💾 Сохранить заметку"
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 12f
-                background = glassBox("#CC443A75", "#CC1B1735", "#667DD3FC", 18)
+                background = glassBox("#CC443A75", "#CC1B1735", "#667E70B8", 18)
                 setPadding(dp(10), dp(8), dp(10), dp(8))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -860,8 +860,8 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#CC15243C"))
-                    setStroke(dp(1), Color.parseColor("#6638BDF8"))
+                    setColor(Color.parseColor("#CC2A2448"))
+                    setStroke(dp(1), Color.parseColor("#667E70B8"))
                 }
                 layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
                     marginEnd = dp(10)
@@ -892,7 +892,7 @@ class MainActivity : Activity() {
                     setTextColor(Color.parseColor("#C4B5FD"))
                     textSize = 10f
                     setTypeface(typeface, Typeface.BOLD)
-                    background = glassBox("#A52C2348", "#A51A1730", "#5538BDF8", 9)
+                    background = glassBox("#A52C2348", "#A51A1730", "#557E70B8", 9)
                     setPadding(dp(8), dp(6), dp(8), dp(6))
                 })
             }
@@ -912,7 +912,7 @@ class MainActivity : Activity() {
             }
             val isActiveLesson = isToday && now in lesson.startMin until lesson.endMin
             if (isActiveLesson) {
-                card.background = glassBox("#E51A3555", "#F20A1425", "#AA38BDF8", 24)
+                card.background = glassBox("#E52D2852", "#F2141028", "#AAAF98FF", 24)
             }
             val lessonState = when {
                 !isToday -> "В расписании"
@@ -1032,7 +1032,7 @@ class MainActivity : Activity() {
                 text = "💾 Сохранить"
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 12f
-                background = glassBox("#CC443A75", "#CC1B1735", "#667DD3FC", 18)
+                background = glassBox("#CC443A75", "#CC1B1735", "#667E70B8", 18)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(4)
@@ -1050,7 +1050,7 @@ class MainActivity : Activity() {
                 text = "✨ Алиса ИИ"
                 setTextColor(Color.parseColor("#D8CCFF"))
                 textSize = 12f
-                background = glassBox("#CC30234F", "#CC171326", "#777DD3FC", 18)
+                background = glassBox("#CC30234F", "#CC171326", "#777E70B8", 18)
                 setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginStart = dp(4)
