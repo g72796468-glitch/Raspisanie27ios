@@ -370,6 +370,7 @@ class MainActivity : Activity() {
             }
             tabsScroll.addView(dayTabsRow)
             root.addView(tabsScroll)
+            animateEntrance(tabsScroll, 430L, 12)
 
             val searchRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -411,6 +412,7 @@ class MainActivity : Activity() {
             searchRow.addView(lessonSearchInput)
             searchRow.addView(lessonCountTv)
             root.addView(searchRow)
+            animateEntrance(searchRow, 500L, 10)
 
             val scroll = ScrollView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
@@ -807,10 +809,18 @@ class MainActivity : Activity() {
                     updateTimelineBar()
                     updateHomeworkSummary()
                 }
-                if (active) {
-                    animate().scaleX(1.04f).scaleY(1.04f).setDuration(180L)
-                        .withEndAction { animate().scaleX(1f).scaleY(1f).setDuration(160L).start() }.start()
-                }
+                alpha = 0f
+                scaleX = if (active) 0.72f else 0.88f
+                scaleY = if (active) 0.72f else 0.88f
+                translationY = dp(8).toFloat()
+                animate().alpha(1f).scaleX(if (active) 1.08f else 1f)
+                    .scaleY(if (active) 1.08f else 1f).translationY(0f)
+                    .setStartDelay((dow - Calendar.MONDAY).coerceAtLeast(0) * 35L)
+                    .setDuration(420L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+                    .withEndAction {
+                        if (active) animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                    }.start()
             }
             addPressAnimation(tab)
             tabsRow.addView(tab)
@@ -1126,15 +1136,37 @@ class MainActivity : Activity() {
                 animateExpand(details, opening)
             }
 
+            val revealDelay = (lesson.number - 1) * 115L
             card.alpha = 0f
-            card.scaleX = 0.965f
-            card.scaleY = 0.965f
-            card.translationY = dp(24).toFloat()
-            card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setStartDelay((lesson.number - 1) * 85L)
-                .setDuration(620L)
-                .setInterpolator(android.view.animation.OvershootInterpolator(0.62f))
+            card.scaleX = 0.90f
+            card.scaleY = 0.90f
+            card.translationY = dp(34).toFloat()
+            card.rotationX = 5f
+            card.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .translationY(0f).rotationX(0f)
+                .setStartDelay(revealDelay)
+                .setDuration(760L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.82f))
                 .start()
+
+            lessonNumber.alpha = 0f
+            lessonNumber.scaleX = 0.45f
+            lessonNumber.scaleY = 0.45f
+            lessonNumber.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                .setStartDelay(revealDelay + 110L)
+                .setDuration(520L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.45f))
+                .start()
+            lessonHeader.alpha = 0f
+            lessonHeader.translationX = dp(18).toFloat()
+            lessonHeader.animate().alpha(1f).translationX(0f)
+                .setStartDelay(revealDelay + 70L).setDuration(480L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            homeworkHeader.alpha = 0f
+            homeworkHeader.translationY = dp(10).toFloat()
+            homeworkHeader.animate().alpha(1f).translationY(0f)
+                .setStartDelay(revealDelay + 190L).setDuration(500L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
 
             addPressAnimation(card)
             container.addView(card)
