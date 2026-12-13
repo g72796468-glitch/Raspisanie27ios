@@ -153,7 +153,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 else -> {
                     status = if (isToday) "ЗАНЯТИЯ ЗАВЕРШЕНЫ" else "ПЛАН НА ДЕНЬ"
-                    statusTime = if (isToday) "До завтра" else "${lessons.size} уроков"
+                    statusTime = if (isToday && day == Calendar.FRIDAY) "До понедельника" else if (isToday) "До завтра" else "${lessons.size} уроков"
                     progress = if (isToday) 100 else 0
                 }
             }
