@@ -233,7 +233,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 10)
+            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 16)
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
@@ -291,6 +291,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     8 -> R.drawable.bg_widget_theme_cyber
                     9 -> R.drawable.bg_widget_theme_arctic
                     10 -> R.drawable.bg_widget_theme_cherry
+                    11 -> R.drawable.bg_widget_theme_lavender
+                    12 -> R.drawable.bg_widget_theme_solar
+                    13 -> R.drawable.bg_widget_theme_mint
+                    14 -> R.drawable.bg_widget_theme_crimson
+                    15 -> R.drawable.bg_widget_theme_sand
+                    16 -> R.drawable.bg_widget_theme_cloud
                     else -> R.drawable.bg_widget_ios27_glass
                 }
                 val accent = when (widgetTheme) {
@@ -304,6 +310,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     8 -> 0xFFDCB8FF.toInt()
                     9 -> 0xFFBDEEFF.toInt()
                     10 -> 0xFFFFC0D6.toInt()
+                    11 -> 0xFFE0C8FF.toInt()
+                    12 -> 0xFFFFE0A3.toInt()
+                    13 -> 0xFF9DEBD8.toInt()
+                    14 -> 0xFFFFB5BC.toInt()
+                    15 -> 0xFFE9D0AE.toInt()
+                    16 -> 0xFFDCE8F5.toInt()
                     else -> 0xFFCDBFFF.toInt()
                 }
                 setTextColor(R.id.widget_header, accent)
