@@ -2535,8 +2535,8 @@ class MainActivity : Activity() {
         settingsDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         settingsDialog.window?.setDimAmount(0.62f)
         settingsDialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
-            (resources.displayMetrics.heightPixels * 0.68f).toInt()
+            (resources.displayMetrics.widthPixels * 0.90f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.58f).toInt()
         )
     }
 
