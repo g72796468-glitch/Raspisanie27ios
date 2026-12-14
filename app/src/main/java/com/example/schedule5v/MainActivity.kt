@@ -133,8 +133,11 @@ class MainActivity : Activity() {
             val titleTv = TextView(this).apply {
                 text = "Расписание"
                 setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 23f
-                letterSpacing = -0.025f
+                textSize = 19f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                letterSpacing = -0.035f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -144,7 +147,8 @@ class MainActivity : Activity() {
             val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
 
             departureBtn = Button(this).apply {
-                text = "↗ Выход $depText"
+                text = "↗ $depText"
+                maxLines = 1
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
@@ -1048,7 +1052,9 @@ class MainActivity : Activity() {
 
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
-        animateProgress(timelineProgressBar, progressPercent)
+        val dayFinished = realDow == selectedDay && lessons.isNotEmpty() && nowMin >= lessons.last().endMin
+        timelineProgressBar?.visibility = if (dayFinished || lessons.isEmpty()) View.GONE else View.VISIBLE
+        if (!dayFinished && lessons.isNotEmpty()) animateProgress(timelineProgressBar, progressPercent)
         updateBreakBar()
         updateNextLessonCard()
     }
@@ -1087,6 +1093,7 @@ class MainActivity : Activity() {
         }
         val currentBreak = lessons.zipWithNext().firstOrNull { (a, b) -> now in a.endMin until b.startMin }
         if (currentBreak != null) {
+            breakProgressBar?.visibility = View.VISIBLE
             val (previous, next) = currentBreak
             val duration = maxOf(1, next.startMin - previous.endMin)
             val elapsed = (now - previous.endMin).coerceIn(0, duration)
@@ -1099,6 +1106,7 @@ class MainActivity : Activity() {
         }
         val nextPair = lessons.zipWithNext().firstOrNull { (_, next) -> now < next.startMin }
         if (nextPair != null) {
+            breakProgressBar?.visibility = View.VISIBLE
             val (previous, _) = nextPair
             breakStatusTv?.text = "☕ Следующая перемена после ${previous.number} урока"
             breakRemainingTv?.text = "Впереди"
@@ -1106,8 +1114,7 @@ class MainActivity : Activity() {
         } else {
             breakStatusTv?.text = "✨ Перемены закончились"
             breakRemainingTv?.text = "До завтра"
-            animateProgress(breakProgressBar, 100)
-            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+            breakProgressBar?.visibility = View.GONE
         }
     }
 
@@ -1458,13 +1465,19 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
                 ).apply { bottomMargin = dp(10) }
             }
-            lessonProgressBar.visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_PROGRESS, true)) View.VISIBLE else View.GONE
+            // Progress is meaningful only while a lesson is running.
+            // Finished lessons keep their compact completion badge without a full green bar.
+            lessonProgressBar.visibility = if (
+                prefs.getBoolean(KEY_SHOW_LESSON_PROGRESS, true) && isActiveLesson
+            ) View.VISIBLE else View.GONE
             card.addView(lessonProgressBar)
-            lessonProgressBar.post {
-                android.animation.ObjectAnimator.ofInt(lessonProgressBar, "progress", 0, lessonProgress).apply {
-                    duration = 720L
-                    interpolator = android.view.animation.DecelerateInterpolator()
-                    start()
+            if (isActiveLesson && lessonProgressBar.visibility == View.VISIBLE) {
+                lessonProgressBar.post {
+                    android.animation.ObjectAnimator.ofInt(lessonProgressBar, "progress", 0, lessonProgress).apply {
+                        duration = 720L
+                        interpolator = android.view.animation.DecelerateInterpolator()
+                        start()
+                    }
                 }
             }
 
