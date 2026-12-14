@@ -106,7 +106,7 @@ class MainActivity : Activity() {
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
-                setPadding(dp(14), dp(22), dp(14), dp(14))
+                setPadding(dp(12), dp(12), dp(12), dp(10))
             }
 
             val header = LinearLayout(this).apply {
@@ -2345,6 +2345,69 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(5))
         })
         content.addView(appThemeSpinner)
+
+        val themePreview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#883B3475", "#99100F20", "#887F78B8", 16)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        }
+        val themePreviewTitle = TextView(this).apply {
+            text = "ПРЕДПРОСМОТР ТЕМЫ"
+            textSize = 9f
+            letterSpacing = 0.12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#D4C7FF"))
+        }
+        themePreview.addView(themePreviewTitle)
+        val themeSwatches = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        themePreview.addView(themeSwatches)
+        val themePreviewCaption = TextView(this).apply {
+            text = "После сохранения тема обновит главный экран, карточки и ДЗ."
+            textSize = 10f
+            setTextColor(Color.parseColor("#C8C0DE"))
+            setPadding(0, dp(6), 0, 0)
+        }
+        themePreview.addView(themePreviewCaption)
+        val themeSwatchPalettes = listOf(
+            intArrayOf(0xFF805BEA.toInt(), 0xFFC4B5FD.toInt(), 0xFF17132B.toInt(), 0xFFB05BCE.toInt()),
+            intArrayOf(0xFF1E789E.toInt(), 0xFF8BDCF5.toInt(), 0xFF0D2C40.toInt(), 0xFF3B9CCB.toInt()),
+            intArrayOf(0xFFB64E8C.toInt(), 0xFFFFB5D9.toInt(), 0xFF32152D.toInt(), 0xFFD65B9D.toInt()),
+            intArrayOf(0xFF25845F.toInt(), 0xFF9CEBC7.toInt(), 0xFF0D3025.toInt(), 0xFF35A879.toInt()),
+            intArrayOf(0xFF555B66.toInt(), 0xFFD8D8E5.toInt(), 0xFF1B1D22.toInt(), 0xFF8D929D.toInt()),
+            intArrayOf(0xFF334155.toInt(), 0xFFE2E8F0.toInt(), 0xFF111722.toInt(), 0xFF8796A8.toInt()),
+            intArrayOf(0xFF303030.toInt(), 0xFFFFFFFF.toInt(), 0xFF050505.toInt(), 0xFFB8B8B8.toInt()),
+            intArrayOf(0xFFE47A42.toInt(), 0xFFFFC49A.toInt(), 0xFF3B1C10.toInt(), 0xFFE47A42.toInt()),
+            intArrayOf(0xFF7A4BE0.toInt(), 0xFFDCB8FF.toInt(), 0xFF21103B.toInt(), 0xFF00D5FF.toInt()),
+            intArrayOf(0xFF4AABC9.toInt(), 0xFFBDEEFF.toInt(), 0xFF102B3B.toInt(), 0xFF4AABC9.toInt()),
+            intArrayOf(0xFFD64C7D.toInt(), 0xFFFFC0D6.toInt(), 0xFF3B1024.toInt(), 0xFFD64C7D.toInt())
+        )
+        fun renderThemePreview(index: Int) {
+            themeSwatches.removeAllViews()
+            themeSwatchPalettes[index.coerceIn(0, themeSwatchPalettes.lastIndex)].forEach { color ->
+                themeSwatches.addView(View(this).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(color)
+                        setStroke(dp(1), 0x66FFFFFF)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(27), dp(27)).apply { marginEnd = dp(9) }
+                })
+            }
+        }
+        renderThemePreview(appThemeSpinner.selectedItemPosition)
+        appThemeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                renderThemePreview(position)
+            }
+        }
+        content.addView(themePreview)
+
         val widgetThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, widgetThemes)
             setSelection(prefs.getInt(KEY_WIDGET_THEME, 0).coerceIn(0, widgetThemes.lastIndex))
