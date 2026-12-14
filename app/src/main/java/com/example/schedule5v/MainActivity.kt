@@ -99,13 +99,18 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_KEEP_SCREEN_ON, false)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
 
         try {
             selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+                    themedColor("#090A14"), themedColor("#17132B"), themedColor("#0B1020")
+                ))
                 setPadding(dp(12), dp(12), dp(12), dp(10))
             }
 
@@ -2239,6 +2244,12 @@ class MainActivity : Activity() {
             8 -> 265f
             9 -> 210f
             10 -> 350f
+            11 -> 285f
+            12 -> 42f
+            13 -> 165f
+            14 -> 4f
+            15 -> 32f
+            16 -> 210f
             else -> return color
         }
         val hsv = FloatArray(3)
@@ -2268,6 +2279,12 @@ class MainActivity : Activity() {
             8 -> hsv[0] = 265f
             9 -> hsv[0] = 210f
             10 -> hsv[0] = 350f
+            11 -> hsv[0] = 285f
+            12 -> hsv[0] = 42f
+            13 -> hsv[0] = 165f
+            14 -> hsv[0] = 4f
+            15 -> hsv[0] = 32f
+            16 -> { hsv[0] = 210f; hsv[1] = 0.12f }
         }
         return Color.HSVToColor(Color.alpha(color), hsv)
     }
@@ -2308,11 +2325,14 @@ class MainActivity : Activity() {
         val appThemes = listOf(
             "Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная",
             "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED",
-            "Sunset · закат", "Cyber · неон", "Arctic · ледяная", "Cherry · вишнёвая"
+            "Sunset · закат", "Cyber · неон", "Arctic · ледяная", "Cherry · вишнёвая",
+            "Lavender · лаванда", "Solar · солнечная", "Mint · мята", "Crimson · рубин",
+            "Sand · песок", "Cloud · облачная"
         )
         val widgetThemes = listOf(
             "Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black",
-            "Sunset glass", "Cyber neon", "Arctic glass", "Cherry glass"
+            "Sunset glass", "Cyber neon", "Arctic glass", "Cherry glass",
+            "Lavender glass", "Solar glow", "Mint glass", "Crimson glass", "Sand glass", "Cloud glass"
         )
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2403,7 +2423,13 @@ class MainActivity : Activity() {
             intArrayOf(0xFFE47A42.toInt(), 0xFFFFC49A.toInt(), 0xFF3B1C10.toInt(), 0xFFE47A42.toInt()),
             intArrayOf(0xFF7A4BE0.toInt(), 0xFFDCB8FF.toInt(), 0xFF21103B.toInt(), 0xFF00D5FF.toInt()),
             intArrayOf(0xFF4AABC9.toInt(), 0xFFBDEEFF.toInt(), 0xFF102B3B.toInt(), 0xFF4AABC9.toInt()),
-            intArrayOf(0xFFD64C7D.toInt(), 0xFFFFC0D6.toInt(), 0xFF3B1024.toInt(), 0xFFD64C7D.toInt())
+            intArrayOf(0xFFD64C7D.toInt(), 0xFFFFC0D6.toInt(), 0xFF3B1024.toInt(), 0xFFD64C7D.toInt()),
+            intArrayOf(0xFF8A65C7.toInt(), 0xFFE0C8FF.toInt(), 0xFF211735.toInt(), 0xFFB18AE8.toInt()),
+            intArrayOf(0xFFC28A35.toInt(), 0xFFFFE0A3.toInt(), 0xFF34240D.toInt(), 0xFFE5AD4E.toInt()),
+            intArrayOf(0xFF278D79.toInt(), 0xFF9DEBD8.toInt(), 0xFF0D302A.toInt(), 0xFF42B99D.toInt()),
+            intArrayOf(0xFFB83B4C.toInt(), 0xFFFFB5BC.toInt(), 0xFF35131A.toInt(), 0xFFE45B6B.toInt()),
+            intArrayOf(0xFFAA8154.toInt(), 0xFFE9D0AE.toInt(), 0xFF302317.toInt(), 0xFFC39A6B.toInt()),
+            intArrayOf(0xFF607D9B.toInt(), 0xFFDCE8F5.toInt(), 0xFF1A2633.toInt(), 0xFF8FAAC8.toInt())
         )
         fun renderThemePreview(index: Int) {
             themeSwatches.removeAllViews()
@@ -2546,6 +2572,13 @@ class MainActivity : Activity() {
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
         val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
         val haptics = settingSwitch("Виброотклик при нажатиях", KEY_HAPTICS, true)
+        val keepScreenOn = settingSwitch("Не выключать экран при открытом расписании", KEY_KEEP_SCREEN_ON, false).apply {
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, checked).apply()
+                if (checked) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
 
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
@@ -2593,7 +2626,7 @@ class MainActivity : Activity() {
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).remove(KEY_KEEP_SCREEN_ON)
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
@@ -2609,6 +2642,7 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
+                    .putBoolean(KEY_KEEP_SCREEN_ON, keepScreenOn.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
                     .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
@@ -2645,6 +2679,7 @@ class MainActivity : Activity() {
         const val KEY_WIDGET_ROOMS = "settings_widget_rooms"
         const val KEY_WIDGET_HOMEWORK = "settings_widget_homework"
         const val KEY_HAPTICS = "settings_haptics"
+        const val KEY_KEEP_SCREEN_ON = "settings_keep_screen_on"
         const val KEY_COMPACT = "settings_compact"
         const val KEY_APP_ROOMS = "settings_app_rooms"
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
