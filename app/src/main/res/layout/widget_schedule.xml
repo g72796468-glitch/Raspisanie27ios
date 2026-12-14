@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="9dp"
+    android:padding="7dp"
     android:background="@drawable/bg_widget_ios27_glass">
 
     <LinearLayout
@@ -142,8 +142,8 @@
         <TextView
             android:id="@+id/widget_lesson_1"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="9dp"
@@ -157,8 +157,8 @@
         <TextView
             android:id="@+id/widget_lesson_2"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
@@ -172,8 +172,8 @@
         <TextView
             android:id="@+id/widget_lesson_3"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
@@ -187,8 +187,8 @@
         <TextView
             android:id="@+id/widget_lesson_4"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
@@ -202,8 +202,8 @@
         <TextView
             android:id="@+id/widget_lesson_5"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
@@ -217,8 +217,8 @@
         <TextView
             android:id="@+id/widget_lesson_6"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
@@ -232,8 +232,8 @@
         <TextView
             android:id="@+id/widget_lesson_7"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="18dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
@@ -272,7 +272,7 @@
         <TextView
             android:id="@+id/widget_today"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:gravity="center"
             android:text="Сегодня"
@@ -284,7 +284,7 @@
         <TextView
             android:id="@+id/widget_homework"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
             android:gravity="center"
@@ -297,7 +297,7 @@
         <TextView
             android:id="@+id/widget_focus"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
             android:gravity="center"
@@ -310,7 +310,7 @@
         <TextView
             android:id="@+id/widget_open"
             android:layout_width="0dp"
-            android:layout_height="32dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:layout_marginStart="4dp"
             android:gravity="center"
