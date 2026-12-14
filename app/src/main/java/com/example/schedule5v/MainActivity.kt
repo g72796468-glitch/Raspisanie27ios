@@ -634,12 +634,31 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             appRoot = root
+            // Закреплённая нижняя навигация: вкладки всегда доступны и не прокручиваются вместе с уроками.
+            root.removeView(mainNavigation)
+            mainNavigation.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
+            ).apply {
+                marginStart = dp(10)
+                marginEnd = dp(10)
+                topMargin = dp(5)
+                bottomMargin = dp(8)
+            }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
                 isVerticalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
                 addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            setContentView(pageScroll)
+            val screenShell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.TRANSPARENT)
+            }
+            screenShell.addView(pageScroll, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
+            screenShell.addView(mainNavigation)
+            setContentView(screenShell)
             applyThemeToViewTree(root)
             startAmbientAnimation(root)
             avatarView?.let { startAvatarPulse(it) }
