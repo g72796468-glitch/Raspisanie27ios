@@ -696,7 +696,7 @@ class MainActivity : Activity() {
                 val target = pendingHomeworkInput
                 if (target != null) {
                     val existing = target.text.toString().trim()
-                    target.setText(if (existing.isBlank()) spoken else existing + "\\n" + spoken)
+                    target.setText(if (existing.isBlank()) spoken else existing + "\n" + spoken)
                     target.setSelection(target.text.length)
                 }
             }
