@@ -290,7 +290,13 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#D8CCFF"))
                 background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(4) }
-                setOnClickListener { startActivity(Intent(this@MainActivity, HomeworkActivity::class.java)) }
+                setOnClickListener {
+                    animate().scaleX(0.96f).scaleY(0.96f).setDuration(90L).withEndAction {
+                        startActivity(Intent(this@MainActivity, HomeworkActivity::class.java))
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                        animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                    }.start()
+                }
             }
             mainNavigation.addView(scheduleTab)
             mainNavigation.addView(homeworkTab)
@@ -1163,14 +1169,23 @@ class MainActivity : Activity() {
                             .getBoolean(KEY_HAPTICS, true)) {
                         performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
+                    val movingForward = days.indexOf(dow) > days.indexOf(selectedDay)
                     selectedDay = dow
                     renderTabs()
                     renderLessons()
                     val content = lessonsContainer
-                    content?.alpha = 0f
-                    content?.translationY = dp(8).toFloat()
-                    content?.animate()?.alpha(1f)?.translationY(0f)?.setDuration(260L)
-                        ?.setInterpolator(android.view.animation.DecelerateInterpolator())?.start()
+                    if (animationsEnabled()) {
+                        content?.animate()?.cancel()
+                        content?.alpha = 0f
+                        content?.translationX = (if (movingForward) dp(18) else -dp(18)).toFloat()
+                        content?.scaleX = 0.985f
+                        content?.animate()?.alpha(1f)?.translationX(0f)?.scaleX(1f)?.setDuration(320L)
+                            ?.setInterpolator(android.view.animation.DecelerateInterpolator())?.start()
+                    } else {
+                        content?.alpha = 1f
+                        content?.translationX = 0f
+                        content?.scaleX = 1f
+                    }
                     updateTimelineBar()
                     updateHomeworkSummary()
                 }
