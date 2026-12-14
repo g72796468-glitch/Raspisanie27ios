@@ -1954,6 +1954,8 @@ class MainActivity : Activity() {
                         ReminderScheduler.KEY_BYPASS_DND -> ReminderScheduler.scheduleUpcoming(this@MainActivity)
                         KEY_WIDGET_ROOMS,
                         KEY_WIDGET_HOMEWORK -> ScheduleWidgetProvider.refreshAll(this@MainActivity)
+                        KEY_COMPACT,
+                        KEY_APP_ROOMS -> renderLessons()
                         KEY_ANIMATIONS -> {
                             if (checked) {
                                 appRoot?.let { startAmbientAnimation(it) }
