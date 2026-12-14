@@ -368,11 +368,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         setViewVisibility(viewId, android.view.View.VISIBLE)
                         setTextViewText(lessonSubjectIds[index], rowText.first)
                         setTextViewText(lessonTimeIds[index], rowText.second)
-                        val lessonNumber = index + 1
-                        val isActiveRow = active?.number == lessonNumber
-                        val isNextRow = active == null && next?.number == lessonNumber && isToday
-                        val isCompletedRow = isToday && lessons[index].endMin <= now
-                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.homeworkKey(day, lessons[index].number)}_done", false)
+                        val lesson = lessons.getOrNull(index)
+                        val lessonNumber = lesson?.number ?: -1
+                        val isActiveRow = lesson != null && active?.number == lessonNumber
+                        val isNextRow = lesson != null && active == null && next?.number == lessonNumber && isToday
+                        val isCompletedRow = lesson != null && isToday && lesson.endMin <= now
+                        val isHomeworkDone = lesson?.let {
+                            prefs.getBoolean("${ScheduleData.homeworkKey(day, it.number)}_done", false)
+                        } ?: false
                         val rowBackground = when {
                             isActiveRow -> when (widgetTheme) {
                                 1 -> R.drawable.bg_widget_lesson_active_ocean
