@@ -266,6 +266,36 @@ class MainActivity : Activity() {
             root.addView(header)
             addPressAnimation(header)
 
+            val mainNavigation = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = glassBox("#A52D294B", "#A5161830", "#667F78B8", 17)
+                setPadding(dp(5), dp(5), dp(5), dp(5))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(8) }
+            }
+            val scheduleTab = TextView(this).apply {
+                text = "▦  Расписание"
+                gravity = Gravity.CENTER
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.WHITE)
+                background = glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 13)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(4) }
+            }
+            val homeworkTab = TextView(this).apply {
+                text = "✦  Домашние задания"
+                gravity = Gravity.CENTER
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.parseColor("#D8CCFF"))
+                background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(4) }
+                setOnClickListener { startActivity(Intent(this@MainActivity, HomeworkActivity::class.java)) }
+            }
+            mainNavigation.addView(scheduleTab)
+            mainNavigation.addView(homeworkTab)
+            root.addView(mainNavigation)
+
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -2384,6 +2414,11 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(8))
         })
 
+        section("ДОМАШНИЕ ЗАДАНИЯ")
+        val hideCompletedHomework = settingSwitch("Скрывать выполненные задания", KEY_HOMEWORK_HIDE_DONE, false)
+        val confirmHomeworkDelete = settingSwitch("Подтверждать удаление задания", KEY_HOMEWORK_CONFIRM_DELETE, true)
+        val showHomeworkLessonTime = settingSwitch("Показывать время урока в разделе ДЗ", KEY_HOMEWORK_SHOW_TIME, true)
+
         section("ПОВЕДЕНИЕ")
         val animations = settingSwitch("Анимации и живой фон", KEY_ANIMATIONS, true)
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
@@ -2401,6 +2436,7 @@ class MainActivity : Activity() {
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
                     .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
+                    .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2417,6 +2453,9 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
+                    .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
+                    .putBoolean(KEY_HOMEWORK_CONFIRM_DELETE, confirmHomeworkDelete.isChecked)
+                    .putBoolean(KEY_HOMEWORK_SHOW_TIME, showHomeworkLessonTime.isChecked)
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
@@ -2446,6 +2485,9 @@ class MainActivity : Activity() {
         const val KEY_HAPTICS = "settings_haptics"
         const val KEY_COMPACT = "settings_compact"
         const val KEY_APP_ROOMS = "settings_app_rooms"
+        const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
+        const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
+        const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
     }
 
     private fun dp(value: Int): Int {
