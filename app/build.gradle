@@ -11,8 +11,8 @@ android {
         applicationId "com.example.schedule5v"
         minSdk 24
         targetSdk 36
-        versionCode 18
-        versionName "2.7"
+        versionCode 20
+        versionName "2.9"
     }
 
     signingConfigs {
@@ -27,6 +27,7 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.stable
         }
         debug {
             minifyEnabled false

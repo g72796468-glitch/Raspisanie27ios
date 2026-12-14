@@ -148,6 +148,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun openFocusIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_START_FOCUS, true)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId + 9000,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
         private fun updateSingleWidget(
             context: Context,
             manager: AppWidgetManager,
@@ -203,7 +216,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
-                val hwKey = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                val hwKey = ScheduleData.homeworkKey(day, lesson.number)
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
                 val mark = if (!showHomework) "" else when {
@@ -226,10 +239,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
-                prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
+                prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
             }
             val homeworkDone = lessons.count { lesson ->
-                val key = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                val key = ScheduleData.homeworkKey(day, lesson.number)
                 prefs.getBoolean("${key}_done", false)
             }
 
@@ -244,7 +257,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}")
+                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDay(day)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
                     1 -> R.drawable.bg_widget_theme_ocean
@@ -288,7 +301,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val isActiveRow = active?.number == lessonNumber
                         val isNextRow = active == null && next?.number == lessonNumber && isToday
                         val isCompletedRow = isToday && lessons[index].endMin <= now
-                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.KEY_HW_PREFIX}${day}_${lessons[index].number}_done", false)
+                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.homeworkKey(day, lessons[index].number)}_done", false)
                         val rowBackground = when {
                             isActiveRow -> when (widgetTheme) {
                                 1 -> R.drawable.bg_widget_lesson_active_ocean
@@ -318,14 +331,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 setTextViewText(
                     R.id.widget_footer,
-                    if (!showHomework || homeworkTotal == 0) "✦  Расписание под контролем"
-                    else "✦  ДЗ: $homeworkTotal  ·  Выполнено: $homeworkDone"
+                    if (!showHomework) "✎  Нажми, чтобы открыть приложение"
+                    else if (homeworkTotal == 0) "✎  Нажми, чтобы добавить домашнее задание"
+                    else "✎  Открыть ДЗ  ·  Выполнено: $homeworkDone / $homeworkTotal"
                 )
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
+                setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
+                setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day))
             }

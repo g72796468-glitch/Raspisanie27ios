@@ -25,6 +25,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
+import android.widget.ImageView
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -59,6 +60,8 @@ class MainActivity : Activity() {
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
     private var heroStatusCardView: View? = null
+    private var avatarView: ImageView? = null
+    private var avatarPulseAnimator: ValueAnimator? = null
     private var appRoot: View? = null
     private val motionTargets = mutableListOf<Pair<View, Boolean>>()
     private val motionAnimators = mutableListOf<ValueAnimator>()
@@ -126,6 +129,7 @@ class MainActivity : Activity() {
             }
 
             val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            ScheduleData.migrateLegacyHomework(prefs)
             val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
 
             departureBtn = Button(this).apply {
@@ -148,6 +152,26 @@ class MainActivity : Activity() {
                 setPadding(dp(2), 0, 0, dp(8))
             }
             header.addView(eyebrow)
+            avatarView = ImageView(this).apply {
+                setImageResource(R.drawable.schedule_avatar)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.parseColor("#342A5D"))
+                    setStroke(dp(1), Color.parseColor("#B99BFF"))
+                }
+                clipToOutline = true
+                contentDescription = "Аватар Schedule 5V"
+                elevation = dp(5).toFloat()
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+                    marginEnd = dp(10)
+                }
+                setOnClickListener {
+                    Toast.makeText(this@MainActivity, "Schedule 5V · твой школьный помощник", Toast.LENGTH_SHORT).show()
+                }
+                addPressAnimation(this)
+            }
+            topRow.addView(avatarView)
             topRow.addView(titleTv)
             topRow.addView(departureBtn)
             val settingsButton = TextView(this).apply {
@@ -534,10 +558,11 @@ class MainActivity : Activity() {
             animateEntrance(searchRow, 500L, 10)
 
             val scroll = ScrollView(this).apply {
+                isFillViewport = false
+                isNestedScrollingEnabled = false
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f
+                    ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             }
             lessonsContainer = LinearLayout(this).apply {
@@ -547,9 +572,15 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             appRoot = root
-            setContentView(root)
+            val pageScroll = ScrollView(this).apply {
+                isFillViewport = true
+                isVerticalScrollBarEnabled = false
+                addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+            setContentView(pageScroll)
             applyThemeToViewTree(root)
             startAmbientAnimation(root)
+            avatarView?.let { startAvatarPulse(it) }
             root.alpha = 0f
             root.translationY = dp(10).toFloat()
             root.animate().alpha(1f).translationY(0f).setDuration(650L)
@@ -582,6 +613,10 @@ class MainActivity : Activity() {
             updateTimelineBar()
             updateBreakBar()
             updateNextLessonCard()
+            if (intent.getBooleanExtra(EXTRA_START_FOCUS, false)) {
+                intent.removeExtra(EXTRA_START_FOCUS)
+                handler.postDelayed({ if (!isFinishing) showFocusTimerDialog() }, 420L)
+            }
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
                 text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
@@ -603,10 +638,15 @@ class MainActivity : Activity() {
         if (animationsEnabled()) {
             if (ambientAnimator?.isStarted != true) appRoot?.let { startAmbientAnimation(it) }
             if (heroPulseAnimator?.isStarted != true) heroStatusCardView?.let { startHeroPulse(it) }
+            if (avatarPulseAnimator?.isStarted != true) avatarView?.let { startAvatarPulse(it) }
             startCardMotionAnimations()
         } else {
             ambientAnimator?.cancel()
             heroPulseAnimator?.cancel()
+            avatarPulseAnimator?.cancel()
+            avatarView?.rotation = 0f
+            avatarView?.scaleX = 1f
+            avatarView?.scaleY = 1f
             stopCardMotionAnimations()
         }
         ScheduleWidgetProvider.refreshAll(this)
@@ -620,6 +660,8 @@ class MainActivity : Activity() {
         ambientAnimator = null
         heroPulseAnimator?.cancel()
         heroPulseAnimator = null
+        avatarPulseAnimator?.cancel()
+        avatarPulseAnimator = null
         stopCardMotionAnimations()
     }
 
@@ -627,6 +669,10 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         val requestedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, selectedDay)
+        if (intent.getBooleanExtra(EXTRA_START_FOCUS, false)) {
+            intent.removeExtra(EXTRA_START_FOCUS)
+            handler.postDelayed({ if (!isFinishing) showFocusTimerDialog() }, 350L)
+        }
         if (requestedDay in days) {
             selectedDay = requestedDay
             renderTabs()
@@ -720,6 +766,30 @@ class MainActivity : Activity() {
                 view.elevation = dp(5).toFloat() + dp(5).toFloat() * t
                 view.scaleX = 1f + 0.012f * t
                 view.scaleY = 1f + 0.012f * t
+            }
+            start()
+        }
+    }
+
+    private fun startAvatarPulse(view: View) {
+        avatarPulseAnimator?.cancel()
+        if (!animationsEnabled()) {
+            view.rotation = 0f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            return
+        }
+        avatarPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 3400L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { animation ->
+                val phase = animation.animatedValue as Float
+                val scale = 1f + 0.025f * phase
+                view.scaleX = scale
+                view.scaleY = scale
+                view.rotation = -2f + 4f * phase
             }
             start()
         }
@@ -938,7 +1008,7 @@ class MainActivity : Activity() {
         val pending = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day ->
                 ScheduleData.getLessonsForDay(day).map { lesson ->
-                    "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                    ScheduleData.homeworkKey(day, lesson.number)
                 }
             }
             .count { key ->
@@ -958,7 +1028,7 @@ class MainActivity : Activity() {
     ) {
         val schoolLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day -> ScheduleData.getLessonsForDay(day).map { lesson ->
-                "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+                ScheduleData.homeworkKey(day, lesson.number)
             } }
         val totalLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .sumOf { ScheduleData.getLessonsForDay(it).size }
@@ -1048,7 +1118,7 @@ class MainActivity : Activity() {
         motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЁ РАСПИСАНИЕ"
+        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForDay(selectedDay)}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
@@ -1112,7 +1182,7 @@ class MainActivity : Activity() {
         }
 
         for (lesson in lessons) {
-            val key = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
+            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
             val savedHw = prefs.getString(key, "").orEmpty()
 
             val card = LinearLayout(this).apply {
@@ -1265,7 +1335,7 @@ class MainActivity : Activity() {
                 }
             }
 
-            val expandedInitially = prefs.getBoolean("${key}_expanded", false)
+            val expandedInitially = prefs.getBoolean("${key}_expanded", true)
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (expandedInitially) View.VISIBLE else View.GONE
@@ -1532,10 +1602,10 @@ class MainActivity : Activity() {
         val schoolDays = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
         val lessons = schoolDays.flatMap { day -> ScheduleData.getLessonsForDay(day).map { day to it } }
         val assigned = lessons.count { (day, lesson) ->
-            prefs.getString("${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}", "").orEmpty().isNotBlank()
+            prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
         }
         val completed = lessons.count { (day, lesson) ->
-            val key = "${ScheduleData.KEY_HW_PREFIX}${day}_${lesson.number}"
+            val key = ScheduleData.homeworkKey(day, lesson.number)
             prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
         }
         val pending = (assigned - completed).coerceAtLeast(0)
@@ -1879,6 +1949,13 @@ class MainActivity : Activity() {
         getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_ANIMATIONS, true)
 
+    private fun updateHapticsInTree(view: View, enabled: Boolean) {
+        view.isHapticFeedbackEnabled = enabled
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) updateHapticsInTree(view.getChildAt(index), enabled)
+        }
+    }
+
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED")
@@ -1897,6 +1974,18 @@ class MainActivity : Activity() {
                 setPadding(0, dp(12), 0, dp(5))
             })
         }
+        section("ОБНОВЛЕНИЯ")
+        content.addView(Button(this).apply {
+            text = "↻  Проверить обновления"
+            setOnClickListener { GithubUpdater.checkForUpdates(this@MainActivity) }
+        })
+        content.addView(TextView(this).apply {
+            text = "Новые версии будут находиться в GitHub Releases. Установка подтверждается Android."
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, dp(3), 0, dp(8))
+        })
+
         section("ВНЕШНИЙ ВИД")
         val appThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
@@ -1931,6 +2020,31 @@ class MainActivity : Activity() {
                 isChecked = prefs.getBoolean(key, default)
                 setPadding(0, dp(7), 0, dp(7))
                 content.addView(this)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                    when (key) {
+                        ReminderScheduler.KEY_ENABLED,
+                        ReminderScheduler.KEY_SOUND,
+                        ReminderScheduler.KEY_VIBRATION,
+                        ReminderScheduler.KEY_BYPASS_DND -> ReminderScheduler.scheduleUpcoming(this@MainActivity)
+                        KEY_WIDGET_ROOMS,
+                        KEY_WIDGET_HOMEWORK -> ScheduleWidgetProvider.refreshAll(this@MainActivity)
+                        KEY_COMPACT,
+                        KEY_APP_ROOMS -> renderLessons()
+                        KEY_ANIMATIONS -> {
+                            if (checked) {
+                                appRoot?.let { startAmbientAnimation(it) }
+                                heroStatusCardView?.let { startHeroPulse(it) }
+                                startCardMotionAnimations()
+                            } else {
+                                ambientAnimator?.cancel()
+                                heroPulseAnimator?.cancel()
+                                stopCardMotionAnimations()
+                            }
+                        }
+                        KEY_HAPTICS -> appRoot?.let { updateHapticsInTree(it, checked) }
+                    }
+                }
             }
         }
 
@@ -2045,6 +2159,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
+        const val EXTRA_START_FOCUS = "com.example.schedule5v.EXTRA_START_FOCUS"
         const val KEY_APP_THEME = "settings_app_theme"
         const val KEY_WIDGET_THEME = "settings_widget_theme"
         const val KEY_ANIMATIONS = "settings_animations"
