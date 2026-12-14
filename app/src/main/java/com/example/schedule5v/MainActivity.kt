@@ -660,11 +660,7 @@ class MainActivity : Activity() {
             !permissionPrefs.getBoolean("notification_permission_prompted", false)
         ) {
             permissionPrefs.edit().putBoolean("notification_permission_prompted", true).apply()
-            handler.postDelayed({
-                if (!isFinishing && !isDestroyed &&
-                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
-            }, 650L)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
         }
         updateTimelineBar()
         updateBreakBar()
