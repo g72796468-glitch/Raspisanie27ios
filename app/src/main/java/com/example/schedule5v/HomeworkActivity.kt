@@ -337,15 +337,42 @@ class HomeworkActivity : Activity() {
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
         if (filtered.isEmpty()) {
+            val hasActiveFilters = statusFilter != "Все" || filter != "Все предметы" || query.isNotBlank()
             val empty = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = panel(20)
-                setPadding(dp(20), dp(28), dp(20), dp(28))
-                addView(text("✨ Пока нет заданий", 18f, white, true))
-                addView(text("Выбери предмет — приложение найдёт ближайший урок и предложит дату.", 12f, muted).apply {
-                    gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0)
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                background = panel(20)
+                setPadding(dp(20), dp(26), dp(20), dp(22))
+                addView(text(
+                    if (hasActiveFilters) "⌕  Ничего не найдено" else "✦  Пока нет заданий",
+                    18f, white, true
+                ).apply { gravity = Gravity.CENTER })
+                addView(text(
+                    if (hasActiveFilters)
+                        "По этому поиску и фильтрам заданий нет. Попробуй изменить условия или добавь новое."
+                    else
+                        "Запиши первое задание — выбери предмет, а приложение подскажет ближайший урок и дату.",
+                    12f, muted
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(8), 0, dp(13))
+                })
+                addView(Button(this@HomeworkActivity).apply {
+                    text = if (hasActiveFilters) "＋  Добавить задание" else "＋  Записать первое ДЗ"
+                    isAllCaps = false
+                    textSize = 12f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(Color.WHITE)
+                    background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply {
+                        cornerRadius = dp(14).toFloat()
+                    }
+                    setPadding(dp(16), dp(8), dp(16), dp(8))
+                    setOnClickListener { showAddDialog(null, null, null) }
                 })
             }
-            target.addView(empty); return
+            target.addView(empty)
+            return
         }
         val todayEnd = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
         val weekEnd = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 7) }
