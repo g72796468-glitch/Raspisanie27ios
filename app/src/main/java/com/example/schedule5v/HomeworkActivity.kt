@@ -124,10 +124,12 @@ class HomeworkActivity : Activity() {
             val start = Calendar.getInstance().apply {
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }
+            val now = Calendar.getInstance()
+            val currentMinutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
             for (offset in 0..30) {
                 val date = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
                 ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK))
-                    .filter { it.subject == subject }
+                    .filter { it.subject == subject && (offset > 0 || it.endMin > currentMinutes) }
                     .forEach { lesson -> upcomingMatches.add((date.clone() as Calendar) to lesson) }
             }
             val labels = upcomingMatches.map { (date, lesson) ->
