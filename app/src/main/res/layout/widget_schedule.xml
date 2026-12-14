@@ -141,111 +141,244 @@
         android:layout_marginTop="4dp"
         android:orientation="vertical"
         android:gravity="top">
-        <TextView
+        <LinearLayout
             android:id="@+id/widget_lesson_1"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_1_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_1_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_lesson_2"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_2_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_2_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_lesson_3"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_3_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_3_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_lesson_4"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_4_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_4_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_lesson_5"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_5_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_5_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_lesson_6"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
-        <TextView
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_6_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_6_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+        <LinearLayout
             android:id="@+id/widget_lesson_7"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingStart="9dp"
-            android:paddingEnd="7dp"
-            android:background="@drawable/bg_widget_lesson_row"
-            android:textColor="#D8D3EA"
-            android:textSize="10sp"
-            android:includeFontPadding="false"
-            android:singleLine="true"
-            android:ellipsize="end" />
+            android:paddingEnd="8dp"
+            android:background="@drawable/bg_widget_lesson_row">
+            <TextView
+                android:id="@+id/widget_lesson_7_subject"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center_vertical"
+                android:textColor="#D8D3EA"
+                android:textSize="10sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+            <TextView
+                android:id="@+id/widget_lesson_7_time"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical|end"
+                android:paddingStart="5dp"
+                android:textColor="#AAA3C4"
+                android:textSize="9sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
     </LinearLayout>
 
     <TextView
