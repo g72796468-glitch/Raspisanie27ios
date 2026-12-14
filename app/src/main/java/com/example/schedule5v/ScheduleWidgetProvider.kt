@@ -163,7 +163,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             }
             return PendingIntent.getActivity(
                 context,
-                appWidgetId + 10000,
+                appWidgetId * 100 + (lessonNumber ?: 0) + 10000,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
