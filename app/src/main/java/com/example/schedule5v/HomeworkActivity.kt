@@ -191,7 +191,7 @@ class HomeworkActivity : Activity() {
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(text(ScheduleData.subjectEmoji(task.lesson.subject) + "  " + task.lesson.subject, 13f, white, true),
                 LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(text(task.lesson.timeLabel, 10f, muted))
+            if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) row.addView(text(task.lesson.timeLabel, 10f, muted))
             card.addView(row)
             card.addView(CheckBox(this).apply {
                 text = task.body; textSize = 13f; setTextColor(if (task.done) muted else white)
@@ -203,13 +203,16 @@ class HomeworkActivity : Activity() {
             })
             card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
             card.setOnLongClickListener {
-                AlertDialog.Builder(this).setTitle("Удалить задание?")
-                    .setMessage(task.lesson.subject + " · " + task.body)
-                    .setNegativeButton("Отмена", null)
-                    .setPositiveButton("Удалить") { _, _ ->
-                        prefs.edit().remove(task.key).remove(task.key + "_done").apply()
-                        renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
-                    }.show()
+                val remove = {
+                    prefs.edit().remove(task.key).remove(task.key + "_done").apply()
+                    renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
+                }
+                if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
+                    AlertDialog.Builder(this).setTitle("Удалить задание?")
+                        .setMessage(task.lesson.subject + " · " + task.body)
+                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton("Удалить") { _, _ -> remove() }.show()
+                } else remove()
                 true
             }
             target.addView(card)
@@ -258,6 +261,11 @@ class HomeworkActivity : Activity() {
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
                 fillDates(); dateSpinner.adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
             }
+        }
+        if (existingDate != null) {
+            val existingStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(existingDate.time)
+            val matching = dates.indexOfFirst { SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) == existingStamp }
+            if (matching >= 0) dateSpinner.setSelection(matching)
         }
         content.addView(dateSpinner, LinearLayout.LayoutParams(-1, dp(45)).apply { topMargin = dp(7) })
         val input = EditText(this).apply {
