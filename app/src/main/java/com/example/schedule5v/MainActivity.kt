@@ -675,7 +675,8 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
-                text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
+                text = "Schedule 5V
+Ошибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#081326"))
                 setPadding(48, 96, 48, 48)
@@ -726,7 +727,8 @@ class MainActivity : Activity() {
                 val target = pendingHomeworkInput
                 if (target != null) {
                     val existing = target.text.toString().trim()
-                    target.setText(if (existing.isBlank()) spoken else existing + "\n" + spoken)
+                    target.setText(if (existing.isBlank()) spoken else existing + "
+" + spoken)
                     target.setSelection(target.text.length)
                 }
             }
@@ -1032,7 +1034,8 @@ class MainActivity : Activity() {
         } else {
             nextLessonTitleTv?.text = "⏭ Следующий урок · №${next.number}"
             val countdown = if (isToday) " · через ${formatRemaining(next.startMin - now)}" else ""
-            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}$countdown"
+            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}
+🕒 ${next.timeLabel}$countdown"
         }
     }
 
@@ -1945,7 +1948,11 @@ class MainActivity : Activity() {
             }
         }
         val details = TextView(this).apply {
-            text = "✨ Выполнено: $percent%\n📝 Осталось заданий: $pending\n📚 Всего уроков за неделю: ${lessons.size}\n🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}\n🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
+            text = "✨ Выполнено: $percent%
+📝 Осталось заданий: $pending
+📚 Всего уроков за неделю: ${lessons.size}
+🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}
+🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
             setTextColor(Color.parseColor("#D8D1F0"))
             textSize = 13f
             setLineSpacing(dp(5).toFloat(), 1f)
@@ -2142,14 +2149,19 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
         val body = buildString {
-            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\n\n")
-            if (lessons.isEmpty()) append("Уроков нет — день свободный.\n")
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}
+
+")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.
+")
             lessons.forEach { lesson ->
                 append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
                 if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
-                append('\n')
+                append('
+')
             }
-            if (note.isNotBlank()) append("\n📝 Заметка: $note")
+            if (note.isNotBlank()) append("
+📝 Заметка: $note")
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -2435,7 +2447,8 @@ class MainActivity : Activity() {
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)\n                    .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
+                    .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2480,7 +2493,10 @@ class MainActivity : Activity() {
         const val KEY_WIDGET_HOMEWORK = "settings_widget_homework"
         const val KEY_HAPTICS = "settings_haptics"
         const val KEY_COMPACT = "settings_compact"
-        const val KEY_APP_ROOMS = "settings_app_rooms"\n        const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"\n        const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"\n        const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+        const val KEY_APP_ROOMS = "settings_app_rooms"
+        const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
+        const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
+        const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
     }
 
     private fun dp(value: Int): Int {
