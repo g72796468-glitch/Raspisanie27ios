@@ -10,6 +10,7 @@ import android.app.AlertDialog
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
+import android.speech.RecognizerIntent
 import android.graphics.Color
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -53,6 +54,7 @@ class MainActivity : Activity() {
     private var streakTv: TextView? = null
     private var dayTitleTv: TextView? = null
     private var homeworkSummaryTv: TextView? = null
+    private var pendingHomeworkInput: EditText? = null
     private var dashboardLessonsTv: TextView? = null
     private var dashboardHomeworkTv: TextView? = null
     private var dashboardProgressTv: TextView? = null
@@ -517,8 +519,9 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                     .apply { topMargin = dp(2); bottomMargin = dp(7) }
             }
-            studyActions.addView(quickAction("⚡ Быстрое ДЗ", ::showHomeworkSprintDialog))
-            studyActions.addView(quickAction("📚 Найти ГДЗ", ::showGdzDialog))
+            studyActions.addView(quickAction("＋ Добавить ДЗ", ::showQuickHomeworkDialog))
+            studyActions.addView(quickAction("⚡ Список ДЗ", ::showHomeworkSprintDialog))
+            studyActions.addView(quickAction("📚 ГДЗ", ::showGdzDialog))
             root.addView(studyActions)
             animateEntrance(studyActions, 420L, 8)
 
@@ -683,6 +686,21 @@ class MainActivity : Activity() {
         }
         ScheduleWidgetProvider.refreshAll(this)
         ReminderScheduler.scheduleUpcoming(this)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 702 && resultCode == Activity.RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                val target = pendingHomeworkInput
+                if (target != null) {
+                    val existing = target.text.toString().trim()
+                    target.setText(if (existing.isBlank()) spoken else existing + "\\n" + spoken)
+                    target.setSelection(target.text.length)
+                }
+            }
+        }
     }
 
     override fun onPause() {
@@ -1473,6 +1491,7 @@ class MainActivity : Activity() {
                 private val autosave = Runnable {
                     prefs.edit().putString(key, input.text.toString()).apply()
                     updateHomeworkSummary()
+                    refreshStreakAndWidget()
                     if (!homeworkDone.isChecked) homeworkHint.text =
                         if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                 }
@@ -1629,6 +1648,86 @@ class MainActivity : Activity() {
     }
 
 
+    private fun showQuickHomeworkDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        if (lessons.isEmpty()) {
+            Toast.makeText(this, "На этот день уроков нет", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val labels = lessons.map { it.number.toString() + ". " + it.subject }
+        val lessonPicker = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels)
+        }
+        val firstEmpty = lessons.indexOfFirst { lesson ->
+            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+            prefs.getString(key, "").orEmpty().isBlank()
+        }
+        lessonPicker.setSelection(if (firstEmpty >= 0) firstEmpty else 0)
+        val input = EditText(this).apply {
+            hint = "Напиши или вставь задание…"
+            minLines = 3
+            maxLines = 6
+            gravity = Gravity.TOP or Gravity.START
+            setTextColor(Color.parseColor("#F0EAFE"))
+            setHintTextColor(Color.parseColor("#9189A8"))
+            textSize = 14f
+            background = glassBox("#9917152A", "#99100F20", "#667F78B8", 16)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        pendingHomeworkInput = input
+        val voiceButton = Button(this).apply {
+            text = "🎙 Продиктовать"
+            setOnClickListener {
+                val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Продиктуй домашнее задание")
+                }
+                try { startActivityForResult(speechIntent, 702) }
+                catch (_: Exception) { Toast.makeText(this@MainActivity, "Голосовой ввод недоступен на устройстве", Toast.LENGTH_SHORT).show() }
+            }
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#B5222042", "#C8101020", "#667F78B8", 22)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            addView(TextView(this@MainActivity).apply {
+                text = "День: " + ScheduleData.dayFullName(selectedDay)
+                setTextColor(Color.parseColor("#C4B5FD"))
+                textSize = 12f
+                setPadding(0, 0, 0, dp(7))
+            })
+            addView(lessonPicker)
+            addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
+            addView(voiceButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("＋ Быстро добавить ДЗ")
+            .setView(content)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить", null)
+            .create()
+        dialog.setOnDismissListener { if (pendingHomeworkInput === input) pendingHomeworkInput = null }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val task = input.text.toString().trim()
+                if (task.isBlank()) {
+                    input.error = "Впиши задание или продиктуй его"
+                    input.requestFocus()
+                    return@setOnClickListener
+                }
+                val lesson = lessons[lessonPicker.selectedItemPosition.coerceIn(lessons.indices)]
+                val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+                prefs.edit().putString(key, task).putBoolean(key + "_done", false).apply()
+                updateHomeworkSummary()
+                refreshStreakAndWidget()
+                Toast.makeText(this@MainActivity, "✓ ДЗ по предмету «" + lesson.subject + "» сохранено", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
     private fun showHomeworkSprintDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val pending = ScheduleData.getLessonsForDay(selectedDay).mapNotNull { lesson ->
