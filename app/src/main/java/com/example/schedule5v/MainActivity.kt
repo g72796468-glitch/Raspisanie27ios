@@ -810,6 +810,7 @@ class MainActivity : Activity() {
     }
 
     private fun addPressAnimation(view: View) {
+        if (!getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_PRESS_ANIMATIONS, true)) return
         view.isHapticFeedbackEnabled = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_HAPTICS, true)
         view.setOnTouchListener { target, event ->
@@ -837,12 +838,13 @@ class MainActivity : Activity() {
 
     private fun startCardMotionAnimations() {
         stopCardMotionAnimations()
-        if (!animationsEnabled()) return
+        if (!animationsEnabled() || !getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_CARD_FLOAT, true)) return
         motionTargets.forEachIndexed { index, target ->
             val view = target.first
             val isBadge = target.second
             val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = if (isBadge) 2100L + (index % 4) * 170L else 3200L + (index % 5) * 190L
+                duration = animationDuration(if (isBadge) 2100L + (index % 4) * 170L else 3200L + (index % 5) * 190L)
                 startDelay = (index % 7) * 95L
                 repeatCount = ValueAnimator.INFINITE
                 repeatMode = ValueAnimator.REVERSE
@@ -872,7 +874,7 @@ class MainActivity : Activity() {
         heroPulseAnimator?.cancel()
         if (!animationsEnabled()) return
         heroPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 2600L
+            duration = animationDuration(2600L)
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             addUpdateListener { animation ->
@@ -894,7 +896,7 @@ class MainActivity : Activity() {
             return
         }
         avatarPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 3400L
+            duration = animationDuration(3400L)
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
@@ -920,7 +922,7 @@ class MainActivity : Activity() {
         val aurora = AuroraDrawable(theme)
         view.background = aurora
         ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 14_000L
+            duration = animationDuration(14_000L)
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             addUpdateListener { animation -> aurora.setPhase(animation.animatedValue as Float) }
@@ -2317,6 +2319,13 @@ class MainActivity : Activity() {
         getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_ANIMATIONS, true)
 
+    private fun animationDuration(base: Long): Long {
+        val speed = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_ANIMATION_SPEED, 1).coerceIn(0, 2)
+        val multiplier = when (speed) { 0 -> 1.35f; 2 -> 0.72f; else -> 1f }
+        return (base * multiplier).toLong().coerceAtLeast(120L)
+    }
+
     private fun updateHapticsInTree(view: View, enabled: Boolean) {
         view.isHapticFeedbackEnabled = enabled
         if (view is ViewGroup) {
@@ -2573,6 +2582,22 @@ class MainActivity : Activity() {
 
         section("ПОВЕДЕНИЕ")
         val animations = settingSwitch("Анимации и живой фон", KEY_ANIMATIONS, true)
+        val floatingCards = settingSwitch("Плавное движение карточек", KEY_CARD_FLOAT, true)
+        val pressAnimations = settingSwitch("Анимация нажатий", KEY_PRESS_ANIMATIONS, true)
+        val animationSpeedLabels = listOf("Медленно и плавно", "Обычно", "Быстро")
+        val animationSpeedValues = listOf(0, 1, 2)
+        val animationSpeedSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, animationSpeedLabels)
+            setSelection(prefs.getInt(KEY_ANIMATION_SPEED, 1).coerceIn(0, 2))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Скорость всех фоновых анимаций"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(5), 0, dp(5))
+        })
+        content.addView(animationSpeedSpinner)
         val showStreak = settingSwitch("Показывать серию учебных дней", KEY_SHOW_STREAK, true)
         val showHomeworkSummary = settingSwitch("Показывать сводку ДЗ на главном экране", KEY_SHOW_HOMEWORK_SUMMARY, true)
         val showNextLesson = settingSwitch("Показывать карточку следующего урока", KEY_SHOW_NEXT_LESSON, true)
@@ -2640,6 +2665,7 @@ class MainActivity : Activity() {
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(KEY_SHOW_STREAK).remove(KEY_SHOW_HOMEWORK_SUMMARY).remove(KEY_SHOW_NEXT_LESSON)
                     .remove(KEY_SHOW_BREAK_PROGRESS).remove(KEY_SHOW_AVATAR)
+                    .remove(KEY_CARD_FLOAT).remove(KEY_PRESS_ANIMATIONS).remove(KEY_ANIMATION_SPEED)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2667,6 +2693,9 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_SHOW_NEXT_LESSON, showNextLesson.isChecked)
                     .putBoolean(KEY_SHOW_BREAK_PROGRESS, showBreakProgress.isChecked)
                     .putBoolean(KEY_SHOW_AVATAR, showAvatar.isChecked)
+                    .putBoolean(KEY_CARD_FLOAT, floatingCards.isChecked)
+                    .putBoolean(KEY_PRESS_ANIMATIONS, pressAnimations.isChecked)
+                    .putInt(KEY_ANIMATION_SPEED, animationSpeedValues[animationSpeedSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
@@ -2715,6 +2744,9 @@ class MainActivity : Activity() {
         const val KEY_SHOW_NEXT_LESSON = "settings_show_next_lesson"
         const val KEY_SHOW_BREAK_PROGRESS = "settings_show_break_progress"
         const val KEY_SHOW_AVATAR = "settings_show_avatar"
+        const val KEY_CARD_FLOAT = "settings_card_float"
+        const val KEY_PRESS_ANIMATIONS = "settings_press_animations"
+        const val KEY_ANIMATION_SPEED = "settings_animation_speed"
     }
 
     private fun applyPersonalizationSettings() {
