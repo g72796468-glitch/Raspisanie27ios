@@ -191,7 +191,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val storedDay = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
             val day = if (storedDay in SCHOOL_DAYS) storedDay else Calendar.MONDAY
             val lessons = ScheduleData.getLessonsForDay(day)
-            val departure = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
+            val departureMin = ScheduleData.getDepartureMinutes(prefs)
+            val departure = ScheduleData.formatMinutes(departureMin)
             val streak = ScheduleData.getStreak(prefs)
             val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
             val now = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 60 +
@@ -211,10 +212,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     progress = 100
                 }
                 active != null -> {
-                    status = "СЕЙЧАС · УРОК №${active.number}"
-                    statusTime = "до ${ScheduleData.formatMinutes(active.endMin)}"
+                    status = "ИДЁТ УРОК №${active.number}"
+                    val left = (active.endMin - now).coerceAtLeast(0)
+                    statusTime = "осталось ${left} мин"
                     progress = (((now - active.startMin) * 100f) /
                         (active.endMin - active.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                }
+                isToday && now < departureMin -> {
+                    status = "ДО ВЫХОДА · ${departure}"
+                    val left = (departureMin - now).coerceAtLeast(0)
+                    statusTime = if (left >= 60) "через ${left / 60} ч ${left % 60} мин" else "через ${left} мин"
+                    progress = 0
                 }
                 next != null && isToday -> {
                     status = "ДАЛЬШЕ · УРОК №${next.number}"
@@ -262,10 +270,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val right = "${lesson.timeLabel}$room"
                 left to right
             }
-            val homeworkTotal = lessons.count { lesson ->
+            val homeworkLessons = lessons.filter { lesson ->
                 prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
             }
-            val homeworkDone = lessons.count { lesson ->
+            val homeworkTotal = homeworkLessons.size
+            val homeworkDone = homeworkLessons.count { lesson ->
                 val key = ScheduleData.homeworkKey(day, lesson.number)
                 prefs.getBoolean("${key}_done", false)
             }
@@ -344,7 +353,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.widget_hw_count, accent)
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
-                setProgressBar(R.id.widget_progress, 100, progress, false)
+                val inLessonBreak = isToday && lessons.zipWithNext().any { (previous, following) ->
+                    now >= previous.endMin && now < following.startMin
+                }
+                val showProgress = active != null || inLessonBreak
+                setViewVisibility(R.id.widget_progress, if (showProgress) android.view.View.VISIBLE else android.view.View.GONE)
+                if (showProgress) setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = lessonRows.getOrNull(index)
                         ?: if (lessons.isEmpty() && index == 0) ("На этот день уроков нет." to "") else null
