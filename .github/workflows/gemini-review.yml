@@ -7,6 +7,11 @@ on:
     paths:
       - "app/src/main/**"
       - "app/build.gradle"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "app/src/main/**"
+      - "app/build.gradle"
 
 permissions:
   contents: read

@@ -83,7 +83,7 @@ object ReminderScheduler {
                     context, requestCode, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && alarmManager.canScheduleExactAlarms()) {
+                if (canUseExactAlarms(context)) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.timeInMillis, pending)
                 } else {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.timeInMillis, pending)
@@ -116,7 +116,7 @@ object ReminderScheduler {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val sound = prefs.getBoolean(KEY_SOUND, true)
         val vibration = prefs.getBoolean(KEY_VIBRATION, true)
-        val bypassDnd = prefs.getBoolean(KEY_BYPASS_DND, false) && hasDndAccess(context)
+        val bypassDnd = prefs.getBoolean(KEY_BYPASS_DND, true) && hasDndAccess(context)
         val channelId = "${CHANNEL_PREFIX}_${sound}_${vibration}_${bypassDnd}"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
