@@ -104,7 +104,10 @@ class MainActivity : Activity() {
         }
 
         try {
-            selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
+            val preferredStartDay = if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_START_TODAY, false)) Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+                else ScheduleData.getDefaultDisplayDay()
+            selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, preferredStartDay)
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -2572,6 +2575,7 @@ class MainActivity : Activity() {
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
         val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
         val haptics = settingSwitch("Виброотклик при нажатиях", KEY_HAPTICS, true)
+        val startToday = settingSwitch("При запуске сразу показывать сегодняшний день", KEY_START_TODAY, false)
         val keepScreenOn = settingSwitch("Не выключать экран при открытом расписании", KEY_KEEP_SCREEN_ON, false).apply {
             setOnCheckedChangeListener { _, checked ->
                 prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, checked).apply()
@@ -2626,7 +2630,7 @@ class MainActivity : Activity() {
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).remove(KEY_KEEP_SCREEN_ON)
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).remove(KEY_KEEP_SCREEN_ON).remove(KEY_START_TODAY)
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
@@ -2643,6 +2647,7 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_KEEP_SCREEN_ON, keepScreenOn.isChecked)
+                    .putBoolean(KEY_START_TODAY, startToday.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
                     .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
@@ -2680,6 +2685,7 @@ class MainActivity : Activity() {
         const val KEY_WIDGET_HOMEWORK = "settings_widget_homework"
         const val KEY_HAPTICS = "settings_haptics"
         const val KEY_KEEP_SCREEN_ON = "settings_keep_screen_on"
+        const val KEY_START_TODAY = "settings_start_today"
         const val KEY_COMPACT = "settings_compact"
         const val KEY_APP_ROOMS = "settings_app_rooms"
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
