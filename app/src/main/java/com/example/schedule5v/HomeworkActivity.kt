@@ -278,18 +278,18 @@ class HomeworkActivity : Activity() {
         val quickFilters = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) }
         }
-        listOf("Все", "Сегодня", "Не готово", "Готово").forEach { label ->
+        listOf("Все", "Сегодня", "Завтра", "Просрочено", "Не готово", "Готово").forEach { label ->
             quickFilters.addView(Button(this).apply {
                 text = label
                 textSize = 10f
                 isAllCaps = false
-                setPadding(dp(5), 0, dp(5), 0)
+                minWidth = 0
+                setPadding(dp(11), 0, dp(11), 0)
                 setTextColor(if (statusFilter == label) Color.WHITE else muted)
                 background = if (statusFilter == label) panelAccent().apply { cornerRadius = dp(12).toFloat() } else panel(12)
-                layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply {
-                    if (label != "Все") marginStart = dp(5)
+                layoutParams = LinearLayout.LayoutParams(-2, dp(36)).apply {
+                    if (label != "Все") marginStart = dp(6)
                 }
                 setOnClickListener {
                     statusFilter = label
@@ -303,7 +303,13 @@ class HomeworkActivity : Activity() {
                 tag = label
             }.also { quickFilterButtons.add(it) })
         }
-        body.addView(quickFilters)
+        body.addView(HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(quickFilters)
+            layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) }
+        })
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         body.addView(list, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
 
@@ -396,9 +402,12 @@ class HomeworkActivity : Activity() {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
         }
         val filtered = allTasks.filter {
+            val tomorrow = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+            val dayAfterTomorrow = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 2) }
             val matchesStatus = when (statusFilter) {
-                "Сегодня" -> it.date.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
-                    it.date.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
+                "Сегодня" -> !it.done && !it.date.before(today) && it.date.before(tomorrow)
+                "Завтра" -> !it.done && !it.date.before(tomorrow) && it.date.before(dayAfterTomorrow)
+                "Просрочено" -> !it.done && it.date.before(today)
                 "Не готово" -> !it.done
                 "Готово" -> it.done
                 else -> true
