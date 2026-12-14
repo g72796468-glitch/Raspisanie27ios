@@ -241,8 +241,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
                 val mark = if (!showHomework) "" else when {
-                    done -> " ✓"
-                    hw.isNotBlank() -> " · ДЗ"
+                    done -> "  ✓"
+                    hw.isNotBlank() -> "  · ДЗ"
                     else -> ""
                 }
                 val compactSubject = when {
@@ -257,9 +257,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
                     else -> lesson.subject
                 }
-                // Keep subject/status compact and leave the time/room at the end.
-                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject$mark   ${lesson.timeLabel}" +
-                    (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "")
+                val left = "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject$mark"
+                val room = if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
+                val right = "${lesson.timeLabel}$room"
+                left to right
             }
             val homeworkTotal = lessons.count { lesson ->
                 prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
@@ -277,6 +278,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_5,
                 R.id.widget_lesson_6,
                 R.id.widget_lesson_7
+            )
+            val lessonSubjectIds = intArrayOf(
+                R.id.widget_lesson_1_subject, R.id.widget_lesson_2_subject,
+                R.id.widget_lesson_3_subject, R.id.widget_lesson_4_subject,
+                R.id.widget_lesson_5_subject, R.id.widget_lesson_6_subject,
+                R.id.widget_lesson_7_subject
+            )
+            val lessonTimeIds = intArrayOf(
+                R.id.widget_lesson_1_time, R.id.widget_lesson_2_time,
+                R.id.widget_lesson_3_time, R.id.widget_lesson_4_time,
+                R.id.widget_lesson_5_time, R.id.widget_lesson_6_time,
+                R.id.widget_lesson_7_time
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
@@ -334,12 +347,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = lessonRows.getOrNull(index)
-                        ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                        ?: if (lessons.isEmpty() && index == 0) ("На этот день уроков нет." to "") else null
                     if (rowText == null) {
                         setViewVisibility(viewId, android.view.View.GONE)
                     } else {
                         setViewVisibility(viewId, android.view.View.VISIBLE)
-                        setTextViewText(viewId, rowText)
+                        setTextViewText(lessonSubjectIds[index], rowText.first)
+                        setTextViewText(lessonTimeIds[index], rowText.second)
                         val lessonNumber = index + 1
                         val isActiveRow = active?.number == lessonNumber
                         val isNextRow = active == null && next?.number == lessonNumber && isToday
@@ -364,12 +378,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             else -> R.drawable.bg_widget_lesson_row
                         }
                         setInt(viewId, "setBackgroundResource", rowBackground)
-                        setTextColor(viewId, when {
+                        val rowTextColor = when {
                             isActiveRow -> if (widgetTheme >= 4) 0xFFFFFFFF.toInt() else accent
                             isNextRow -> accent
                             isCompletedRow -> 0xFFAAA4C1.toInt()
                             else -> 0xFFD8D3EA.toInt()
-                        })
+                        }
+                        setTextColor(lessonSubjectIds[index], rowTextColor)
+                        setTextColor(lessonTimeIds[index], if (isActiveRow || isNextRow) rowTextColor else 0xFFAAA3C4.toInt())
                     }
                 }
                 setViewVisibility(R.id.widget_footer, android.view.View.GONE)
