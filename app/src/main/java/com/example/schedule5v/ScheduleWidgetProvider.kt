@@ -148,6 +148,19 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun openFocusIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_START_FOCUS, true)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId + 9000,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
         private fun updateSingleWidget(
             context: Context,
             manager: AppWidgetManager,
@@ -326,6 +339,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
+                setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
