@@ -148,9 +148,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun openHomeworkIntent(context: Context, appWidgetId: Int): PendingIntent {
+        private fun openHomeworkIntent(
+            context: Context,
+            appWidgetId: Int,
+            day: Int? = null,
+            lessonNumber: Int? = null
+        ): PendingIntent {
             val intent = Intent(context, HomeworkActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                if (day != null && lessonNumber != null) {
+                    putExtra(HomeworkActivity.EXTRA_WIDGET_DAY, day)
+                    putExtra(HomeworkActivity.EXTRA_WIDGET_LESSON, lessonNumber)
+                }
             }
             return PendingIntent.getActivity(
                 context,
@@ -363,7 +372,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_footer, openHomeworkIntent(context, appWidgetId))
-                lessonViewIds.forEach { setOnClickPendingIntent(it, openHomeworkIntent(context, appWidgetId)) }
+                lessonViewIds.forEachIndexed { index, viewId ->
+                    val lesson = lessons.getOrNull(index)
+                    if (lesson != null) {
+                        setOnClickPendingIntent(viewId, openHomeworkIntent(context, appWidgetId, day, lesson.number))
+                    }
+                }
                 setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day))
             }
