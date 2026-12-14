@@ -2276,7 +2276,10 @@ class MainActivity : Activity() {
             "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED",
             "Sunset · закат", "Cyber · неон", "Arctic · ледяная", "Cherry · вишнёвая"
         )
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
+        val widgetThemes = listOf(
+            "Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black",
+            "Sunset glass", "Cyber neon", "Arctic glass", "Cherry glass"
+        )
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
@@ -2306,7 +2309,7 @@ class MainActivity : Activity() {
 
         section("ВНЕШНИЙ ВИД")
         content.addView(TextView(this).apply {
-            text = "11 цветовых стилей · от Aurora и Sunset до Cyber neon и OLED"
+            text = "11 тем приложения и 11 отдельных палитр виджета · стекло, неон, градиенты и OLED"
             textSize = 11f
             setTextColor(Color.LTGRAY)
             setPadding(0, 0, 0, dp(7))
