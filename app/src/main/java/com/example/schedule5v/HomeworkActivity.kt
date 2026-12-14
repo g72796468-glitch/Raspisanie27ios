@@ -1,0 +1,289 @@
+package com.example.schedule5v
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+class HomeworkActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE) }
+    private var list: LinearLayout? = null
+    private var query = ""
+    private var filter = "Все предметы"
+    private val white = Color.parseColor("#F4F0FF")
+    private val muted = Color.parseColor("#AAA2C4")
+    private val purple = Color.parseColor("#C4B5FD")
+    private val dateFormat = SimpleDateFormat("EEEE, d MMMM", Locale("ru"))
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun panel(radius: Int = 18) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.parseColor("#D52B2850"), Color.parseColor("#E10D1228"))).apply {
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), Color.parseColor("#668F82D8"))
+    }
+    private fun text(value: String, size: Float = 13f, color: Int = white, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value; textSize = size; setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ScheduleData.migrateLegacyHomework(prefs)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+            setPadding(dp(15), dp(24), dp(15), dp(12))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = panel(25)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        val headerRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        headerRow.addView(text("✦  Домашние задания", 22f, white, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        headerRow.addView(Button(this).apply {
+            text = "‹ Назад"; textSize = 11f; setTextColor(white); background = panel(13)
+            setOnClickListener { finish() }
+        })
+        header.addView(headerRow)
+        header.addView(text("Предметы · ближайшие уроки · выполненные задания", 11f, muted).apply {
+            setPadding(0, dp(7), 0, 0)
+        })
+        root.addView(header)
+
+        val stats = LinearLayout(this).apply {
+            background = panel(); setPadding(dp(13), dp(12), dp(13), dp(12))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
+        }
+        stats.addView(text("📚 Осталось: " + tasks().count { !it.done }, 13f, purple, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(text("✓ Готово: " + tasks().count { it.done }, 13f, Color.parseColor("#86E5B4"), true))
+        root.addView(stats)
+
+        root.addView(Button(this).apply {
+            text = "＋  Записать ДЗ по предмету"; textSize = 14f; setTextColor(Color.WHITE)
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(16).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(9) }
+            setOnClickListener { showAddDialog(null, null, null) }
+        })
+
+        val subjects = allSubjects()
+        val spinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("Все предметы") + subjects)
+            background = panel(12)
+            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    filter = parent?.getItemAtPosition(position)?.toString() ?: "Все предметы"; renderTasks()
+                }
+            }
+        }
+        root.addView(spinner, LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(9) })
+        root.addView(EditText(this).apply {
+            hint = "⌕  Поиск по предмету или заданию"; setTextColor(white); setHintTextColor(muted)
+            textSize = 13f; singleLine = true; background = panel(13)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(7) }
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    query = s?.toString()?.trim().orEmpty(); renderTasks()
+                }
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
+        })
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(7) }
+        }
+        list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(list); root.addView(scroll)
+
+        val nav = LinearLayout(this).apply {
+            background = panel(16); setPadding(dp(6), dp(5), dp(6), dp(5))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(7) }
+        }
+        nav.addView(Button(this).apply {
+            text = "▦  Расписание"; setTextColor(muted); background = null
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f); setOnClickListener { finish() }
+        })
+        nav.addView(Button(this).apply {
+            text = "✦  ДЗ"; setTextColor(Color.WHITE); background = panel(12)
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f); isEnabled = false
+        })
+        root.addView(nav)
+        setContentView(root)
+        renderTasks()
+        root.alpha = 0f; root.translationY = dp(10).toFloat()
+        root.animate().alpha(1f).translationY(0f).setDuration(380).start()
+    }
+
+    private data class Task(val date: Calendar, val lesson: LessonItem, val key: String, val body: String, val done: Boolean)
+
+    private fun allSubjects(): List<String> = (0..13).flatMap { offset ->
+        val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) }.get(Calendar.DAY_OF_WEEK)
+        ScheduleData.getLessonsForDay(day).map { it.subject }
+    }.distinct().sorted()
+
+    private fun tasks(): List<Task> {
+        val result = mutableListOf<Task>()
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        for (offset in 0..20) {
+            val date = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
+            val day = date.get(Calendar.DAY_OF_WEEK)
+            for (lesson in ScheduleData.getLessonsForDay(day)) {
+                val key = ScheduleData.homeworkKey(day, lesson.number, date)
+                val body = prefs.getString(key, "").orEmpty().trim()
+                if (body.isNotBlank()) result.add(Task(date, lesson, key, body, prefs.getBoolean(key + "_done", false)))
+            }
+        }
+        return result
+    }
+
+    private fun renderTasks() {
+        val target = list ?: return
+        target.removeAllViews()
+        val filtered = tasks().filter {
+            (filter == "Все предметы" || it.lesson.subject == filter) &&
+                (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
+        }
+        if (filtered.isEmpty()) {
+            val empty = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = panel(20)
+                setPadding(dp(20), dp(28), dp(20), dp(28))
+                addView(text("✨ Пока нет заданий", 18f, white, true))
+                addView(text("Выбери предмет — приложение найдёт ближайший урок и предложит дату.", 12f, muted).apply {
+                    gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0)
+                })
+            }
+            target.addView(empty); return
+        }
+        var previous = ""
+        filtered.forEach { task ->
+            val dayLabel = dateFormat.format(task.date.time).replaceFirstChar { it.uppercase() }
+            if (previous != dayLabel) {
+                target.addView(text(dayLabel, 12f, purple, true).apply {
+                    setPadding(dp(4), dp(12), 0, dp(6))
+                })
+                previous = dayLabel
+            }
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; background = panel(16)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+            }
+            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+            row.addView(text(ScheduleData.subjectEmoji(task.lesson.subject) + "  " + task.lesson.subject, 13f, white, true),
+                LinearLayout.LayoutParams(0, -2, 1f))
+            row.addView(text(task.lesson.timeLabel, 10f, muted))
+            card.addView(row)
+            card.addView(CheckBox(this).apply {
+                text = task.body; textSize = 13f; setTextColor(if (task.done) muted else white)
+                buttonTintList = android.content.res.ColorStateList.valueOf(purple)
+                isChecked = task.done; setPadding(0, dp(5), 0, 0)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(task.key + "_done", checked).apply(); renderTasks()
+                }
+            })
+            card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
+            card.setOnLongClickListener {
+                AlertDialog.Builder(this).setTitle("Удалить задание?")
+                    .setMessage(task.lesson.subject + " · " + task.body)
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Удалить") { _, _ ->
+                        prefs.edit().remove(task.key).remove(task.key + "_done").apply()
+                        renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
+                    }.show()
+                true
+            }
+            target.addView(card)
+        }
+    }
+
+    private fun showAddDialog(existingDate: Calendar?, existingLesson: LessonItem?, existingText: String?) {
+        val subjects = allSubjects()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = panel(18)
+            setPadding(dp(13), dp(10), dp(13), dp(6))
+        }
+        content.addView(text("Выбери предмет — даты ближайших уроков подберутся автоматически.", 12f, muted))
+        val subjectSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, subjects)
+            background = panel(12)
+            val index = existingLesson?.subject?.let { subjects.indexOf(it) } ?: -1
+            if (index >= 0) setSelection(index)
+        }
+        content.addView(subjectSpinner)
+        val dates = mutableListOf<Calendar>()
+        val lessons = mutableListOf<LessonItem>()
+        val labels = mutableListOf<String>()
+        fun fillDates() {
+            dates.clear(); lessons.clear(); labels.clear()
+            val subject = subjectSpinner.selectedItem?.toString() ?: return
+            val start = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }
+            for (offset in 0..20) {
+                val date = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
+                val lesson = ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).firstOrNull { it.subject == subject }
+                if (lesson != null) {
+                    dates.add(date); lessons.add(lesson)
+                    labels.add(dateFormat.format(date.time).replaceFirstChar { it.uppercase() } + " · урок " + lesson.number)
+                }
+            }
+        }
+        fillDates()
+        val dateSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
+            background = panel(12)
+        }
+        subjectSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                fillDates(); dateSpinner.adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
+            }
+        }
+        content.addView(dateSpinner, LinearLayout.LayoutParams(-1, dp(45)).apply { topMargin = dp(7) })
+        val input = EditText(this).apply {
+            hint = "Напиши домашнее задание…"; setText(existingText.orEmpty())
+            minLines = 3; maxLines = 6; gravity = Gravity.TOP
+            setTextColor(white); setHintTextColor(muted); background = panel(12)
+            setPadding(dp(11), dp(9), dp(11), dp(9))
+        }
+        content.addView(input, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(if (existingText == null) "＋ Новое ДЗ" else "Изменить задание")
+            .setView(content).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val body = input.text.toString().trim()
+                if (body.isBlank()) { input.error = "Введи задание"; return@setOnClickListener }
+                if (dates.isEmpty()) { Toast.makeText(this, "Для предмета нет уроков в ближайшие 20 дней", Toast.LENGTH_LONG).show(); return@setOnClickListener }
+                val index = dateSpinner.selectedItemPosition.coerceIn(dates.indices)
+                val date = dates[index]; val lesson = lessons[index]
+                val key = ScheduleData.homeworkKey(date.get(Calendar.DAY_OF_WEEK), lesson.number, date)
+                prefs.edit().putString(key, body).putBoolean(key + "_done", false).apply()
+                renderTasks()
+                Toast.makeText(this, "✓ " + lesson.subject + " · " + dateFormat.format(date.time), Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+}
