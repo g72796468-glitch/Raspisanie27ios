@@ -23,6 +23,8 @@ class HomeworkActivity : Activity() {
     private var query = ""
     private var filter = "Все предметы"
     private var activeHomeworkInput: EditText? = null
+    private var pendingCountView: TextView? = null
+    private var doneCountView: TextView? = null
     private val white = Color.parseColor("#F4F0FF")
     private val muted = Color.parseColor("#AAA2C4")
     private val purple = Color.parseColor("#C4B5FD")
@@ -78,9 +80,10 @@ class HomeworkActivity : Activity() {
             background = panel(); setPadding(dp(13), dp(12), dp(13), dp(12))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
         }
-        stats.addView(text("📚 Осталось: " + tasks().count { !it.done }, 13f, purple, true),
-            LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(text("✓ Готово: " + tasks().count { it.done }, 13f, Color.parseColor("#86E5B4"), true))
+        pendingCountView = text("📚 Осталось: 0", 13f, purple, true)
+        doneCountView = text("✓ Готово: 0", 13f, Color.parseColor("#86E5B4"), true)
+        stats.addView(pendingCountView, LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(doneCountView)
         root.addView(stats)
 
         root.addView(Button(this).apply {
@@ -167,10 +170,18 @@ class HomeworkActivity : Activity() {
         return result
     }
 
+    override fun onResume() {
+        super.onResume()
+        renderTasks()
+    }
+
     private fun renderTasks() {
         val target = list ?: return
+        val allTasks = tasks()
+        pendingCountView?.text = "📚 Осталось: " + allTasks.count { !it.done }
+        doneCountView?.text = "✓ Готово: " + allTasks.count { it.done }
         target.removeAllViews()
-        val filtered = tasks().filter {
+        val filtered = allTasks.filter {
             (filter == "Все предметы" || it.lesson.subject == filter) &&
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
@@ -310,7 +321,12 @@ class HomeworkActivity : Activity() {
                 val index = dateSpinner.selectedItemPosition.coerceIn(dates.indices)
                 val date = dates[index]; val lesson = lessons[index]
                 val key = ScheduleData.homeworkKey(date.get(Calendar.DAY_OF_WEEK), lesson.number, date)
-                prefs.edit().putString(key, body).putBoolean(key + "_done", false).apply()
+                val oldKey = if (existingDate != null && existingLesson != null) {
+                    ScheduleData.homeworkKey(existingDate.get(Calendar.DAY_OF_WEEK), existingLesson.number, existingDate)
+                } else null
+                val editor = prefs.edit().putString(key, body).putBoolean(key + "_done", false)
+                if (oldKey != null && oldKey != key) editor.remove(oldKey).remove(oldKey + "_done")
+                editor.apply()
                 renderTasks()
                 Toast.makeText(this, "✓ " + lesson.subject + " · " + dateFormat.format(date.time), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
