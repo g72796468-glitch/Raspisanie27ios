@@ -2201,6 +2201,10 @@ class MainActivity : Activity() {
             1 -> 195f
             2 -> 332f
             3 -> 151f
+            7 -> 28f
+            8 -> 265f
+            9 -> 210f
+            10 -> 350f
             else -> return color
         }
         val hsv = FloatArray(3)
@@ -2226,6 +2230,10 @@ class MainActivity : Activity() {
             1 -> hsv[0] = 195f
             2 -> hsv[0] = 332f
             3 -> hsv[0] = 151f
+            7 -> hsv[0] = 28f
+            8 -> hsv[0] = 265f
+            9 -> hsv[0] = 210f
+            10 -> hsv[0] = 350f
         }
         return Color.HSVToColor(Color.alpha(color), hsv)
     }
@@ -2263,8 +2271,15 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
+        val appThemes = listOf(
+            "Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная",
+            "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED",
+            "Sunset · закат", "Cyber · неон", "Arctic · ледяная", "Cherry · вишнёвая"
+        )
+        val widgetThemes = listOf(
+            "Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black",
+            "Sunset glass", "Cyber neon", "Arctic glass", "Cherry glass"
+        )
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
@@ -2293,6 +2308,12 @@ class MainActivity : Activity() {
         })
 
         section("ВНЕШНИЙ ВИД")
+        content.addView(TextView(this).apply {
+            text = "11 цветовых стилей · от Aurora и Sunset до Cyber neon и OLED"
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 0, 0, dp(7))
+        })
         val appThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
             setSelection(prefs.getInt(KEY_APP_THEME, 0).coerceIn(0, appThemes.lastIndex))
