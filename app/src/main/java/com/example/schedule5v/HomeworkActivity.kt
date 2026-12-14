@@ -279,7 +279,7 @@ class HomeworkActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        listOf("Все", "Сегодня", "Завтра", "Просрочено", "Не готово", "Готово").forEach { label ->
+        listOf("Все", "Сегодня", "Завтра", "Неделя", "Просрочено", "Не готово", "Готово").forEach { label ->
             quickFilters.addView(Button(this).apply {
                 text = label
                 textSize = 10f
@@ -407,6 +407,8 @@ class HomeworkActivity : Activity() {
             val matchesStatus = when (statusFilter) {
                 "Сегодня" -> !it.done && !it.date.before(today) && it.date.before(tomorrow)
                 "Завтра" -> !it.done && !it.date.before(tomorrow) && it.date.before(dayAfterTomorrow)
+                "Неделя" -> !it.done && !it.date.before(today) &&
+                    it.date.before((today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 7) })
                 "Просрочено" -> !it.done && it.date.before(today)
                 "Не готово" -> !it.done
                 "Готово" -> it.done
@@ -557,13 +559,20 @@ class HomeworkActivity : Activity() {
                     true
                 }
                 target.addView(card)
-                card.alpha = 0f
-                card.translationY = dp(9).toFloat()
-                card.animate().alpha(1f).translationY(0f)
-                    .setStartDelay(target.childCount.coerceAtMost(8) * 28L)
-                    .setDuration(280L)
-                    .setInterpolator(android.view.animation.DecelerateInterpolator())
-                    .start()
+                if (prefs.getBoolean(MainActivity.KEY_ANIMATIONS, true)) {
+                    val speed = prefs.getInt(MainActivity.KEY_ANIMATION_SPEED, 1).coerceIn(0, 2)
+                    val duration = when (speed) { 0 -> 390L; 2 -> 190L; else -> 280L }
+                    card.alpha = 0f
+                    card.translationY = dp(if (speed == 0) 14 else 9).toFloat()
+                    card.animate().alpha(1f).translationY(0f)
+                        .setStartDelay(target.childCount.coerceAtMost(9) * if (speed == 2) 14L else 28L)
+                        .setDuration(duration)
+                        .setInterpolator(android.view.animation.DecelerateInterpolator())
+                        .start()
+                } else {
+                    card.alpha = 1f
+                    card.translationY = 0f
+                }
             }
         }
     }
