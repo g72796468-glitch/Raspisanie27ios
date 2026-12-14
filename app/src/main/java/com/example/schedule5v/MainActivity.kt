@@ -2370,7 +2370,7 @@ class MainActivity : Activity() {
 
         section("ВНЕШНИЙ ВИД")
         content.addView(TextView(this).apply {
-            text = "11 тем приложения и 11 отдельных палитр виджета · стекло, неон, градиенты и OLED"
+            text = "17 тем приложения и 17 отдельных палитр виджета · стекло, неон, градиенты и OLED"
             textSize = 11f
             setTextColor(Color.LTGRAY)
             setPadding(0, 0, 0, dp(7))
