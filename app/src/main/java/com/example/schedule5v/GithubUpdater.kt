@@ -54,7 +54,6 @@ object GithubUpdater {
                 val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
                 val available = tag.removePrefix("v").removePrefix("V")
                 val newer = compareVersions(available, current) > 0
-                (context as? android.app.Activity)?.runOnUiThread { }
                 android.os.Handler(context.mainLooper).post {
                     if (apkUrl.isNullOrBlank()) {
                         Toast.makeText(context, "В последнем релизе пока нет APK-файла", Toast.LENGTH_LONG).show()
@@ -91,6 +90,15 @@ object GithubUpdater {
     }
 
     private fun downloadAndInstall(context: Context, downloadUrl: String, fileName: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(settingsIntent)
+            Toast.makeText(context, "Разреши установку приложений для Schedule 5V, затем нажми «Проверить обновления» ещё раз.", Toast.LENGTH_LONG).show()
+            return
+        }
         Toast.makeText(context, "Скачиваю обновление…", Toast.LENGTH_LONG).show()
         executor.execute {
             var sessionId = -1
