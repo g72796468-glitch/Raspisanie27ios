@@ -1765,6 +1765,7 @@ class MainActivity : Activity() {
                     prefs.edit().putBoolean("${key}_done", checked).apply()
                     updateHomeworkSummary()
                     refreshStreakAndWidget()
+                    renderLessons()
                     if (checked) Toast.makeText(this@MainActivity, "✓ ${lesson.subject}: готово", Toast.LENGTH_SHORT).show()
                 }
             })
