@@ -2288,11 +2288,15 @@ class MainActivity : Activity() {
         fun section(title: String) {
             content.addView(TextView(this).apply {
                 text = title
-                textSize = 11f
-                letterSpacing = 0.08f
+                textSize = 10f
+                letterSpacing = 0.13f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(themedTextColor(Color.parseColor("#BBAAFF")) )
-                setPadding(0, dp(12), 0, dp(5))
+                setTextColor(themedTextColor(Color.parseColor("#D4C7FF")))
+                background = glassBox("#603B3475", "#50100F20", "#667F78B8", 10)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(12); bottomMargin = dp(5) }
             })
         }
         section("ОБНОВЛЕНИЯ")
@@ -2449,9 +2453,45 @@ class MainActivity : Activity() {
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
+
+        // Единая отделка системных контролов: настройки выглядят частью приложения,
+        // а не набором стандартных Android-кнопок.
+        fun polishSettingsTree(view: View) {
+            if (view is Button) {
+                view.isAllCaps = false
+                view.textSize = 12f
+                view.setTypeface(view.typeface, Typeface.BOLD)
+                view.setTextColor(Color.parseColor("#F5F0FF"))
+                view.background = glassBox("#A83B397A", "#C0161C36", "#887F78B8", 14)
+                view.minHeight = dp(44)
+                view.setPadding(dp(12), dp(9), dp(12), dp(9))
+                view.elevation = dp(2).toFloat()
+            } else if (view is Switch) {
+                view.textSize = 12f
+                view.setTextColor(Color.parseColor("#EEE9FF"))
+                view.minHeight = dp(44)
+                view.setPadding(dp(2), dp(8), dp(2), dp(8))
+            } else if (view is TextView && view !is EditText) {
+                if (view.textSize <= 12f && view.currentTextColor == Color.LTGRAY) {
+                    view.setTextColor(Color.parseColor("#BEB8D4"))
+                }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) polishSettingsTree(view.getChildAt(index))
+            }
+        }
+        polishSettingsTree(content)
+
+        val settingsScroll = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(dp(4), dp(2), dp(4), dp(8))
+            addView(content)
+        }
         val settingsDialog = AlertDialog.Builder(this)
             .setTitle("⚙  Настройки Schedule 5В")
-            .setView(ScrollView(this).apply { addView(content) })
+            .setView(settingsScroll)
             .setNegativeButton("Отмена", null)
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
@@ -2493,7 +2533,11 @@ class MainActivity : Activity() {
             }
             .show()
         settingsDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        settingsDialog.window?.setDimAmount(0.58f)
+        settingsDialog.window?.setDimAmount(0.62f)
+        settingsDialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.82f).toInt()
+        )
     }
 
     companion object {
