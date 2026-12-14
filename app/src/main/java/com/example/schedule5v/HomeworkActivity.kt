@@ -94,6 +94,79 @@ class HomeworkActivity : Activity() {
             setOnClickListener { showAddDialog(null, null, null) }
         })
 
+        val upcomingPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel(20)
+            elevation = dp(7).toFloat()
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        }
+        upcomingPanel.addView(text("✦  БЛИЖАЙШИЙ УРОК", 10f, purple, true))
+        upcomingPanel.addView(text("Выбери предмет — покажу его ближайшие уроки, даже если ДЗ ещё не записано.", 11f, muted).apply {
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        val upcomingSubjects = allSubjects()
+        val upcomingSubjectSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, upcomingSubjects)
+            background = panel(12)
+        }
+        upcomingPanel.addView(upcomingSubjectSpinner, LinearLayout.LayoutParams(-1, dp(44)))
+        val upcomingMatches = mutableListOf<Pair<Calendar, LessonItem>>()
+        val upcomingDateSpinner = Spinner(this).apply { background = panel(12) }
+        upcomingPanel.addView(upcomingDateSpinner, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(7) })
+        val upcomingInfo = text("Ближайший урок появится здесь", 12f, white, true).apply {
+            setPadding(dp(2), dp(8), dp(2), dp(6))
+        }
+        upcomingPanel.addView(upcomingInfo)
+        fun refreshUpcomingLessons() {
+            upcomingMatches.clear()
+            val subject = upcomingSubjectSpinner.selectedItem?.toString().orEmpty()
+            val start = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }
+            for (offset in 0..30) {
+                val date = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
+                ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK))
+                    .filter { it.subject == subject }
+                    .forEach { lesson -> upcomingMatches.add((date.clone() as Calendar) to lesson) }
+            }
+            val labels = upcomingMatches.map { (date, lesson) ->
+                dateFormat.format(date.time).replaceFirstChar { it.uppercase() } + " · урок ${lesson.number}"
+            }
+            upcomingDateSpinner.adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item,
+                if (labels.isEmpty()) listOf("В ближайшие 30 дней урока нет") else labels)
+            val chosen = upcomingMatches.firstOrNull()
+            upcomingInfo.text = if (chosen == null) "В ближайшие 30 дней этого предмета нет в расписании" else
+                "📍 ${chosen.second.subject} · ${chosen.second.timeLabel}"
+        }
+        upcomingSubjectSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                refreshUpcomingLessons()
+            }
+        }
+        upcomingDateSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                val chosen = upcomingMatches.getOrNull(position)
+                upcomingInfo.text = if (chosen == null) "В ближайшие 30 дней этого предмета нет в расписании" else
+                    "📍 ${chosen.second.subject} · ${chosen.second.timeLabel}"
+            }
+        }
+        upcomingPanel.addView(Button(this).apply {
+            text = "＋  Записать ДЗ на выбранный урок"
+            setTextColor(Color.WHITE)
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(14).toFloat() }
+            setOnClickListener {
+                val chosen = upcomingMatches.getOrNull(upcomingDateSpinner.selectedItemPosition)
+                if (chosen == null) Toast.makeText(this@HomeworkActivity, "Нет ближайших уроков этого предмета", Toast.LENGTH_SHORT).show()
+                else showAddDialog(chosen.first, chosen.second, null)
+            }
+        }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
+        root.addView(upcomingPanel)
+        refreshUpcomingLessons()
+
         val subjects = allSubjects()
         val spinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item,
