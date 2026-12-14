@@ -2536,7 +2536,7 @@ class MainActivity : Activity() {
         settingsDialog.window?.setDimAmount(0.62f)
         settingsDialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.92f).toInt(),
-            (resources.displayMetrics.heightPixels * 0.82f).toInt()
+            (resources.displayMetrics.heightPixels * 0.68f).toInt()
         )
     }
 
