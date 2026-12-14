@@ -28,7 +28,7 @@ class HomeworkActivity : Activity() {
     private var doneCountView: TextView? = null
     private val white = Color.parseColor("#F4F0FF")
     private val muted = Color.parseColor("#AAA2C4")
-    private val themeIndex: Int get() = prefs.getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 10)
+    private val themeIndex: Int get() = prefs.getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 16)
     private fun palette(): IntArray = (when (themeIndex) {
         1 -> listOf("#071923", "#0D2C40", "#17445A", "#102C42", "#668FC4E8", "#8BDCF5", "#3B9CCB")
         2 -> listOf("#1B0D1B", "#32152D", "#51213F", "#2B1429", "#88FFB5D9", "#FFB5D9", "#D65B9D")
