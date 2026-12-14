@@ -208,6 +208,7 @@ class HomeworkActivity : Activity() {
                 override fun afterTextChanged(s: android.text.Editable?) = Unit
             })
         })
+        val quickFilterButtons = mutableListOf<Button>()
         val quickFilters = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -227,8 +228,7 @@ class HomeworkActivity : Activity() {
                 }
                 setOnClickListener {
                     statusFilter = label
-                    for (i in 0 until quickFilters.childCount) {
-                        val chip = quickFilters.getChildAt(i) as? Button ?: continue
+                    quickFilterButtons.forEach { chip ->
                         val selected = chip.tag == statusFilter
                         chip.setTextColor(if (selected) Color.WHITE else muted)
                         chip.background = if (selected) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
@@ -237,7 +237,7 @@ class HomeworkActivity : Activity() {
                     renderTasks()
                 }
                 tag = label
-            })
+            }.also { quickFilterButtons.add(it) })
         }
         body.addView(quickFilters)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
