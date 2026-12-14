@@ -26,6 +26,8 @@ class HomeworkActivity : Activity() {
     private var activeHomeworkInput: EditText? = null
     private var pendingCountView: TextView? = null
     private var doneCountView: TextView? = null
+    private var completionProgressView: ProgressBar? = null
+    private var completionProgressLabel: TextView? = null
     private val white = Color.parseColor("#F4F0FF")
     private val muted = Color.parseColor("#AAA2C4")
     private val themeIndex: Int get() = prefs.getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 16)
@@ -158,13 +160,30 @@ class HomeworkActivity : Activity() {
         body.addView(header)
 
         val stats = LinearLayout(this).apply {
-            background = panel(); setPadding(dp(13), dp(12), dp(13), dp(12))
+            orientation = LinearLayout.VERTICAL
+            background = panel()
+            setPadding(dp(13), dp(12), dp(13), dp(12))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
         }
+        val statsRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         pendingCountView = text("📚 Осталось: 0", 13f, purple, true)
         doneCountView = text("✓ Готово: 0", 13f, Color.parseColor("#86E5B4"), true)
-        stats.addView(pendingCountView, LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(doneCountView)
+        statsRow.addView(pendingCountView, LinearLayout.LayoutParams(0, -2, 1f))
+        statsRow.addView(doneCountView)
+        stats.addView(statsRow)
+        completionProgressLabel = text("Прогресс выполнения · 0%", 10f, muted, true).apply {
+            setPadding(0, dp(10), 0, dp(5))
+        }
+        stats.addView(completionProgressLabel)
+        completionProgressView = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#86E5B4"))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(palette()[2])
+            minHeight = dp(7)
+            progressDrawable = progressDrawable?.mutate()
+        }
+        stats.addView(completionProgressView, LinearLayout.LayoutParams(-1, dp(7)))
         body.addView(stats)
 
         body.addView(Button(this).apply {
@@ -395,8 +414,21 @@ class HomeworkActivity : Activity() {
     private fun renderTasks() {
         val target = list ?: return
         val allTasks = tasks()
-        pendingCountView?.text = "📚 Осталось: " + allTasks.count { !it.done }
-        doneCountView?.text = "✓ Готово: " + allTasks.count { it.done }
+        val pendingCount = allTasks.count { !it.done }
+        val doneCount = allTasks.count { it.done }
+        val completionPercent = if (allTasks.isEmpty()) 0 else (doneCount * 100 / allTasks.size)
+        pendingCountView?.text = "📚 Осталось: $pendingCount"
+        doneCountView?.text = "✓ Готово: $doneCount"
+        completionProgressLabel?.text = "Прогресс выполнения · $completionPercent%"
+        completionProgressView?.let { bar ->
+            if (prefs.getBoolean(MainActivity.KEY_ANIMATIONS, true)) {
+                android.animation.ObjectAnimator.ofInt(bar, "progress", bar.progress, completionPercent).apply {
+                    duration = 420L
+                    interpolator = android.view.animation.DecelerateInterpolator()
+                    start()
+                }
+            } else bar.progress = completionPercent
+        }
         target.removeAllViews()
         val today = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
