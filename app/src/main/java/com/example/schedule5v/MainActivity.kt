@@ -2276,10 +2276,7 @@ class MainActivity : Activity() {
             "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED",
             "Sunset · закат", "Cyber · неон", "Arctic · ледяная", "Cherry · вишнёвая"
         )
-        val widgetThemes = listOf(
-            "Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black",
-            "Sunset glass", "Cyber neon", "Arctic glass", "Cherry glass"
-        )
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
