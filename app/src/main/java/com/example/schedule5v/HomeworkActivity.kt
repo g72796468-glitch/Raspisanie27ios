@@ -217,8 +217,29 @@ class HomeworkActivity : Activity() {
         root.addView(nav)
         setContentView(root)
         renderTasks()
+        val widgetDay = intent.getIntExtra(EXTRA_WIDGET_DAY, -1)
+        val widgetLessonNumber = intent.getIntExtra(EXTRA_WIDGET_LESSON, -1)
+        if (widgetDay in Calendar.SUNDAY..Calendar.SATURDAY && widgetLessonNumber > 0) {
+            val lesson = ScheduleData.getLessonsForDay(widgetDay).firstOrNull { it.number == widgetLessonNumber }
+            if (lesson != null) {
+                val date = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                    var delta = (widgetDay - get(Calendar.DAY_OF_WEEK) + 7) % 7
+                    val now = Calendar.getInstance()
+                    val minutes = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                    if (delta == 0 && lesson.endMin <= minutes) delta = 7
+                    add(Calendar.DAY_OF_YEAR, delta)
+                }
+                root.post { showAddDialog(date, lesson, null) }
+            }
+        }
         root.alpha = 0f; root.translationY = dp(10).toFloat()
         root.animate().alpha(1f).translationY(0f).setDuration(380).start()
+    }
+
+    companion object {
+        const val EXTRA_WIDGET_DAY = "com.example.schedule5v.EXTRA_WIDGET_DAY"
+        const val EXTRA_WIDGET_LESSON = "com.example.schedule5v.EXTRA_WIDGET_LESSON"
     }
 
     private data class Task(val date: Calendar, val lesson: LessonItem, val key: String, val body: String, val done: Boolean)
