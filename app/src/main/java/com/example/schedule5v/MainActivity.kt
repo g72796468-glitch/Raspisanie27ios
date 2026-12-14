@@ -675,8 +675,7 @@ class MainActivity : Activity() {
             }
         } catch (e: Exception) {
             val fallback = TextView(this).apply {
-                text = "Schedule 5V
-Ошибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
+                text = "Schedule 5V\nОшибка: ${e.javaClass.simpleName}: ${e.message ?: "неизвестно"}"
                 setTextColor(Color.WHITE)
                 setBackgroundColor(Color.parseColor("#081326"))
                 setPadding(48, 96, 48, 48)
@@ -727,8 +726,7 @@ class MainActivity : Activity() {
                 val target = pendingHomeworkInput
                 if (target != null) {
                     val existing = target.text.toString().trim()
-                    target.setText(if (existing.isBlank()) spoken else existing + "
-" + spoken)
+                    target.setText(if (existing.isBlank()) spoken else existing + "\n" + spoken)
                     target.setSelection(target.text.length)
                 }
             }
@@ -1034,8 +1032,7 @@ class MainActivity : Activity() {
         } else {
             nextLessonTitleTv?.text = "⏭ Следующий урок · №${next.number}"
             val countdown = if (isToday) " · через ${formatRemaining(next.startMin - now)}" else ""
-            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}
-🕒 ${next.timeLabel}$countdown"
+            nextLessonInfoTv?.text = "${ScheduleData.subjectEmoji(next.subject)} ${next.subject}\n🕒 ${next.timeLabel}$countdown"
         }
     }
 
@@ -1948,11 +1945,7 @@ class MainActivity : Activity() {
             }
         }
         val details = TextView(this).apply {
-            text = "✨ Выполнено: $percent%
-📝 Осталось заданий: $pending
-📚 Всего уроков за неделю: ${lessons.size}
-🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}
-🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
+            text = "✨ Выполнено: $percent%\n📝 Осталось заданий: $pending\n📚 Всего уроков за неделю: ${lessons.size}\n🎒 Рюкзак на ${ScheduleData.dayFullName(selectedDay).lowercase()}: $bagDone / ${bagItems.size}\n🔥 Серия активности: ${ScheduleData.getStreak(prefs)} дн."
             setTextColor(Color.parseColor("#D8D1F0"))
             textSize = 13f
             setLineSpacing(dp(5).toFloat(), 1f)
@@ -2149,19 +2142,14 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
         val body = buildString {
-            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}
-
-")
-            if (lessons.isEmpty()) append("Уроков нет — день свободный.
-")
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\n\n")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.\n")
             lessons.forEach { lesson ->
                 append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
                 if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
-                append('
-')
+                append('\n')
             }
-            if (note.isNotBlank()) append("
-📝 Заметка: $note")
+            if (note.isNotBlank()) append("\n📝 Заметка: $note")
         }
         val send = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -2465,6 +2453,9 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
+                    .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
+                    .putBoolean(KEY_HOMEWORK_CONFIRM_DELETE, confirmHomeworkDelete.isChecked)
+                    .putBoolean(KEY_HOMEWORK_SHOW_TIME, showHomeworkLessonTime.isChecked)
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
