@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="7dp"
+    android:padding="6dp"
     android:background="@drawable/bg_widget_ios27_glass">
 
     <LinearLayout
@@ -15,8 +15,8 @@
 
         <TextView
             android:id="@+id/widget_prev"
-            android:layout_width="32dp"
-            android:layout_height="26dp"
+            android:layout_width="28dp"
+            android:layout_height="24dp"
             android:gravity="center"
             android:text="‹"
             android:textColor="#E5DEFF"
@@ -38,8 +38,8 @@
 
         <TextView
             android:id="@+id/widget_next"
-            android:layout_width="32dp"
-            android:layout_height="30dp"
+            android:layout_width="28dp"
+            android:layout_height="24dp"
             android:gravity="center"
             android:text="›"
             android:textColor="#E5DEFF"
@@ -67,7 +67,7 @@
         <TextView
             android:id="@+id/widget_lessons_count"
             android:layout_width="0dp"
-            android:layout_height="22dp"
+            android:layout_height="20dp"
             android:layout_weight="1"
             android:gravity="center"
             android:text="6 УРОКОВ"
@@ -79,7 +79,7 @@
         <TextView
             android:id="@+id/widget_hw_count"
             android:layout_width="0dp"
-            android:layout_height="28dp"
+            android:layout_height="22dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -142,14 +142,14 @@
         <TextView
             android:id="@+id/widget_lesson_1"
             android:layout_width="match_parent"
-            android:layout_height="18dp"
+            android:layout_height="16dp"
             android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="9dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -252,8 +252,8 @@
             android:layout_height="wrap_content"
             android:paddingStart="9dp"
             android:paddingEnd="9dp"
-            android:paddingTop="3dp"
-            android:paddingBottom="3dp"
+            android:paddingTop="2dp"
+            android:paddingBottom="2dp"
             android:background="@drawable/bg_widget_lesson_active"
             android:text="✦  Домашние задания под контролем"
             android:textColor="#E9E2FF"
@@ -272,7 +272,7 @@
         <TextView
             android:id="@+id/widget_today"
             android:layout_width="0dp"
-            android:layout_height="28dp"
+            android:layout_height="26dp"
             android:layout_weight="1"
             android:gravity="center"
             android:text="Сегодня"
