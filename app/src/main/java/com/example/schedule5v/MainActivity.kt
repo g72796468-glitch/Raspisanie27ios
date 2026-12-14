@@ -668,6 +668,7 @@ class MainActivity : Activity() {
             screenShell.addView(mainNavigation)
             setContentView(screenShell)
             applyThemeToViewTree(root)
+            applyPersonalizationSettings()
             startAmbientAnimation(root)
             avatarView?.let { startAvatarPulse(it) }
             root.alpha = 0f
@@ -2572,6 +2573,11 @@ class MainActivity : Activity() {
 
         section("ПОВЕДЕНИЕ")
         val animations = settingSwitch("Анимации и живой фон", KEY_ANIMATIONS, true)
+        val showStreak = settingSwitch("Показывать серию учебных дней", KEY_SHOW_STREAK, true)
+        val showHomeworkSummary = settingSwitch("Показывать сводку ДЗ на главном экране", KEY_SHOW_HOMEWORK_SUMMARY, true)
+        val showNextLesson = settingSwitch("Показывать карточку следующего урока", KEY_SHOW_NEXT_LESSON, true)
+        val showBreakProgress = settingSwitch("Показывать прогресс перемены", KEY_SHOW_BREAK_PROGRESS, true)
+        val showAvatar = settingSwitch("Показывать аватар в шапке", KEY_SHOW_AVATAR, true)
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
         val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
         val haptics = settingSwitch("Виброотклик при нажатиях", KEY_HAPTICS, true)
@@ -2632,6 +2638,8 @@ class MainActivity : Activity() {
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
                     .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).remove(KEY_KEEP_SCREEN_ON).remove(KEY_START_TODAY)
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
+                    .remove(KEY_SHOW_STREAK).remove(KEY_SHOW_HOMEWORK_SUMMARY).remove(KEY_SHOW_NEXT_LESSON)
+                    .remove(KEY_SHOW_BREAK_PROGRESS).remove(KEY_SHOW_AVATAR)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2654,6 +2662,11 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
                     .putBoolean(KEY_HOMEWORK_CONFIRM_DELETE, confirmHomeworkDelete.isChecked)
                     .putBoolean(KEY_HOMEWORK_SHOW_TIME, showHomeworkLessonTime.isChecked)
+                    .putBoolean(KEY_SHOW_STREAK, showStreak.isChecked)
+                    .putBoolean(KEY_SHOW_HOMEWORK_SUMMARY, showHomeworkSummary.isChecked)
+                    .putBoolean(KEY_SHOW_NEXT_LESSON, showNextLesson.isChecked)
+                    .putBoolean(KEY_SHOW_BREAK_PROGRESS, showBreakProgress.isChecked)
+                    .putBoolean(KEY_SHOW_AVATAR, showAvatar.isChecked)
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
@@ -2672,8 +2685,13 @@ class MainActivity : Activity() {
         settingsDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         settingsDialog.window?.setDimAmount(0.62f)
         settingsDialog.window?.setLayout(
-            (resources.displayMetrics.widthPixels * 0.90f).toInt(),
-            (resources.displayMetrics.heightPixels * 0.58f).toInt()
+            (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.86f).toInt()
+        )
+        settingsScroll.alpha = 0f
+        settingsScroll.translationY = dp(14).toFloat()
+        settingsScroll.animate().alpha(1f).translationY(0f).setDuration(260L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
         )
     }
 
@@ -2692,6 +2710,21 @@ class MainActivity : Activity() {
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+        const val KEY_SHOW_STREAK = "settings_show_streak"
+        const val KEY_SHOW_HOMEWORK_SUMMARY = "settings_show_homework_summary"
+        const val KEY_SHOW_NEXT_LESSON = "settings_show_next_lesson"
+        const val KEY_SHOW_BREAK_PROGRESS = "settings_show_break_progress"
+        const val KEY_SHOW_AVATAR = "settings_show_avatar"
+    }
+
+    private fun applyPersonalizationSettings() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        streakTv?.visibility = if (prefs.getBoolean(KEY_SHOW_STREAK, true)) View.VISIBLE else View.GONE
+        homeworkSummaryTv?.visibility = if (prefs.getBoolean(KEY_SHOW_HOMEWORK_SUMMARY, true)) View.VISIBLE else View.GONE
+        nextLessonTitleTv?.visibility = if (prefs.getBoolean(KEY_SHOW_NEXT_LESSON, true)) View.VISIBLE else View.GONE
+        nextLessonInfoTv?.visibility = if (prefs.getBoolean(KEY_SHOW_NEXT_LESSON, true)) View.VISIBLE else View.GONE
+        breakProgressBar?.visibility = if (prefs.getBoolean(KEY_SHOW_BREAK_PROGRESS, true)) View.VISIBLE else View.GONE
+        avatarView?.visibility = if (prefs.getBoolean(KEY_SHOW_AVATAR, true)) View.VISIBLE else View.GONE
     }
 
     private fun dp(value: Int): Int {
