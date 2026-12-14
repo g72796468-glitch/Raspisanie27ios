@@ -148,6 +148,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun openHomeworkIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(context, HomeworkActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId + 10000,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
         private fun openFocusIntent(context: Context, appWidgetId: Int): PendingIntent {
             val intent = Intent(context, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_START_FOCUS, true)
@@ -212,7 +224,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 6)
+            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 10)
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
@@ -266,6 +278,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     4 -> R.drawable.bg_widget_theme_amoled
                     5 -> R.drawable.bg_widget_theme_midnight
                     6 -> R.drawable.bg_widget_theme_pure_black
+                    7 -> R.drawable.bg_widget_theme_sunset
+                    8 -> R.drawable.bg_widget_theme_cyber
+                    9 -> R.drawable.bg_widget_theme_arctic
+                    10 -> R.drawable.bg_widget_theme_cherry
                     else -> R.drawable.bg_widget_ios27_glass
                 }
                 val accent = when (widgetTheme) {
@@ -275,6 +291,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     4 -> 0xFFD8D8E5.toInt()
                     5 -> 0xFFE2E8F0.toInt()
                     6 -> 0xFFFFFFFF.toInt()
+                    7 -> 0xFFFFC49A.toInt()
+                    8 -> 0xFFDCB8FF.toInt()
+                    9 -> 0xFFBDEEFF.toInt()
+                    10 -> 0xFFFFC0D6.toInt()
                     else -> 0xFFCDBFFF.toInt()
                 }
                 setTextColor(R.id.widget_header, accent)
@@ -339,9 +359,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
+                setOnClickPendingIntent(R.id.widget_homework, openHomeworkIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
-                setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day))
+                setOnClickPendingIntent(R.id.widget_footer, openHomeworkIntent(context, appWidgetId))
+                lessonViewIds.forEach { setOnClickPendingIntent(it, openHomeworkIntent(context, appWidgetId)) }
                 setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day))
             }
