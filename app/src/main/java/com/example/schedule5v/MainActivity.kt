@@ -2790,7 +2790,6 @@ class MainActivity : Activity() {
         settingsScroll.translationY = dp(14).toFloat()
         settingsScroll.animate().alpha(1f).translationY(0f).setDuration(260L)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
-        )
     }
 
     companion object {
