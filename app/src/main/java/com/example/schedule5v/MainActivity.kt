@@ -1911,6 +1911,18 @@ class MainActivity : Activity() {
                 setPadding(0, dp(12), 0, dp(5))
             })
         }
+        section("ОБНОВЛЕНИЯ")
+        content.addView(Button(this).apply {
+            text = "↻  Проверить обновления"
+            setOnClickListener { GithubUpdater.checkForUpdates(this@MainActivity) }
+        })
+        content.addView(TextView(this).apply {
+            text = "Новые версии будут находиться в GitHub Releases. Установка подтверждается Android."
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, dp(3), 0, dp(8))
+        })
+
         section("ВНЕШНИЙ ВИД")
         val appThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
