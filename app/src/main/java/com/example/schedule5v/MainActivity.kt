@@ -511,6 +511,17 @@ class MainActivity : Activity() {
             root.addView(smartActions)
             animateEntrance(smartActions, 390L, 8)
 
+            val studyActions = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = dp(2); bottomMargin = dp(7) }
+            }
+            studyActions.addView(quickAction("⚡ Быстрое ДЗ", ::showHomeworkSprintDialog))
+            studyActions.addView(quickAction("📚 Найти ГДЗ", ::showGdzDialog))
+            root.addView(studyActions)
+            animateEntrance(studyActions, 420L, 8)
+
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
                 clipToPadding = false
@@ -642,6 +653,19 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        val permissionPrefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        if (Build.VERSION.SDK_INT >= 33 &&
+            permissionPrefs.getBoolean(ReminderScheduler.KEY_ENABLED, true) &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !permissionPrefs.getBoolean("notification_permission_prompted", false)
+        ) {
+            permissionPrefs.edit().putBoolean("notification_permission_prompted", true).apply()
+            handler.postDelayed({
+                if (!isFinishing && !isDestroyed &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 501)
+            }, 650L)
+        }
         updateTimelineBar()
         updateBreakBar()
         updateNextLessonCard()
@@ -1609,6 +1633,147 @@ class MainActivity : Activity() {
     }
 
 
+    private fun showHomeworkSprintDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val pending = ScheduleData.getLessonsForDay(selectedDay).mapNotNull { lesson ->
+            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+            val taskText = prefs.getString(key, "").orEmpty().trim()
+            if (taskText.isNotBlank() && !prefs.getBoolean("\${key}_done", false)) Triple(lesson, key, taskText) else null
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#B5222042", "#C8101020", "#667F78B8", 22)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        content.addView(TextView(this).apply {
+            text = if (pending.isEmpty()) {
+                "На этот день пока нет записанных невыполненных заданий. Добавь ДЗ в карточке нужного урока — оно появится здесь."
+            } else {
+                "Все задания на \${ScheduleData.dayFullName(selectedDay).lowercase()} в одном месте. Отмечай готовое — прогресс сохранится автоматически."
+            }
+            setTextColor(Color.parseColor("#D8D1F0"))
+            textSize = 13f
+            setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, 0, 0, dp(8))
+        })
+        pending.forEach { (lesson, key, taskText) ->
+            content.addView(CheckBox(this).apply {
+                text = "\${ScheduleData.subjectEmoji(lesson.subject)} \${lesson.subject} · $taskText"
+                maxLines = 3
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                textSize = 12f
+                setTextColor(Color.parseColor("#F0EAFE"))
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9B8CFF"))
+                setPadding(0, dp(7), 0, dp(7))
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean("\${key}_done", checked).apply()
+                    updateHomeworkSummary()
+                    refreshStreakAndWidget()
+                    if (checked) Toast.makeText(this@MainActivity, "✓ \${lesson.subject}: готово", Toast.LENGTH_SHORT).show()
+                }
+            })
+            content.addView(View(this).apply {
+                setBackgroundColor(Color.parseColor("#337F78B8"))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
+            })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("⚡ Быстрое домашнее задание")
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton("Закрыть", null)
+            .setNeutralButton("25 мин фокуса") { _, _ -> showFocusTimerDialog(25) }
+            .setPositiveButton("15 мин фокуса") { _, _ -> showFocusTimerDialog(15) }
+            .show()
+    }
+
+    private fun showGdzDialog() {
+        val subjects = (Calendar.MONDAY..Calendar.FRIDAY)
+            .flatMap { day -> ScheduleData.getLessonsForDay(day).map { it.subject } }
+            .distinct()
+            .ifEmpty { listOf("Математика", "Русский язык", "Английский язык") }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#B5222042", "#C8101020", "#667F78B8", 22)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+        }
+        fun field(hintText: String, numeric: Boolean = false): EditText =
+            EditText(this).apply {
+                hint = hintText
+                setSingleLine(true)
+                inputType = if (numeric) android.text.InputType.TYPE_CLASS_NUMBER
+                    else android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+                setTextColor(Color.parseColor("#F0EAFE"))
+                setHintTextColor(Color.parseColor("#9189A8"))
+                textSize = 13f
+                background = glassBox("#9917152A", "#99100F20", "#667F78B8", 14)
+                setPadding(dp(11), dp(8), dp(11), dp(8))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { bottomMargin = dp(8) }
+            }
+        val subjectSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, subjects)
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        val grade = field("Класс (например, 5)", true).apply { setText("5") }
+        val author = field("Автор или название учебника (необязательно)")
+        val page = field("Страница", true)
+        val exercise = field("Номер задания", true)
+        content.addView(TextView(this).apply {
+            text = "Предмет"
+            setTextColor(Color.parseColor("#D8D1F0"))
+            textSize = 12f
+            setPadding(0, 0, 0, dp(4))
+        })
+        content.addView(subjectSpinner)
+        content.addView(grade)
+        content.addView(author)
+        content.addView(page)
+        content.addView(exercise)
+        content.addView(TextView(this).apply {
+            text = "Откроется поиск по выбранному учебнику. Сверяй автора и издание: ответы из другого учебника могут не подойти."
+            setTextColor(Color.parseColor("#B8B0CF"))
+            textSize = 11f
+            setPadding(0, dp(2), 0, dp(8))
+        })
+        fun searchWith(engine: String) {
+            val query = buildString {
+                append("ГДЗ \${grade.text.toString().trim().ifBlank { "5" }} класс ")
+                append(subjectSpinner.selectedItem?.toString().orEmpty())
+                if (author.text.isNotBlank()) append(" \${author.text.toString().trim()}")
+                if (page.text.isNotBlank()) append(" страница \${page.text.toString().trim()}")
+                if (exercise.text.isNotBlank()) append(" номер задания \${exercise.text.toString().trim()}")
+                append(" решение с объяснением")
+            }
+            val url = if (engine == "yandex") "https://yandex.ru/search/?text=\${Uri.encode(query)}"
+                else "https://www.google.com/search?q=\${Uri.encode(query)}"
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось открыть браузер", Toast.LENGTH_SHORT).show()
+            }
+        }
+        val searchButtons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        searchButtons.addView(Button(this).apply {
+            text = "Google"
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+            setOnClickListener { searchWith("google") }
+        })
+        searchButtons.addView(Button(this).apply {
+            text = "Яндекс"
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(5) }
+            setOnClickListener { searchWith("yandex") }
+        })
+        content.addView(searchButtons)
+        AlertDialog.Builder(this)
+            .setTitle("📚 Поиск ГДЗ")
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton("Закрыть", null)
+            .show()
+    }
+
     private fun showWeeklyStatsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val schoolDays = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
@@ -1676,13 +1841,14 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun showFocusTimerDialog() {
-        val totalMillis = 25L * 60L * 1000L
+    private fun showFocusTimerDialog(minutes: Int = 25) {
+        val focusMinutes = minutes.coerceIn(5, 60)
+        val totalMillis = focusMinutes.toLong() * 60L * 1000L
         var remaining = totalMillis
         var timer: CountDownTimer? = null
         var running = false
         val timeLabel = TextView(this).apply {
-            text = "25:00"
+            text = String.format("%02d:00", focusMinutes)
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#F7F4FF"))
             textSize = 42f
@@ -1691,7 +1857,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(18), 0, dp(8))
         }
         val hint = TextView(this).apply {
-            text = "Один предмет. Одна задача. Без отвлечений."
+            text = "Один предмет. $focusMinutes минут без отвлечений."
             gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#C4B5FD"))
             textSize = 12f
@@ -1715,7 +1881,7 @@ class MainActivity : Activity() {
                     running = false
                     renderTime()
                     hint.text = "🎉 Отличная работа! Время для короткого отдыха."
-                    Toast.makeText(this@MainActivity, "🎉 25 минут фокуса завершены!", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "🎉 $focusMinutes минут фокуса завершены!", Toast.LENGTH_LONG).show()
                     timeLabel.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
                 }
             }.start()
@@ -1753,7 +1919,7 @@ class MainActivity : Activity() {
             pauseTimer()
             remaining = totalMillis
             renderTime()
-            hint.text = "Таймер готов. Начни 25 минут продуктивности."
+            hint.text = "Таймер готов. Начни $focusMinutes минут продуктивности."
         })
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
