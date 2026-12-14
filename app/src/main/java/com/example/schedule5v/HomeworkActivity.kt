@@ -51,6 +51,45 @@ class HomeworkActivity : Activity() {
             if (bold) setTypeface(typeface, Typeface.BOLD)
         }
 
+
+    private fun animateEntrance(view: View, delay: Long = 0L, distance: Int = 12) {
+        if (!prefs.getBoolean(MainActivity.KEY_ANIMATIONS, true)) return
+        view.animate().cancel()
+        view.alpha = 0f
+        view.translationY = dp(distance).toFloat()
+        view.scaleX = 0.975f
+        view.scaleY = 0.975f
+        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setStartDelay(delay)
+            .setDuration(420L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.65f))
+            .start()
+    }
+
+    private fun installPressMotion(view: View) {
+        if (view.isClickable) {
+            view.setOnTouchListener { target, event ->
+                when (event.actionMasked) {
+                    android.view.MotionEvent.ACTION_DOWN -> {
+                        if (prefs.getBoolean(MainActivity.KEY_ANIMATIONS, true)) {
+                            target.animate().scaleX(0.975f).scaleY(0.975f).setDuration(90L).start()
+                        }
+                    }
+                    android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                        if (prefs.getBoolean(MainActivity.KEY_ANIMATIONS, true)) {
+                            target.animate().scaleX(1f).scaleY(1f).setDuration(220L)
+                                .setInterpolator(android.view.animation.OvershootInterpolator(1.1f)).start()
+                        }
+                    }
+                }
+                false
+            }
+        }
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) installPressMotion(view.getChildAt(index))
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ScheduleData.migrateLegacyHomework(prefs)
@@ -258,6 +297,12 @@ class HomeworkActivity : Activity() {
         root.addView(bodyScroll)
         root.addView(nav)
         setContentView(root)
+        if (prefs.getBoolean(MainActivity.KEY_ANIMATIONS, true)) {
+            listOf(header, stats, upcomingPanel, quickFilters).forEachIndexed { index, panel ->
+                animateEntrance(panel, 70L + index * 75L, 10 + index * 2)
+            }
+        }
+        installPressMotion(root)
         renderTasks()
         val widgetDay = intent.getIntExtra(EXTRA_WIDGET_DAY, -1)
         val widgetLessonNumber = intent.getIntExtra(EXTRA_WIDGET_LESSON, -1)
@@ -372,6 +417,7 @@ class HomeworkActivity : Activity() {
                 })
             }
             target.addView(empty)
+            animateEntrance(empty, 30L, 14)
             return
         }
         val todayEnd = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
