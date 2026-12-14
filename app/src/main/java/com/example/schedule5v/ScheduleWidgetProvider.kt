@@ -358,12 +358,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         })
                     }
                 }
-                setTextViewText(
-                    R.id.widget_footer,
-                    if (!showHomework) "✎  Нажми, чтобы открыть приложение"
-                    else if (homeworkTotal == 0) "✎  Нажми, чтобы добавить домашнее задание"
-                    else "✎  Открыть ДЗ  ·  Выполнено: $homeworkDone / $homeworkTotal"
-                )
+                setViewVisibility(R.id.widget_footer, android.view.View.GONE)
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
