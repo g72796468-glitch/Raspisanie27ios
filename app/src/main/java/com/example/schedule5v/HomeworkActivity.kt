@@ -106,7 +106,7 @@ class HomeworkActivity : Activity() {
         root.addView(spinner, LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(9) })
         root.addView(EditText(this).apply {
             hint = "⌕  Поиск по предмету или заданию"; setTextColor(white); setHintTextColor(muted)
-            textSize = 13f; singleLine = true; background = panel(13)
+            textSize = 13f; setSingleLine(true); background = panel(13)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(7) }
             addTextChangedListener(object : android.text.TextWatcher {
