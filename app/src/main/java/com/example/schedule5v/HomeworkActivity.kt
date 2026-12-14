@@ -3,6 +3,8 @@ package com.example.schedule5v
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
+import android.speech.RecognizerIntent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -20,10 +22,19 @@ class HomeworkActivity : Activity() {
     private var list: LinearLayout? = null
     private var query = ""
     private var filter = "Все предметы"
+    private var activeHomeworkInput: EditText? = null
     private val white = Color.parseColor("#F4F0FF")
     private val muted = Color.parseColor("#AAA2C4")
     private val purple = Color.parseColor("#C4B5FD")
     private val dateFormat = SimpleDateFormat("EEEE, d MMMM", Locale("ru"))
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 812 && resultCode == RESULT_OK) {
+            val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) activeHomeworkInput?.setText(spoken)
+        }
+    }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(radius: Int = 18) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
@@ -244,8 +255,8 @@ class HomeworkActivity : Activity() {
             }
             for (offset in 0..20) {
                 val date = (start.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
-                val lesson = ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).firstOrNull { it.subject == subject }
-                if (lesson != null) {
+                val matches = ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).filter { it.subject == subject }
+                matches.forEach { lesson ->
                     dates.add(date); lessons.add(lesson)
                     labels.add(dateFormat.format(date.time).replaceFirstChar { it.uppercase() } + " · урок " + lesson.number)
                 }
@@ -274,7 +285,20 @@ class HomeworkActivity : Activity() {
             setTextColor(white); setHintTextColor(muted); background = panel(12)
             setPadding(dp(11), dp(9), dp(11), dp(9))
         }
+        activeHomeworkInput = input
         content.addView(input, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
+        content.addView(Button(this).apply {
+            text = "🎙  Продиктовать задание"
+            setOnClickListener {
+                val speech = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, "Продиктуй домашнее задание")
+                }
+                try { startActivityForResult(speech, 812) }
+                catch (_: Exception) { Toast.makeText(this@HomeworkActivity, "Голосовой ввод недоступен", Toast.LENGTH_SHORT).show() }
+            }
+        }, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(6) })
         val dialog = AlertDialog.Builder(this)
             .setTitle(if (existingText == null) "＋ Новое ДЗ" else "Изменить задание")
             .setView(content).setNegativeButton("Отмена", null).setPositiveButton("Сохранить", null).create()
