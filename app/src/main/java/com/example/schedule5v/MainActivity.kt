@@ -1403,23 +1403,24 @@ class MainActivity : Activity() {
                 isToday -> "◷  НАЧНЁТСЯ ЧЕРЕЗ ${formatRemaining(lesson.startMin - now)}"
                 else -> "✦  В РАСПИСАНИИ"
             }
+            val highlightCurrentLesson = prefs.getBoolean(KEY_HIGHLIGHT_ACTIVE_LESSON, true)
             val accentTop = when {
-                isActiveLesson -> "#F04D3F86"
+                isActiveLesson && highlightCurrentLesson -> "#F04D3F86"
                 isFinishedLesson -> "#B52B6657"
                 else -> "#C5323159"
             }
             val accentBottom = when {
-                isActiveLesson -> "#F0161734"
+                isActiveLesson && highlightCurrentLesson -> "#F0161734"
                 isFinishedLesson -> "#D10D201F"
                 else -> "#ED101426"
             }
             val accentStroke = when {
-                isActiveLesson -> "#D6B6A0FF"
+                isActiveLesson && highlightCurrentLesson -> "#D6B6A0FF"
                 isFinishedLesson -> "#887DE5B6"
                 else -> "#777F72B8"
             }
             card.background = glassBox(accentTop, accentBottom, accentStroke, 26)
-            card.elevation = dp(if (isActiveLesson) 9 else 4).toFloat()
+            card.elevation = dp(if (isActiveLesson && highlightCurrentLesson) 9 else 4).toFloat()
             lessonNumber.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor(if (isActiveLesson) "#805C4BC0" else if (isFinishedLesson) "#503D8B68" else "#CC2A2448"))
@@ -2673,6 +2674,7 @@ class MainActivity : Activity() {
         val showWeeklyDashboard = settingSwitch("Показывать статистику недели", KEY_SHOW_WEEKLY_DASHBOARD, true)
         val showLessonNumber = settingSwitch("Показывать номера уроков", KEY_SHOW_LESSON_NUMBER, true)
         val showLessonTime = settingSwitch("Показывать время каждого урока", KEY_SHOW_LESSON_TIME, true)
+        val highlightCurrentLesson = settingSwitch("Ярко выделять текущий урок", KEY_HIGHLIGHT_ACTIVE_LESSON, true)
 
         // Единая отделка системных контролов: настройки выглядят частью приложения,
         // а не набором стандартных Android-кнопок.
@@ -2723,7 +2725,7 @@ class MainActivity : Activity() {
                     .remove(KEY_CARD_FLOAT).remove(KEY_PRESS_ANIMATIONS).remove(KEY_ANIMATION_SPEED)
                     .remove(KEY_SHOW_LESSON_STATUS).remove(KEY_SHOW_LESSON_PROGRESS).remove(KEY_COLLAPSE_HOMEWORK_DETAILS)
                     .remove(KEY_SHOW_WEEKLY_DASHBOARD).remove(KEY_SHOW_LESSON_NUMBER).remove(KEY_SHOW_LESSON_TIME)
-                    .remove(KEY_GLASS_STRENGTH).remove(KEY_CORNER_STYLE)
+                    .remove(KEY_GLASS_STRENGTH).remove(KEY_CORNER_STYLE).remove(KEY_HIGHLIGHT_ACTIVE_LESSON)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2736,6 +2738,7 @@ class MainActivity : Activity() {
                     .putInt(KEY_APP_THEME, appThemeSpinner.selectedItemPosition)
                     .putInt(KEY_GLASS_STRENGTH, glassStrengthSpinner.selectedItemPosition)
                     .putInt(KEY_CORNER_STYLE, cornerStyleSpinner.selectedItemPosition)
+                    .putBoolean(KEY_HIGHLIGHT_ACTIVE_LESSON, highlightCurrentLesson.isChecked)
                     .putInt(KEY_WIDGET_THEME, widgetThemeSpinner.selectedItemPosition)
                     .putBoolean(KEY_ANIMATIONS, animations.isChecked)
                     .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
@@ -2821,6 +2824,7 @@ class MainActivity : Activity() {
         const val KEY_SHOW_LESSON_TIME = "settings_show_lesson_time"
         const val KEY_GLASS_STRENGTH = "settings_glass_strength"
         const val KEY_CORNER_STYLE = "settings_corner_style"
+        const val KEY_HIGHLIGHT_ACTIVE_LESSON = "settings_highlight_active_lesson"
     }
 
     private fun applyPersonalizationSettings() {
