@@ -347,70 +347,100 @@ class HomeworkActivity : Activity() {
             }
             target.addView(empty); return
         }
-        var previous = ""
-        filtered.forEach { task ->
-            val dayLabel = dateFormat.format(task.date.time).replaceFirstChar { it.uppercase() }
-            if (previous != dayLabel) {
-                target.addView(text(dayLabel, 12f, purple, true).apply {
-                    setPadding(dp(4), dp(12), 0, dp(6))
-                })
-                previous = dayLabel
+        val todayEnd = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 1) }
+        val weekEnd = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 7) }
+        fun bucket(task: Task): String = when {
+            task.done -> "Выполнено"
+            task.date.before(today) -> "Просрочено"
+            task.date.before(todayEnd) -> "Сегодня"
+            task.date.before(weekEnd) -> "На этой неделе"
+            else -> "Позже"
+        }
+        val bucketOrder = listOf("Просрочено", "Сегодня", "На этой неделе", "Позже", "Выполнено")
+        val grouped = filtered.groupBy(::bucket)
+        bucketOrder.filter { grouped[it].orEmpty().isNotEmpty() }.forEach { groupName ->
+            val groupTasks = grouped[groupName].orEmpty()
+            val accent = when (groupName) {
+                "Просрочено" -> Color.parseColor("#FF9A9A")
+                "Сегодня" -> Color.parseColor("#FFC878")
+                "Выполнено" -> Color.parseColor("#86E5B4")
+                else -> purple
             }
-            val todayStart = Calendar.getInstance().apply {
-                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            val groupHeader = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(4), dp(13), dp(4), dp(7))
             }
-            if (task.date.before(todayStart) && !task.done) {
-                target.addView(text("⚠  ПРОСРОЧЕНО", 9f, Color.parseColor("#FFB4A8"), true).apply {
-                    setPadding(dp(4), 0, 0, dp(4))
-                })
-            }
-            val card = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; background = panel(16)
-                elevation = dp(5).toFloat()
-                clipToOutline = true
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
-            }
-            val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(text(ScheduleData.subjectEmoji(task.lesson.subject) + "  " + task.lesson.subject, 13f, white, true),
+            groupHeader.addView(text(groupName.uppercase(Locale("ru")), 10f, accent, true),
                 LinearLayout.LayoutParams(0, -2, 1f))
-            if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) row.addView(text(task.lesson.timeLabel, 10f, muted))
-            card.addView(row)
-            card.addView(text("УРОК ${task.lesson.number}  ·  ${dayLabel}", 9f, purple, true).apply {
-                setPadding(0, dp(5), 0, dp(2))
-            })
-            card.addView(CheckBox(this).apply {
-                text = task.body; textSize = 13f; setTextColor(if (task.done) muted else white)
-                buttonTintList = android.content.res.ColorStateList.valueOf(purple)
-                isChecked = task.done; setPadding(0, dp(5), 0, 0)
-                setOnCheckedChangeListener { _, checked ->
-                    prefs.edit().putBoolean(task.key + "_done", checked).apply(); renderTasks()
+            groupHeader.addView(text("${groupTasks.size} заданий", 10f, muted))
+            target.addView(groupHeader)
+
+            var previousDay = ""
+            groupTasks.forEach { task ->
+                val dayLabel = dateFormat.format(task.date.time).replaceFirstChar { it.uppercase() }
+                if (previousDay != dayLabel) {
+                    target.addView(text(dayLabel, 11f, muted, true).apply {
+                        setPadding(dp(4), dp(3), 0, dp(5))
+                    })
+                    previousDay = dayLabel
                 }
-            })
-            card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
-            card.isFocusable = true
-            card.isClickable = true
-            card.setOnLongClickListener {
-                val remove = {
-                    prefs.edit().remove(task.key).remove(task.key + "_done").apply()
-                    renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = panel(17)
+                    elevation = dp(5).toFloat()
+                    clipToOutline = true
+                    setPadding(dp(13), dp(11), dp(13), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
                 }
-                if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
-                    AlertDialog.Builder(this).setTitle("Удалить задание?")
-                        .setMessage(task.lesson.subject + " · " + task.body)
-                        .setNegativeButton("Отмена", null)
-                        .setPositiveButton("Удалить") { _, _ -> remove() }.show()
-                } else remove()
-                true
+                val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+                row.addView(text(ScheduleData.subjectEmoji(task.lesson.subject) + "  " + task.lesson.subject, 13f, white, true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) {
+                    row.addView(text(task.lesson.timeLabel, 10f, muted))
+                }
+                card.addView(row)
+                card.addView(text("УРОК ${task.lesson.number}  ·  ${dayLabel}", 9f, purple, true).apply {
+                    setPadding(0, dp(5), 0, dp(2))
+                })
+                card.addView(CheckBox(this).apply {
+                    text = task.body
+                    textSize = 13f
+                    setTextColor(if (task.done) muted else white)
+                    buttonTintList = android.content.res.ColorStateList.valueOf(accent)
+                    isChecked = task.done
+                    setPadding(0, dp(5), 0, 0)
+                    setOnCheckedChangeListener { _, checked ->
+                        prefs.edit().putBoolean(task.key + "_done", checked).apply()
+                        renderTasks()
+                    }
+                })
+                card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
+                card.isFocusable = true
+                card.isClickable = true
+                card.setOnLongClickListener {
+                    val remove = {
+                        prefs.edit().remove(task.key).remove(task.key + "_done").apply()
+                        renderTasks()
+                        Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
+                    }
+                    if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
+                        AlertDialog.Builder(this).setTitle("Удалить задание?")
+                            .setMessage(task.lesson.subject + " · " + task.body)
+                            .setNegativeButton("Отмена", null)
+                            .setPositiveButton("Удалить") { _, _ -> remove() }.show()
+                    } else remove()
+                    true
+                }
+                target.addView(card)
+                card.alpha = 0f
+                card.translationY = dp(9).toFloat()
+                card.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(target.childCount.coerceAtMost(8) * 28L)
+                    .setDuration(280L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .start()
             }
-            target.addView(card)
-            card.alpha = 0f
-            card.translationY = dp(9).toFloat()
-            card.animate().alpha(1f).translationY(0f)
-                .setStartDelay(target.childCount.coerceAtMost(8) * 35L)
-                .setDuration(280L)
-                .setInterpolator(android.view.animation.DecelerateInterpolator())
-                .start()
         }
     }
 
