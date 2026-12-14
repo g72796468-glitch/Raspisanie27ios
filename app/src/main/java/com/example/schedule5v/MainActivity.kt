@@ -1088,7 +1088,7 @@ class MainActivity : Activity() {
         if (lessons.size < 2 || !isToday) {
             breakStatusTv?.text = if (lessons.size < 2) "☕ Перемены" else "☕ Перемены сегодня"
             breakRemainingTv?.text = if (lessons.size < 2) "Нет уроков" else "По расписанию"
-            animateProgress(breakProgressBar, 0)
+            breakProgressBar?.visibility = View.GONE
             return
         }
         val currentBreak = lessons.zipWithNext().firstOrNull { (a, b) -> now in a.endMin until b.startMin }
