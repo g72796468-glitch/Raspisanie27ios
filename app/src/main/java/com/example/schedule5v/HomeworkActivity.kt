@@ -275,8 +275,7 @@ class HomeworkActivity : Activity() {
                 isAllCaps = false
                 setPadding(dp(5), 0, dp(5), 0)
                 setTextColor(if (statusFilter == label) Color.WHITE else muted)
-                background = if (statusFilter == label) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(12).toFloat() } else panel(12)
+                background = if (statusFilter == label) panelAccent().apply { cornerRadius = dp(12).toFloat() } else panel(12)
                 layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply {
                     if (label != "Все") marginStart = dp(5)
                 }
@@ -285,8 +284,7 @@ class HomeworkActivity : Activity() {
                     quickFilterButtons.forEach { chip ->
                         val selected = chip.tag == statusFilter
                         chip.setTextColor(if (selected) Color.WHITE else muted)
-                        chip.background = if (selected) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                            intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(12).toFloat() } else panel(12)
+                        chip.background = if (selected) panelAccent().apply { cornerRadius = dp(12).toFloat() } else panel(12)
                     }
                     renderTasks()
                 }
@@ -423,10 +421,7 @@ class HomeworkActivity : Activity() {
                     textSize = 12f
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(Color.WHITE)
-                    background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                        intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply {
-                        cornerRadius = dp(14).toFloat()
-                    }
+                    background = panelAccent().apply { cornerRadius = dp(14).toFloat() }
                     setPadding(dp(16), dp(8), dp(16), dp(8))
                     setOnClickListener { showAddDialog(null, null, null) }
                 })
