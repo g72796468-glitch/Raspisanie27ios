@@ -109,7 +109,7 @@ class MainActivity : Activity() {
 
             val header = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E83C3475", "#F0121428", "#AAB9A7FF", 28)
+                background = glassBox("#B83C3475", "#C0121428", "#AAB9A7FF", 28)
                 elevation = dp(7).toFloat()
                 setPadding(dp(16), dp(14), dp(16), dp(14))
             }
@@ -137,7 +137,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
-                background = glassBox("#C83B397A", "#D9161C36", "#88C4B5FF", 20)
+                background = glassBox("#963B397A", "#B9161C36", "#88C4B5FF", 20)
                 setPadding(dp(10), dp(6), dp(10), dp(6))
                 setOnClickListener { toggleDepartureEditor() }
             }
@@ -183,6 +183,18 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(7) }
                 setOnClickListener { showSettingsDialog() }
             }
+            val quickUpdateButton = TextView(this).apply {
+                text = "↻"
+                gravity = Gravity.CENTER
+                textSize = 21f
+                setTextColor(Color.parseColor("#F2EDFF"))
+                contentDescription = "Проверить обновления"
+                background = glassBox("#885B55A8", "#A20D1025", "#88A99BFF", 16)
+                layoutParams = LinearLayout.LayoutParams(dp(38), dp(42)).apply { marginStart = dp(6) }
+                setOnClickListener { GithubUpdater.checkForUpdates(this@MainActivity) }
+            }
+            topRow.addView(quickUpdateButton)
+            addPressAnimation(quickUpdateButton)
             topRow.addView(settingsButton)
             addPressAnimation(settingsButton)
 
@@ -255,7 +267,7 @@ class MainActivity : Activity() {
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E83A326D", "#F10C1023", "#99A99BFF", 28)
+                background = glassBox("#A83A326D", "#C00C1023", "#99A99BFF", 28)
                 elevation = dp(8).toFloat()
                 setPadding(dp(17), dp(16), dp(17), dp(16))
                 layoutParams = LinearLayout.LayoutParams(
@@ -1962,7 +1974,8 @@ class MainActivity : Activity() {
         val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(4))
+            background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
+            setPadding(dp(18), dp(12), dp(18), dp(8))
         }
         fun section(title: String) {
             content.addView(TextView(this).apply {
@@ -2117,7 +2130,7 @@ class MainActivity : Activity() {
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
-        AlertDialog.Builder(this)
+        val settingsDialog = AlertDialog.Builder(this)
             .setTitle("⚙  Настройки Schedule 5В")
             .setView(ScrollView(this).apply { addView(content) })
             .setNegativeButton("Отмена", null)
@@ -2156,6 +2169,8 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Настройки сохранены", Toast.LENGTH_SHORT).show()
             }
             .show()
+        settingsDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        settingsDialog.window?.setDimAmount(0.58f)
     }
 
     companion object {
