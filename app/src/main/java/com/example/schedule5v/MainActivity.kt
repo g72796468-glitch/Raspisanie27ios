@@ -1704,7 +1704,7 @@ class MainActivity : Activity() {
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle("＋ Быстро добавить ДЗ")
-            .setView(content)
+            .setView(ScrollView(this).apply { addView(content) })
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Сохранить", null)
             .create()
@@ -1722,6 +1722,7 @@ class MainActivity : Activity() {
                 prefs.edit().putString(key, task).putBoolean(key + "_done", false).apply()
                 updateHomeworkSummary()
                 refreshStreakAndWidget()
+                renderLessons()
                 Toast.makeText(this@MainActivity, "✓ ДЗ по предмету «" + lesson.subject + "» сохранено", Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
