@@ -228,7 +228,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 else -> {
                     status = if (isToday) "ЗАНЯТИЯ ЗАВЕРШЕНЫ" else "ПЛАН НА ДЕНЬ"
-                    statusTime = if (isToday && day == Calendar.FRIDAY) "До понедельника" else if (isToday) "До завтра" else "${lessons.size} уроков"
+                    statusTime = if (isToday && day == Calendar.FRIDAY) "До понедельника" else if (isToday) "До завтра" else "Первый · ${lessons.first().timeLabel.substringBefore("–").trim()}"
                     progress = if (isToday) 100 else 0
                 }
             }
@@ -250,14 +250,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
                     lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
                     lesson.subject.contains("англий", ignoreCase = true) -> "Англ. язык"
+                    lesson.subject.contains("окружающ", ignoreCase = true) -> "Окр. мир"
                     lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
                     lesson.subject.contains("литератур", ignoreCase = true) -> "Литература"
                     lesson.subject.contains("информат", ignoreCase = true) -> "Информатика"
                     lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
                     else -> lesson.subject
                 }
-                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
-                    (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
+                // Keep subject/status compact and leave the time/room at the end.
+                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject$mark   ${lesson.timeLabel}" +
+                    (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "")
             }
             val homeworkTotal = lessons.count { lesson ->
                 prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
