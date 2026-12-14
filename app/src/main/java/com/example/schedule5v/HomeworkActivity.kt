@@ -28,7 +28,24 @@ class HomeworkActivity : Activity() {
     private var doneCountView: TextView? = null
     private val white = Color.parseColor("#F4F0FF")
     private val muted = Color.parseColor("#AAA2C4")
-    private val purple = Color.parseColor("#C4B5FD")
+    private val themeIndex: Int get() = prefs.getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 10)
+    private fun palette(): IntArray = when (themeIndex) {
+        1 -> intArrayOf("#071923", "#0D2C40", "#17445A", "#102C42", "#668FC4E8", "#8BDCF5", "#3B9CCB")
+        2 -> intArrayOf("#1B0D1B", "#32152D", "#51213F", "#2B1429", "#88FFB5D9", "#FFB5D9", "#D65B9D")
+        3 -> intArrayOf("#071B16", "#0D3025", "#174B39", "#102C22", "#779CEBC7", "#9CEBC7", "#35A879")
+        4 -> intArrayOf("#101114", "#1B1D22", "#303238", "#1D2026", "#779EA4B2", "#D8D8E5", "#8D929D")
+        5 -> intArrayOf("#05070C", "#111722", "#202B3A", "#111925", "#778D9FB5", "#E2E8F0", "#8796A8")
+        6 -> intArrayOf("#000000", "#050505", "#171717", "#080808", "#66FFFFFF", "#FFFFFF", "#B8B8B8")
+        7 -> intArrayOf("#211008", "#3B1C10", "#63311A", "#32190F", "#88FFC49A", "#FFC49A", "#E47A42")
+        8 -> intArrayOf("#10091F", "#21103B", "#39205E", "#1D1235", "#88DCB8FF", "#DCB8FF", "#7A4BE0")
+        9 -> intArrayOf("#071722", "#102B3B", "#1B465B", "#102C3C", "#88BDEEFF", "#BDEEFF", "#4AABC9")
+        10 -> intArrayOf("#210B15", "#3B1024", "#5A1C35", "#321222", "#88FFC0D6", "#FFC0D6", "#D64C7D")
+        else -> intArrayOf("#090A14", "#17132B", "#2B2850", "#0D1228", "#889F92F2", "#C4B5FD", "#805BEA")
+    }.map { Color.parseColor(it) }.toIntArray()
+    private val purple: Int get() = palette()[5]
+    private fun panelAccent(): GradientDrawable = GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(palette()[5], palette()[6])
+    ).apply { cornerRadius = dp(16).toFloat() }
     private val dateFormat = SimpleDateFormat("EEEE, d MMMM", Locale("ru"))
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -41,9 +58,9 @@ class HomeworkActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(radius: Int = 18) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.parseColor("#A52B2850"), Color.parseColor("#B00D1228"))).apply {
+        intArrayOf(palette()[2], palette()[3])).apply {
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.parseColor("#889F92F2"))
+        setStroke(dp(1), palette()[4])
     }
     private fun text(value: String, size: Float = 13f, color: Int = white, bold: Boolean = false) =
         TextView(this).apply {
@@ -96,7 +113,7 @@ class HomeworkActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+                intArrayOf(palette()[0], palette()[1], palette()[0]))
             setPadding(dp(15), dp(12), dp(15), dp(8))
         }
         val bodyScroll = ScrollView(this).apply {
@@ -140,8 +157,7 @@ class HomeworkActivity : Activity() {
 
         body.addView(Button(this).apply {
             text = "＋  Записать ДЗ по предмету"; textSize = 14f; setTextColor(Color.WHITE)
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(16).toFloat() }
+            background = panelAccent()
             layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(9) }
             setOnClickListener { showAddDialog(null, null, null) }
         })
@@ -210,8 +226,7 @@ class HomeworkActivity : Activity() {
         upcomingPanel.addView(Button(this).apply {
             text = "＋  Записать ДЗ на выбранный урок"
             setTextColor(Color.WHITE)
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(14).toFloat() }
+            background = panelAccent()
             setOnClickListener {
                 val chosen = upcomingMatches.getOrNull(upcomingDateSpinner.selectedItemPosition)
                 if (chosen == null) Toast.makeText(this@HomeworkActivity, "Нет ближайших уроков этого предмета", Toast.LENGTH_SHORT).show()
@@ -472,6 +487,34 @@ class HomeworkActivity : Activity() {
                 if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) {
                     row.addView(text(task.lesson.timeLabel, 10f, muted))
                 }
+                val deleteButton = TextView(this).apply {
+                    text = "✕"
+                    textSize = 14f
+                    gravity = Gravity.CENTER
+                    setTextColor(Color.parseColor("#FFFF9DAD"))
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(10).toFloat()
+                        setColor(Color.parseColor("#33FF647C"))
+                        setStroke(dp(1), Color.parseColor("#66FF8294"))
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(34), dp(30)).apply { marginStart = dp(8) }
+                    contentDescription = "Удалить задание"
+                    setOnClickListener {
+                        val remove = {
+                            prefs.edit().remove(task.key).remove(task.key + "_done").apply()
+                            renderTasks()
+                            Toast.makeText(this@HomeworkActivity, "Задание удалено", Toast.LENGTH_SHORT).show()
+                        }
+                        if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
+                            AlertDialog.Builder(this@HomeworkActivity).setTitle("Удалить задание?")
+                                .setMessage(task.lesson.subject + " · " + task.body)
+                                .setNegativeButton("Оставить", null)
+                                .setPositiveButton("Удалить") { _, _ -> remove() }.show()
+                        } else remove()
+                    }
+                }
+                row.addView(deleteButton)
                 card.addView(row)
                 card.addView(text("УРОК ${task.lesson.number}  ·  ${dayLabel}", 9f, purple, true).apply {
                     setPadding(0, dp(5), 0, dp(2))
@@ -492,17 +535,7 @@ class HomeworkActivity : Activity() {
                 card.isFocusable = true
                 card.isClickable = true
                 card.setOnLongClickListener {
-                    val remove = {
-                        prefs.edit().remove(task.key).remove(task.key + "_done").apply()
-                        renderTasks()
-                        Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
-                    }
-                    if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
-                        AlertDialog.Builder(this).setTitle("Удалить задание?")
-                            .setMessage(task.lesson.subject + " · " + task.body)
-                            .setNegativeButton("Отмена", null)
-                            .setPositiveButton("Удалить") { _, _ -> remove() }.show()
-                    } else remove()
+                    showAddDialog(task.date, task.lesson, task.body)
                     true
                 }
                 target.addView(card)
