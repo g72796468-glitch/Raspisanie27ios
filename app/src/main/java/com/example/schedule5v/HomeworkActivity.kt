@@ -281,7 +281,13 @@ class HomeworkActivity : Activity() {
         subjectSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                fillDates(); dateSpinner.adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
+                val wantedDate = existingDate?.let { SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) }
+                fillDates()
+                dateSpinner.adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
+                val matchingDate = wantedDate?.let { stamp ->
+                    dates.indexOfFirst { SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) == stamp }
+                } ?: -1
+                if (matchingDate >= 0) dateSpinner.setSelection(matchingDate)
             }
         }
         if (existingDate != null) {
