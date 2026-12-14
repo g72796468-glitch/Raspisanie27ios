@@ -40,9 +40,9 @@ class HomeworkActivity : Activity() {
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(radius: Int = 18) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.parseColor("#D52B2850"), Color.parseColor("#E10D1228"))).apply {
+        intArrayOf(Color.parseColor("#A52B2850"), Color.parseColor("#B00D1228"))).apply {
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.parseColor("#668F82D8"))
+        setStroke(dp(1), Color.parseColor("#889F92F2"))
     }
     private fun text(value: String, size: Float = 13f, color: Int = white, bold: Boolean = false) =
         TextView(this).apply {
@@ -218,6 +218,8 @@ class HomeworkActivity : Activity() {
             }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; background = panel(16)
+                elevation = dp(5).toFloat()
+                clipToOutline = true
                 setPadding(dp(12), dp(10), dp(12), dp(10))
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
             }
@@ -249,6 +251,13 @@ class HomeworkActivity : Activity() {
                 true
             }
             target.addView(card)
+            card.alpha = 0f
+            card.translationY = dp(9).toFloat()
+            card.animate().alpha(1f).translationY(0f)
+                .setStartDelay(target.childCount.coerceAtMost(8) * 35L)
+                .setDuration(280L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .start()
         }
     }
 
