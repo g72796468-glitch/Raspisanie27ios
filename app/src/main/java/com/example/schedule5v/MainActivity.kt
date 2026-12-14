@@ -2237,20 +2237,43 @@ class MainActivity : Activity() {
         val color = Color.parseColor(hex)
         val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_APP_THEME, 0)
-        if (theme == 4) {
-            val gray = FloatArray(3)
-            Color.colorToHSV(color, gray)
-            gray[1] = 0.08f
-            return Color.HSVToColor(Color.alpha(color), gray)
-        }
-        if (theme == 5 || theme == 6) {
-            val hsv = FloatArray(3)
-            Color.colorToHSV(color, hsv)
-            hsv[0] = 0f
-            hsv[1] = if (theme == 6) 0f else 0.12f
-            hsv[2] = if (theme == 6) 0.012f else 0.14f
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+
+        // OLED keeps the canvas truly black, but maps source surface shades to
+        // separate graphite levels instead of collapsing every card into black.
+        if (theme == 6) {
+            val sourceSaturation = hsv[1]
+            val sourceValue = hsv[2]
+            if (sourceSaturation >= 0.48f && sourceValue >= 0.48f) {
+                hsv[1] = sourceSaturation.coerceIn(0.58f, 0.88f)
+                hsv[2] = maxOf(sourceValue, 0.72f)
+            } else {
+                hsv[0] = 0f
+                hsv[1] = 0f
+                hsv[2] = when {
+                    sourceValue < 0.18f -> 0.012f
+                    sourceValue < 0.36f -> 0.055f
+                    sourceValue < 0.58f -> 0.105f
+                    sourceValue < 0.78f -> 0.16f
+                    else -> 0.22f
+                }
+            }
             return Color.HSVToColor(Color.alpha(color), hsv)
         }
+
+        if (theme == 4 || theme == 5) {
+            val sourceValue = hsv[2]
+            hsv[0] = 0f
+            hsv[1] = if (theme == 4) 0.08f else 0.10f
+            hsv[2] = if (theme == 4) {
+                (0.10f + sourceValue * 0.20f).coerceIn(0.10f, 0.28f)
+            } else {
+                (0.08f + sourceValue * 0.24f).coerceIn(0.08f, 0.30f)
+            }
+            return Color.HSVToColor(Color.alpha(color), hsv)
+        }
+
         val targetHue = when (theme) {
             1 -> 195f
             2 -> 332f
@@ -2267,8 +2290,6 @@ class MainActivity : Activity() {
             16 -> 210f
             else -> return color
         }
-        val hsv = FloatArray(3)
-        Color.colorToHSV(color, hsv)
         if (hsv[1] < 0.10f) return color
         hsv[0] = targetHue
         hsv[1] = (hsv[1] * 0.82f).coerceIn(0.12f, 0.78f)
@@ -2283,9 +2304,10 @@ class MainActivity : Activity() {
         when (theme) {
             4 -> hsv[1] = 0.05f
             5, 6 -> {
+                val sourceValue = hsv[2]
                 hsv[0] = 0f
-                hsv[1] = if (theme == 6) 0f else 0.08f
-                hsv[2] = if (hsv[2] < 0.45f) 0.52f else 0.96f
+                hsv[1] = 0f
+                hsv[2] = if (sourceValue < 0.38f) 0.62f else 0.96f
             }
             1 -> hsv[0] = 195f
             2 -> hsv[0] = 332f
