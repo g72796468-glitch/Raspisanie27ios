@@ -535,10 +535,11 @@ class MainActivity : Activity() {
             animateEntrance(searchRow, 500L, 10)
 
             val scroll = ScrollView(this).apply {
+                isFillViewport = false
+                isNestedScrollingEnabled = false
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    0,
-                    1f
+                    ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             }
             lessonsContainer = LinearLayout(this).apply {
@@ -548,7 +549,12 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             appRoot = root
-            setContentView(root)
+            val pageScroll = ScrollView(this).apply {
+                isFillViewport = true
+                isVerticalScrollBarEnabled = false
+                addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            }
+            setContentView(pageScroll)
             applyThemeToViewTree(root)
             startAmbientAnimation(root)
             root.alpha = 0f
@@ -1266,7 +1272,7 @@ class MainActivity : Activity() {
                 }
             }
 
-            val expandedInitially = prefs.getBoolean("${key}_expanded", false)
+            val expandedInitially = prefs.getBoolean("${key}_expanded", true)
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (expandedInitially) View.VISIBLE else View.GONE
@@ -1880,6 +1886,13 @@ class MainActivity : Activity() {
         getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_ANIMATIONS, true)
 
+    private fun updateHapticsInTree(view: View, enabled: Boolean) {
+        view.isHapticFeedbackEnabled = enabled
+        if (view is ViewGroup) {
+            for (index in 0 until view.childCount) updateHapticsInTree(view.getChildAt(index), enabled)
+        }
+    }
+
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED")
@@ -1932,6 +1945,29 @@ class MainActivity : Activity() {
                 isChecked = prefs.getBoolean(key, default)
                 setPadding(0, dp(7), 0, dp(7))
                 content.addView(this)
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean(key, checked).apply()
+                    when (key) {
+                        ReminderScheduler.KEY_ENABLED,
+                        ReminderScheduler.KEY_SOUND,
+                        ReminderScheduler.KEY_VIBRATION,
+                        ReminderScheduler.KEY_BYPASS_DND -> ReminderScheduler.scheduleUpcoming(this@MainActivity)
+                        KEY_WIDGET_ROOMS,
+                        KEY_WIDGET_HOMEWORK -> ScheduleWidgetProvider.refreshAll(this@MainActivity)
+                        KEY_ANIMATIONS -> {
+                            if (checked) {
+                                appRoot?.let { startAmbientAnimation(it) }
+                                heroStatusCardView?.let { startHeroPulse(it) }
+                                startCardMotionAnimations()
+                            } else {
+                                ambientAnimator?.cancel()
+                                heroPulseAnimator?.cancel()
+                                stopCardMotionAnimations()
+                            }
+                        }
+                        KEY_HAPTICS -> appRoot?.let { updateHapticsInTree(it, checked) }
+                    }
+                }
             }
         }
 
