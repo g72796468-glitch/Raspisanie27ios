@@ -40,6 +40,12 @@ class HomeworkActivity : Activity() {
         8 -> listOf("#10091F", "#21103B", "#39205E", "#1D1235", "#88DCB8FF", "#DCB8FF", "#7A4BE0")
         9 -> listOf("#071722", "#102B3B", "#1B465B", "#102C3C", "#88BDEEFF", "#BDEEFF", "#4AABC9")
         10 -> listOf("#210B15", "#3B1024", "#5A1C35", "#321222", "#88FFC0D6", "#FFC0D6", "#D64C7D")
+        11 -> listOf("#160F24", "#2B1D42", "#473366", "#241A38", "#88E0C8FF", "#E0C8FF", "#9A72D5")
+        12 -> listOf("#201707", "#38280D", "#5B4218", "#30220B", "#88FFE0A3", "#FFE0A3", "#D99B3E")
+        13 -> listOf("#071E1A", "#10382F", "#1B5547", "#102F29", "#889DEBD8", "#9DEBD8", "#35A88D")
+        14 -> listOf("#210D12", "#3B151E", "#5B202C", "#32131B", "#88FFB5BC", "#FFB5BC", "#D94D60")
+        15 -> listOf("#1F170F", "#382A1C", "#59432D", "#302317", "#88E9D0AE", "#E9D0AE", "#B88B5C")
+        16 -> listOf("#111923", "#1E2A38", "#30445A", "#1A2633", "#88DCE8F5", "#DCE8F5", "#829DBB")
         else -> listOf("#090A14", "#17132B", "#2B2850", "#0D1228", "#889F92F2", "#C4B5FD", "#805BEA")
     }).map { Color.parseColor(it) }.toIntArray()
     private val purple: Int get() = palette()[5]
@@ -138,6 +144,12 @@ class HomeworkActivity : Activity() {
         headerRow.addView(Button(this).apply {
             text = "‹ Назад"; textSize = 11f; setTextColor(white); background = panel(13)
             setOnClickListener { finish() }
+        })
+        headerRow.addView(Button(this).apply {
+            text = "⋯"; textSize = 20f; isAllCaps = false; setTextColor(white); background = panel(13)
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(38)).apply { marginStart = dp(6) }
+            contentDescription = "Дополнительные действия с домашними заданиями"
+            setOnClickListener { showHomeworkActions() }
         })
         header.addView(headerRow)
         header.addView(text("Предметы · ближайшие уроки · выполненные задания", 11f, muted).apply {
@@ -391,7 +403,9 @@ class HomeworkActivity : Activity() {
                 "Готово" -> it.done
                 else -> true
             }
-            matchesStatus && (filter == "Все предметы" || it.lesson.subject == filter) &&
+            matchesStatus &&
+                !(prefs.getBoolean(MainActivity.KEY_HOMEWORK_HIDE_DONE, false) && it.done) &&
+                (filter == "Все предметы" || it.lesson.subject == filter) &&
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
         if (filtered.isEmpty()) {
@@ -543,6 +557,54 @@ class HomeworkActivity : Activity() {
                     .start()
             }
         }
+    }
+
+    private fun showHomeworkActions() {
+        val options = arrayOf("Поделиться списком ДЗ", "Удалить все выполненные")
+        AlertDialog.Builder(this)
+            .setTitle("Действия с заданиями")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        val all = tasks()
+                        val message = if (all.isEmpty()) "Домашних заданий пока нет." else all.joinToString("\n") { task ->
+                            val date = dateFormat.format(task.date.time).replaceFirstChar { it.uppercase() }
+                            (if (task.done) "✓" else "○") + " " + date + " · " + task.lesson.subject + ": " + task.body
+                        }
+                        val share = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, "Schedule 5В — домашние задания\n\n" + message)
+                        }
+                        startActivity(Intent.createChooser(share, "Поделиться домашними заданиями"))
+                    }
+                    1 -> {
+                        val completed = tasks().filter { it.done }
+                        if (completed.isEmpty()) {
+                            Toast.makeText(this, "Выполненных заданий нет", Toast.LENGTH_SHORT).show()
+                        } else {
+                            val clear = {
+                                val editor = prefs.edit()
+                                completed.forEach { task ->
+                                    editor.remove(task.key).remove(task.key + "_done").remove(task.key + "_expanded")
+                                }
+                                editor.apply()
+                                renderTasks()
+                                Toast.makeText(this, "Удалено заданий: ${completed.size}", Toast.LENGTH_SHORT).show()
+                            }
+                            if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
+                                AlertDialog.Builder(this)
+                                    .setTitle("Очистить выполненные?")
+                                    .setMessage("Будет удалено заданий: ${completed.size}. Это действие нельзя отменить.")
+                                    .setNegativeButton("Отмена", null)
+                                    .setPositiveButton("Удалить") { _, _ -> clear() }
+                                    .show()
+                            } else clear()
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("Закрыть", null)
+            .show()
     }
 
     private fun showAddDialog(existingDate: Calendar?, existingLesson: LessonItem?, existingText: String?) {
