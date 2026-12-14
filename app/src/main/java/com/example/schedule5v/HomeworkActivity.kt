@@ -148,26 +148,29 @@ class HomeworkActivity : Activity() {
 
     private data class Task(val date: Calendar, val lesson: LessonItem, val key: String, val body: String, val done: Boolean)
 
-    private fun allSubjects(): List<String> = (0..13).flatMap { offset ->
-        val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) }.get(Calendar.DAY_OF_WEEK)
-        ScheduleData.getLessonsForDay(day).map { it.subject }
-    }.distinct().sorted()
+    private fun allSubjects(): List<String> {
+        val scheduled = (0..20).flatMap { offset ->
+            val day = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, offset) }.get(Calendar.DAY_OF_WEEK)
+            ScheduleData.getLessonsForDay(day).map { it.subject }
+        }
+        return (scheduled + tasks().map { it.lesson.subject }).distinct().sorted()
+    }
 
     private fun tasks(): List<Task> {
         val result = mutableListOf<Task>()
-        val today = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
-        for (offset in 0..20) {
-            val date = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
+        val dateParser = SimpleDateFormat("yyyyMMdd", Locale.US).apply { isLenient = false }
+        val keyPattern = Regex("^hw_(\\d{8})_(\\d+)$")
+        prefs.all.forEach { (key, value) ->
+            if (value !is String || value.isBlank()) return@forEach
+            val match = keyPattern.matchEntire(key) ?: return@forEach
+            val dateValue = runCatching { dateParser.parse(match.groupValues[1]) }.getOrNull() ?: return@forEach
+            val lessonNumber = match.groupValues[2].toIntOrNull() ?: return@forEach
+            val date = Calendar.getInstance().apply { time = dateValue }
             val day = date.get(Calendar.DAY_OF_WEEK)
-            for (lesson in ScheduleData.getLessonsForDay(day)) {
-                val key = ScheduleData.homeworkKey(day, lesson.number, date)
-                val body = prefs.getString(key, "").orEmpty().trim()
-                if (body.isNotBlank()) result.add(Task(date, lesson, key, body, prefs.getBoolean(key + "_done", false)))
-            }
+            val lesson = ScheduleData.getLessonsForDay(day).firstOrNull { it.number == lessonNumber } ?: return@forEach
+            result.add(Task(date, lesson, key, value.trim(), prefs.getBoolean(key + "_done", false)))
         }
-        return result
+        return result.sortedWith(compareBy<Task> { it.date.timeInMillis }.thenBy { it.lesson.number })
     }
 
     override fun onResume() {
@@ -204,6 +207,14 @@ class HomeworkActivity : Activity() {
                     setPadding(dp(4), dp(12), 0, dp(6))
                 })
                 previous = dayLabel
+            }
+            val todayStart = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            }
+            if (task.date.before(todayStart) && !task.done) {
+                target.addView(text("⚠  ПРОСРОЧЕНО", 9f, Color.parseColor("#FFB4A8"), true).apply {
+                    setPadding(dp(4), 0, 0, dp(4))
+                })
             }
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; background = panel(16)
@@ -270,6 +281,18 @@ class HomeworkActivity : Activity() {
                 matches.forEach { lesson ->
                     dates.add(date); lessons.add(lesson)
                     labels.add(dateFormat.format(date.time).replaceFirstChar { it.uppercase() } + " · урок " + lesson.number)
+                }
+            }
+            if (existingDate != null && existingLesson != null && subject == existingLesson.subject) {
+                val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(existingDate.time)
+                val alreadyIncluded = dates.indices.any { index ->
+                    SimpleDateFormat("yyyyMMdd", Locale.US).format(dates[index].time) == stamp &&
+                        lessons[index].number == existingLesson.number
+                }
+                if (!alreadyIncluded) {
+                    dates.add(0, existingDate.clone() as Calendar)
+                    lessons.add(0, existingLesson)
+                    labels.add(0, "Ранее · " + dateFormat.format(existingDate.time) + " · урок " + existingLesson.number)
                 }
             }
         }
