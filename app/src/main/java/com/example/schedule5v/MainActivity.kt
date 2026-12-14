@@ -2313,13 +2313,28 @@ class MainActivity : Activity() {
     }
 
     private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val glassStrength = when (prefs.getInt(KEY_GLASS_STRENGTH, 1).coerceIn(0, 2)) {
+            0 -> 0.68f
+            2 -> 1.28f
+            else -> 1f
+        }
+        fun adjustedAlpha(color: Int): Int = Color.argb(
+            (Color.alpha(color) * glassStrength).toInt().coerceIn(0, 255),
+            Color.red(color), Color.green(color), Color.blue(color)
+        )
+        val cornerScale = when (prefs.getInt(KEY_CORNER_STYLE, 1).coerceIn(0, 2)) {
+            0 -> 0.72f
+            2 -> 1.22f
+            else -> 1f
+        }
         return GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(themedColor(top), themedColor(bottom))
+            intArrayOf(adjustedAlpha(themedColor(top)), adjustedAlpha(themedColor(bottom)))
         ).apply {
             shape = GradientDrawable.RECTANGLE
-            setStroke(dp(1), themedColor(stroke))
-            cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(1), adjustedAlpha(themedColor(stroke)))
+            cornerRadius = dp((radiusDp * cornerScale).toInt()).toFloat()
         }
     }
 
@@ -2405,6 +2420,32 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(5))
         })
         content.addView(appThemeSpinner)
+        val glassStrengthLabels = listOf("Лёгкое и прозрачное", "Сбалансированное", "Яркое стекло")
+        val glassStrengthSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, glassStrengthLabels)
+            setSelection(prefs.getInt(KEY_GLASS_STRENGTH, 1).coerceIn(0, 2))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Интенсивность стеклянных эффектов"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(12), 0, dp(5))
+        })
+        content.addView(glassStrengthSpinner)
+        val cornerStyleLabels = listOf("Аккуратные углы", "Мягкие скругления", "Максимально округлые")
+        val cornerStyleSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, cornerStyleLabels)
+            setSelection(prefs.getInt(KEY_CORNER_STYLE, 1).coerceIn(0, 2))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Форма карточек и панелей"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(12), 0, dp(5))
+        })
+        content.addView(cornerStyleSpinner)
 
         val themePreview = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -2682,6 +2723,7 @@ class MainActivity : Activity() {
                     .remove(KEY_CARD_FLOAT).remove(KEY_PRESS_ANIMATIONS).remove(KEY_ANIMATION_SPEED)
                     .remove(KEY_SHOW_LESSON_STATUS).remove(KEY_SHOW_LESSON_PROGRESS).remove(KEY_COLLAPSE_HOMEWORK_DETAILS)
                     .remove(KEY_SHOW_WEEKLY_DASHBOARD).remove(KEY_SHOW_LESSON_NUMBER).remove(KEY_SHOW_LESSON_TIME)
+                    .remove(KEY_GLASS_STRENGTH).remove(KEY_CORNER_STYLE)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2692,6 +2734,8 @@ class MainActivity : Activity() {
             .setPositiveButton("Сохранить") { _, _ ->
                 prefs.edit()
                     .putInt(KEY_APP_THEME, appThemeSpinner.selectedItemPosition)
+                    .putInt(KEY_GLASS_STRENGTH, glassStrengthSpinner.selectedItemPosition)
+                    .putInt(KEY_CORNER_STYLE, cornerStyleSpinner.selectedItemPosition)
                     .putInt(KEY_WIDGET_THEME, widgetThemeSpinner.selectedItemPosition)
                     .putBoolean(KEY_ANIMATIONS, animations.isChecked)
                     .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
@@ -2775,6 +2819,8 @@ class MainActivity : Activity() {
         const val KEY_SHOW_WEEKLY_DASHBOARD = "settings_show_weekly_dashboard"
         const val KEY_SHOW_LESSON_NUMBER = "settings_show_lesson_number"
         const val KEY_SHOW_LESSON_TIME = "settings_show_lesson_time"
+        const val KEY_GLASS_STRENGTH = "settings_glass_strength"
+        const val KEY_CORNER_STYLE = "settings_corner_style"
     }
 
     private fun applyPersonalizationSettings() {
