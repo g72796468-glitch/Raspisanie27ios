@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private var dashboardHomeworkTv: TextView? = null
     private var dashboardProgressTv: TextView? = null
     private var dashboardProgressBar: ProgressBar? = null
+    private var weeklyDashboardView: View? = null
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
     private var heroStatusCardView: View? = null
@@ -513,6 +514,7 @@ class MainActivity : Activity() {
                 ).apply { topMargin = dp(10) }
             }
             dashboard.addView(dashboardProgressBar)
+            weeklyDashboardView = dashboard
             root.addView(dashboard)
             animateEntrance(dashboard, 300L, 16)
             addPressAnimation(dashboard)
@@ -1362,7 +1364,9 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#A6A0BC"))
                 textSize = 11f
                 setPadding(0, dp(3), 0, 0)
+                visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_TIME, true)) View.VISIBLE else View.GONE
             })
+            lessonNumber.visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_NUMBER, true)) View.VISIBLE else View.GONE
             lessonHeader.addView(lessonNumber)
             lessonHeader.addView(lessonTitleColumn)
             if (lesson.roomOrNote.isNotBlank() && getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
@@ -2625,6 +2629,9 @@ class MainActivity : Activity() {
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
+        val showWeeklyDashboard = settingSwitch("Показывать статистику недели", KEY_SHOW_WEEKLY_DASHBOARD, true)
+        val showLessonNumber = settingSwitch("Показывать номера уроков", KEY_SHOW_LESSON_NUMBER, true)
+        val showLessonTime = settingSwitch("Показывать время каждого урока", KEY_SHOW_LESSON_TIME, true)
 
         // Единая отделка системных контролов: настройки выглядят частью приложения,
         // а не набором стандартных Android-кнопок.
@@ -2674,6 +2681,7 @@ class MainActivity : Activity() {
                     .remove(KEY_SHOW_BREAK_PROGRESS).remove(KEY_SHOW_AVATAR)
                     .remove(KEY_CARD_FLOAT).remove(KEY_PRESS_ANIMATIONS).remove(KEY_ANIMATION_SPEED)
                     .remove(KEY_SHOW_LESSON_STATUS).remove(KEY_SHOW_LESSON_PROGRESS).remove(KEY_COLLAPSE_HOMEWORK_DETAILS)
+                    .remove(KEY_SHOW_WEEKLY_DASHBOARD).remove(KEY_SHOW_LESSON_NUMBER).remove(KEY_SHOW_LESSON_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2707,6 +2715,9 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_SHOW_LESSON_STATUS, showLessonStatus.isChecked)
                     .putBoolean(KEY_SHOW_LESSON_PROGRESS, showLessonProgress.isChecked)
                     .putBoolean(KEY_COLLAPSE_HOMEWORK_DETAILS, collapseHomeworkDetails.isChecked)
+                    .putBoolean(KEY_SHOW_WEEKLY_DASHBOARD, showWeeklyDashboard.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_NUMBER, showLessonNumber.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_TIME, showLessonTime.isChecked)
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
@@ -2761,6 +2772,9 @@ class MainActivity : Activity() {
         const val KEY_SHOW_LESSON_STATUS = "settings_show_lesson_status"
         const val KEY_SHOW_LESSON_PROGRESS = "settings_show_lesson_progress"
         const val KEY_COLLAPSE_HOMEWORK_DETAILS = "settings_collapse_homework_details"
+        const val KEY_SHOW_WEEKLY_DASHBOARD = "settings_show_weekly_dashboard"
+        const val KEY_SHOW_LESSON_NUMBER = "settings_show_lesson_number"
+        const val KEY_SHOW_LESSON_TIME = "settings_show_lesson_time"
     }
 
     private fun applyPersonalizationSettings() {
@@ -2771,6 +2785,7 @@ class MainActivity : Activity() {
         nextLessonInfoTv?.visibility = if (prefs.getBoolean(KEY_SHOW_NEXT_LESSON, true)) View.VISIBLE else View.GONE
         breakProgressBar?.visibility = if (prefs.getBoolean(KEY_SHOW_BREAK_PROGRESS, true)) View.VISIBLE else View.GONE
         avatarView?.visibility = if (prefs.getBoolean(KEY_SHOW_AVATAR, true)) View.VISIBLE else View.GONE
+        weeklyDashboardView?.visibility = if (prefs.getBoolean(KEY_SHOW_WEEKLY_DASHBOARD, true)) View.VISIBLE else View.GONE
     }
 
     private fun dp(value: Int): Int {
