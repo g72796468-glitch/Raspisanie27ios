@@ -194,7 +194,7 @@ class HomeworkActivity : Activity() {
                 }
             }
         }
-        root.addView(spinner, LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(9) })
+        body.addView(spinner, LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(9) })
         body.addView(EditText(this).apply {
             hint = "⌕  Поиск по предмету или заданию"; setTextColor(white); setHintTextColor(muted)
             textSize = 13f; setSingleLine(true); background = panel(13)
@@ -218,11 +218,24 @@ class HomeworkActivity : Activity() {
                 text = label
                 textSize = 10f
                 isAllCaps = false
-                setPadding(dp(7), 0, dp(7), 0)
+                setPadding(dp(5), 0, dp(5), 0)
+                setTextColor(if (statusFilter == label) Color.WHITE else muted)
+                background = if (statusFilter == label) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(12).toFloat() } else panel(12)
                 layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply {
                     if (label != "Все") marginStart = dp(5)
                 }
-                setOnClickListener { statusFilter = label; renderTasks() }
+                setOnClickListener {
+                    statusFilter = label
+                    for (i in 0 until quickFilters.childCount) {
+                        val chip = quickFilters.getChildAt(i) as? Button ?: continue
+                        val selected = chip.tag == statusFilter
+                        chip.setTextColor(if (selected) Color.WHITE else muted)
+                        chip.background = if (selected) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                            intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(12).toFloat() } else panel(12)
+                    }
+                    renderTasks()
+                }
                 tag = label
             })
         }
