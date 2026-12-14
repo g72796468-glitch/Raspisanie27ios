@@ -22,6 +22,7 @@ class HomeworkActivity : Activity() {
     private var list: LinearLayout? = null
     private var query = ""
     private var filter = "Все предметы"
+    private var statusFilter = "Все"
     private var activeHomeworkInput: EditText? = null
     private var pendingCountView: TextView? = null
     private var doneCountView: TextView? = null
@@ -57,8 +58,20 @@ class HomeworkActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
-            setPadding(dp(15), dp(24), dp(15), dp(12))
+            setPadding(dp(15), dp(12), dp(15), dp(8))
         }
+        val bodyScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            isVerticalScrollBarEnabled = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(14))
+        }
+        bodyScroll.addView(body)
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; background = panel(25)
             setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -74,7 +87,7 @@ class HomeworkActivity : Activity() {
         header.addView(text("Предметы · ближайшие уроки · выполненные задания", 11f, muted).apply {
             setPadding(0, dp(7), 0, 0)
         })
-        root.addView(header)
+        body.addView(header)
 
         val stats = LinearLayout(this).apply {
             background = panel(); setPadding(dp(13), dp(12), dp(13), dp(12))
@@ -84,9 +97,9 @@ class HomeworkActivity : Activity() {
         doneCountView = text("✓ Готово: 0", 13f, Color.parseColor("#86E5B4"), true)
         stats.addView(pendingCountView, LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(doneCountView)
-        root.addView(stats)
+        body.addView(stats)
 
-        root.addView(Button(this).apply {
+        body.addView(Button(this).apply {
             text = "＋  Записать ДЗ по предмету"; textSize = 14f; setTextColor(Color.WHITE)
             background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(16).toFloat() }
@@ -166,7 +179,7 @@ class HomeworkActivity : Activity() {
                 else showAddDialog(chosen.first, chosen.second, null)
             }
         }, LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(5) })
-        root.addView(upcomingPanel)
+        body.addView(upcomingPanel)
         refreshUpcomingLessons()
 
         val subjects = allSubjects()
@@ -182,7 +195,7 @@ class HomeworkActivity : Activity() {
             }
         }
         root.addView(spinner, LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(9) })
-        root.addView(EditText(this).apply {
+        body.addView(EditText(this).apply {
             hint = "⌕  Поиск по предмету или заданию"; setTextColor(white); setHintTextColor(muted)
             textSize = 13f; setSingleLine(true); background = panel(13)
             setPadding(dp(12), dp(8), dp(12), dp(8))
@@ -195,12 +208,27 @@ class HomeworkActivity : Activity() {
                 override fun afterTextChanged(s: android.text.Editable?) = Unit
             })
         })
-        val scroll = ScrollView(this).apply {
-            isVerticalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(7) }
+        val quickFilters = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, dp(42)).apply { topMargin = dp(8) }
         }
+        listOf("Все", "Сегодня", "Не готово", "Готово").forEach { label ->
+            quickFilters.addView(Button(this).apply {
+                text = label
+                textSize = 10f
+                isAllCaps = false
+                setPadding(dp(7), 0, dp(7), 0)
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply {
+                    if (label != "Все") marginStart = dp(5)
+                }
+                setOnClickListener { statusFilter = label; renderTasks() }
+                tag = label
+            })
+        }
+        body.addView(quickFilters)
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(list); root.addView(scroll)
+        body.addView(list, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) })
 
         val nav = LinearLayout(this).apply {
             background = panel(16); setPadding(dp(6), dp(5), dp(6), dp(5))
@@ -214,6 +242,7 @@ class HomeworkActivity : Activity() {
             text = "✦  ДЗ"; setTextColor(Color.WHITE); background = panel(12)
             layoutParams = LinearLayout.LayoutParams(0, -1, 1f); isEnabled = false
         })
+        root.addView(bodyScroll)
         root.addView(nav)
         setContentView(root)
         renderTasks()
@@ -280,8 +309,18 @@ class HomeworkActivity : Activity() {
         pendingCountView?.text = "📚 Осталось: " + allTasks.count { !it.done }
         doneCountView?.text = "✓ Готово: " + allTasks.count { it.done }
         target.removeAllViews()
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
         val filtered = allTasks.filter {
-            (filter == "Все предметы" || it.lesson.subject == filter) &&
+            val matchesStatus = when (statusFilter) {
+                "Сегодня" -> it.date.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+                    it.date.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR)
+                "Не готово" -> !it.done
+                "Готово" -> it.done
+                else -> true
+            }
+            matchesStatus && (filter == "Все предметы" || it.lesson.subject == filter) &&
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
         if (filtered.isEmpty()) {
@@ -324,6 +363,9 @@ class HomeworkActivity : Activity() {
                 LinearLayout.LayoutParams(0, -2, 1f))
             if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) row.addView(text(task.lesson.timeLabel, 10f, muted))
             card.addView(row)
+            card.addView(text("УРОК ${task.lesson.number}  ·  ${dayLabel}", 9f, purple, true).apply {
+                setPadding(0, dp(5), 0, dp(2))
+            })
             card.addView(CheckBox(this).apply {
                 text = task.body; textSize = 13f; setTextColor(if (task.done) muted else white)
                 buttonTintList = android.content.res.ColorStateList.valueOf(purple)
@@ -333,6 +375,8 @@ class HomeworkActivity : Activity() {
                 }
             })
             card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
+            card.isFocusable = true
+            card.isClickable = true
             card.setOnLongClickListener {
                 val remove = {
                     prefs.edit().remove(task.key).remove(task.key + "_done").apply()
