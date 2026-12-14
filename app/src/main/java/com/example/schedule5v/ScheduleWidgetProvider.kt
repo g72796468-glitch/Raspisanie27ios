@@ -326,6 +326,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
+                setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day))
             }
