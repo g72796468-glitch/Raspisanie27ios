@@ -1638,7 +1638,7 @@ class MainActivity : Activity() {
         val pending = ScheduleData.getLessonsForDay(selectedDay).mapNotNull { lesson ->
             val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
             val taskText = prefs.getString(key, "").orEmpty().trim()
-            if (taskText.isNotBlank() && !prefs.getBoolean("\${key}_done", false)) Triple(lesson, key, taskText) else null
+            if (taskText.isNotBlank() && !prefs.getBoolean("${key}_done", false)) Triple(lesson, key, taskText) else null
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1649,7 +1649,7 @@ class MainActivity : Activity() {
             text = if (pending.isEmpty()) {
                 "На этот день пока нет записанных невыполненных заданий. Добавь ДЗ в карточке нужного урока — оно появится здесь."
             } else {
-                "Все задания на \${ScheduleData.dayFullName(selectedDay).lowercase()} в одном месте. Отмечай готовое — прогресс сохранится автоматически."
+                "Все задания на ${ScheduleData.dayFullName(selectedDay).lowercase()} в одном месте. Отмечай готовое — прогресс сохранится автоматически."
             }
             setTextColor(Color.parseColor("#D8D1F0"))
             textSize = 13f
@@ -1658,7 +1658,7 @@ class MainActivity : Activity() {
         })
         pending.forEach { (lesson, key, taskText) ->
             content.addView(CheckBox(this).apply {
-                text = "\${ScheduleData.subjectEmoji(lesson.subject)} \${lesson.subject} · $taskText"
+                text = "${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject} · $taskText"
                 maxLines = 3
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 textSize = 12f
@@ -1666,10 +1666,10 @@ class MainActivity : Activity() {
                 buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9B8CFF"))
                 setPadding(0, dp(7), 0, dp(7))
                 setOnCheckedChangeListener { _, checked ->
-                    prefs.edit().putBoolean("\${key}_done", checked).apply()
+                    prefs.edit().putBoolean("${key}_done", checked).apply()
                     updateHomeworkSummary()
                     refreshStreakAndWidget()
-                    if (checked) Toast.makeText(this@MainActivity, "✓ \${lesson.subject}: готово", Toast.LENGTH_SHORT).show()
+                    if (checked) Toast.makeText(this@MainActivity, "✓ ${lesson.subject}: готово", Toast.LENGTH_SHORT).show()
                 }
             })
             content.addView(View(this).apply {
@@ -1737,15 +1737,15 @@ class MainActivity : Activity() {
         })
         fun searchWith(engine: String) {
             val query = buildString {
-                append("ГДЗ \${grade.text.toString().trim().ifBlank { "5" }} класс ")
+                append("ГДЗ ${grade.text.toString().trim().ifBlank { "5" }} класс ")
                 append(subjectSpinner.selectedItem?.toString().orEmpty())
-                if (author.text.isNotBlank()) append(" \${author.text.toString().trim()}")
-                if (page.text.isNotBlank()) append(" страница \${page.text.toString().trim()}")
-                if (exercise.text.isNotBlank()) append(" номер задания \${exercise.text.toString().trim()}")
+                if (author.text.isNotBlank()) append(" ${author.text.toString().trim()}")
+                if (page.text.isNotBlank()) append(" страница ${page.text.toString().trim()}")
+                if (exercise.text.isNotBlank()) append(" номер задания ${exercise.text.toString().trim()}")
                 append(" решение с объяснением")
             }
-            val url = if (engine == "yandex") "https://yandex.ru/search/?text=\${Uri.encode(query)}"
-                else "https://www.google.com/search?q=\${Uri.encode(query)}"
+            val url = if (engine == "yandex") "https://yandex.ru/search/?text=${Uri.encode(query)}"
+                else "https://www.google.com/search?q=${Uri.encode(query)}"
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             } catch (_: Exception) {
