@@ -1421,7 +1421,7 @@ class MainActivity : Activity() {
                 setColor(Color.parseColor(if (isActiveLesson) "#805C4BC0" else if (isFinishedLesson) "#503D8B68" else "#CC2A2448"))
                 setStroke(dp(1), Color.parseColor(if (isActiveLesson) "#D6B6A0FF" else if (isFinishedLesson) "#887DE5B6" else "#667E70B8"))
             }
-            card.addView(TextView(this).apply {
+            val lessonStateView = TextView(this).apply {
                 text = lessonState
                 setTextColor(Color.parseColor(if (isActiveLesson) "#E5D9FF" else if (isFinishedLesson) "#9AE6C2" else "#B9B0D5"))
                 textSize = 10f
@@ -1437,7 +1437,9 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(9) }
-            })
+            }
+            lessonStateView.visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_STATUS, true)) View.VISIBLE else View.GONE
+            card.addView(lessonStateView)
             val lessonProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = 0
@@ -1451,6 +1453,7 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
                 ).apply { bottomMargin = dp(10) }
             }
+            lessonProgressBar.visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_PROGRESS, true)) View.VISIBLE else View.GONE
             card.addView(lessonProgressBar)
             lessonProgressBar.post {
                 android.animation.ObjectAnimator.ofInt(lessonProgressBar, "progress", 0, lessonProgress).apply {
@@ -1460,7 +1463,8 @@ class MainActivity : Activity() {
                 }
             }
 
-            val expandedInitially = prefs.getBoolean("${key}_expanded", true)
+            val expandedInitially = prefs.getBoolean("${key}_expanded",
+                !prefs.getBoolean(KEY_COLLAPSE_HOMEWORK_DETAILS, false))
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (expandedInitially) View.VISIBLE else View.GONE
@@ -2603,6 +2607,9 @@ class MainActivity : Activity() {
         val showNextLesson = settingSwitch("Показывать карточку следующего урока", KEY_SHOW_NEXT_LESSON, true)
         val showBreakProgress = settingSwitch("Показывать прогресс перемены", KEY_SHOW_BREAK_PROGRESS, true)
         val showAvatar = settingSwitch("Показывать аватар в шапке", KEY_SHOW_AVATAR, true)
+        val showLessonStatus = settingSwitch("Показывать статус урока", KEY_SHOW_LESSON_STATUS, true)
+        val showLessonProgress = settingSwitch("Показывать полоску прогресса урока", KEY_SHOW_LESSON_PROGRESS, true)
+        val collapseHomeworkDetails = settingSwitch("Сворачивать блок ДЗ при открытии дня", KEY_COLLAPSE_HOMEWORK_DETAILS, false)
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
         val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
         val haptics = settingSwitch("Виброотклик при нажатиях", KEY_HAPTICS, true)
@@ -2666,6 +2673,7 @@ class MainActivity : Activity() {
                     .remove(KEY_SHOW_STREAK).remove(KEY_SHOW_HOMEWORK_SUMMARY).remove(KEY_SHOW_NEXT_LESSON)
                     .remove(KEY_SHOW_BREAK_PROGRESS).remove(KEY_SHOW_AVATAR)
                     .remove(KEY_CARD_FLOAT).remove(KEY_PRESS_ANIMATIONS).remove(KEY_ANIMATION_SPEED)
+                    .remove(KEY_SHOW_LESSON_STATUS).remove(KEY_SHOW_LESSON_PROGRESS).remove(KEY_COLLAPSE_HOMEWORK_DETAILS)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
@@ -2696,6 +2704,9 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_CARD_FLOAT, floatingCards.isChecked)
                     .putBoolean(KEY_PRESS_ANIMATIONS, pressAnimations.isChecked)
                     .putInt(KEY_ANIMATION_SPEED, animationSpeedValues[animationSpeedSpinner.selectedItemPosition])
+                    .putBoolean(KEY_SHOW_LESSON_STATUS, showLessonStatus.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_PROGRESS, showLessonProgress.isChecked)
+                    .putBoolean(KEY_COLLAPSE_HOMEWORK_DETAILS, collapseHomeworkDetails.isChecked)
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
@@ -2747,6 +2758,9 @@ class MainActivity : Activity() {
         const val KEY_CARD_FLOAT = "settings_card_float"
         const val KEY_PRESS_ANIMATIONS = "settings_press_animations"
         const val KEY_ANIMATION_SPEED = "settings_animation_speed"
+        const val KEY_SHOW_LESSON_STATUS = "settings_show_lesson_status"
+        const val KEY_SHOW_LESSON_PROGRESS = "settings_show_lesson_progress"
+        const val KEY_COLLAPSE_HOMEWORK_DETAILS = "settings_collapse_homework_details"
     }
 
     private fun applyPersonalizationSettings() {
