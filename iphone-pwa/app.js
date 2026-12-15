@@ -29,23 +29,28 @@ $("editDayBtn").onclick=openEditor;$("addLessonBtn").onclick=()=>{if(editBuffer.
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{let g=b.dataset.tab==="gdz";$("scheduleView").hidden=g;$("gdzView").hidden=!g;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b))});
 $("gdzSubject").innerHTML=subjects().map(s=>`<option>${esc(s)}</option>`).join("");let lastGdzUrl="";
 function searchGdz(){
- const s=$("gdzSubject").value,b=$("gdzBook").value.trim(),t=$("gdzTask").value.trim();
- if(!t){$("gdzTask").focus();$("gdzResults").innerHTML='<div class="empty">Введи номер задания или страницы.</div>';return}
- const q=["ГДЗ 5 класс",s,b,t,"ответы"].filter(Boolean).join(" ");
- const yandex=(query)=>"https://yandex.ru/search/?text="+encodeURIComponent(query);
- const google=(query)=>"https://www.google.com/search?q="+encodeURIComponent(query);
- const providers=[
-  ["Поиск на ГДЗ.ру",yandex("site:gdz.ru "+s+" "+b+" "+t)],
-  ["Поиск на Решак",yandex("site:reshak.ru "+s+" "+b+" "+t)],
-  ["Яндекс — все решения",yandex(q)],
-  ["Google — все решения",google(q)]
+ const subject=$("gdzSubject").value.trim();
+ const book=$("gdzBook").value.trim();
+ const task=$("gdzTask").value.trim();
+ const results=$("gdzResults");
+ if(!task){
+   results.innerHTML='<div class="empty">Сначала введи номер упражнения или страницы.</div>';
+   $("gdzTask").focus();
+   return;
+ }
+ const query=["ГДЗ 5 класс",subject,book,task,"решение"].filter(Boolean).join(" ");
+ const enc=encodeURIComponent(query);
+ const sources=[
+  {name:"ГДЗ.ру",hint:"Поиск только по gdz.ru",url:"https://yandex.ru/search/?text="+encodeURIComponent("site:gdz.ru "+query),icon:"✦"},
+  {name:"Решак",hint:"Поиск ответов на Reshak.ru",url:"https://yandex.ru/search/?text="+encodeURIComponent("site:reshak.ru "+query),icon:"✓"},
+  {name:"Яндекс",hint:"Общий поиск решений",url:"https://yandex.ru/search/?text="+enc,icon:"Я"},
+  {name:"Google",hint:"Дополнительные результаты",url:"https://www.google.com/search?q="+enc,icon:"G"},
+  {name:"Bing",hint:"Ещё один поисковик",url:"https://www.bing.com/search?q="+enc,icon:"B"}
  ];
- lastGdzUrl=providers[2][1];
- $("gdzResults").innerHTML='<div class="gdz-result-title">Результаты по твоему заданию</div>'+providers.map((p,i)=>'<a class="gdz-result" href="'+p[1]+'" target="_blank" rel="noopener noreferrer"><span class="gdz-result-icon">'+(i===0?'✦':i===1?'✓':i===2?'⌕':'↗')+'</span><span><strong>'+p[0]+'</strong><small>'+esc(s+" · "+t+(b?" · "+b:""))+'</small></span><span class="gdz-arrow">›</span></a>').join('')+'<p class="muted small">Откроется поиск с уже подставленным предметом и номером задания. Если один источник не найдёт ответ, попробуй следующий.</p>';
- $("gdzEmbedWrap").hidden=true;
+ results.innerHTML='<div class="gdz-result-title">Выбери источник для поиска</div>'+sources.map(p=>'<a class="gdz-result" href="'+p.url+'" target="_self" rel="noopener"><span class="gdz-result-icon">'+p.icon+'</span><span><strong>'+p.name+'</strong><small>'+p.hint+'</small></span><span class="gdz-arrow">›</span></a>').join("")+'<p class="muted small">Запрос: '+esc(query)+'. Если ответ не найден, попробуй другой источник или уточни автора учебника.</p>';
 }
 
-$("gdzSearchBtn").onclick=searchGdz;$("gdzTask").onkeydown=e=>{if(e.key==="Enter")searchGdz()};$("openGdzExternal").onclick=()=>{if(lastGdzUrl)window.open(lastGdzUrl,"_blank","noopener")};
+$("gdzSearchBtn").onclick=searchGdz;$("gdzTask").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchGdz()}};
 let notified=load("s5v_notified",{});async function enableNotifications(){if(!("Notification"in window)){alert("Этот браузер не поддерживает уведомления.");return}let p=await Notification.requestPermission();$("notificationStatus").textContent=p==="granted"?"Разрешены · напоминания при открытом приложении":"Разрешение не получено";if(p==="granted")checkReminders()}
 $("enableNotifications").onclick=enableNotifications;
 async function notify(title,body){try{if("serviceWorker"in navigator){let reg=await navigator.serviceWorker.ready;await reg.showNotification(title,{body,icon:"./icon.svg",badge:"./icon.svg",tag:"5v-reminder"})}else new Notification(title,{body})}catch(e){console.warn("Notification error",e)}}
