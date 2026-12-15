@@ -36,3 +36,26 @@ body.compact .lesson{padding:8px 10px;border-radius:15px;gap:8px}body.compact .l
 .gdz-form .field-label{margin-top:7px}
 .gdz-form .primary-btn{margin-top:5px}
 @media(max-width:390px){.week-nav{gap:4px}.week-nav .secondary-btn{padding:8px 7px;font-size:9px}.head-actions .search{width:36vw}.section-head h2{font-size:19px}}
+
+/* visual refresh: clearer hierarchy, touch targets and soft motion */
+:root{--accent:#c5b2ff;--accent2:#8d70f2}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;transition:transform .18s ease,filter .18s ease,background .18s ease}
+button:active{transform:scale(.975)}
+.topbar{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:8;background:rgba(17,14,34,.78)}
+.brand-icon{box-shadow:0 0 24px rgba(173,145,255,.32);animation:brandFloat 4s ease-in-out infinite}
+.hero{position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:190px;height:190px;right:-75px;top:-105px;border-radius:50%;background:radial-gradient(circle,rgba(190,165,255,.22),transparent 70%);pointer-events:none}
+.main-tab{min-height:44px}
+.main-tab.active{box-shadow:0 7px 22px rgba(126,98,220,.2)}
+.lesson-card,.homework-item,.gdz-result{transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.lesson-card:active,.homework-item:active{transform:scale(.99)}
+.primary-btn{min-height:46px;box-shadow:0 9px 24px rgba(117,88,220,.22)}
+.field-label{letter-spacing:.035em}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.gdz-result{min-height:62px;padding:13px 14px}
+.gdz-result-icon{width:38px;height:38px;font-size:16px}
+.gdz-result:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.14)}
+footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@keyframes brandFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
