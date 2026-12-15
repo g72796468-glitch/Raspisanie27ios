@@ -26,6 +26,8 @@
         <div class="progress-track"><div id="dayProgress"></div></div>
         <div class="hero-bottom"><span id="lessonCount">0 уроков</span><span id="progressLabel">План на день</span></div>
       </section>
+      <nav class="main-tabs" aria-label="Разделы"><button class="main-tab active" data-tab="schedule">Расписание</button><button class="main-tab" data-tab="gdz">ГДЗ</button></nav>
+      <div id="scheduleView">
       <nav class="day-picker" id="dayPicker" aria-label="Дни недели"></nav>
       <section class="section-head"><div><div class="eyebrow">ПЛАН УРОКОВ</div><h2>Занятия</h2></div><label class="search"><span>⌕</span><input id="searchInput" type="search" placeholder="Найти урок" aria-label="Найти урок"></label></section>
       <section id="lessonList" class="lesson-list"></section>
@@ -34,6 +36,18 @@
         <p class="muted" id="homeworkHint">Записывай задания и отмечай выполненные.</p>
         <div id="homeworkList" class="homework-list"></div>
         <button class="primary-btn" id="addHomeworkBtn">＋ Добавить домашнее задание</button>
+      </section>
+      </div>
+      <section id="gdzView" class="gdz-view" hidden>
+        <section class="gdz-intro glass"><div class="eyebrow">ПОМОЩНИК ПО УЧЁБЕ</div><h2>Найти решение</h2><p class="muted">Выбери предмет, укажи учебник и номер задания. Подберём поисковые ссылки на готовые решения.</p></section>
+        <section class="gdz-form glass">
+          <label class="field-label" for="gdzSubject">Предмет</label><select id="gdzSubject"></select>
+          <label class="field-label" for="gdzBook">Учебник или автор <span class="optional">(необязательно)</span></label><input id="gdzBook" type="text" maxlength="120" placeholder="Например: Виленкин, Математика">
+          <label class="field-label" for="gdzTask">Номер задания / страницы</label><input id="gdzTask" type="text" maxlength="40" placeholder="Например: 325 или страница 78">
+          <button class="primary-btn" id="gdzSearchBtn">⌕ Найти ГДЗ</button>
+          <div id="gdzResults" class="gdz-results" aria-live="polite"><div class="empty">Заполни номер задания — появятся варианты поиска.</div></div>
+        </section>
+        <p class="muted gdz-note">Ответы загружаются с внешних сайтов. Сейчас приложение подбирает ссылки; показать чужие страницы прямо внутри приложения без разрешённого API или встроенного браузера нельзя.</p>
       </section>
     </main>
     <footer><span>✦ Schedule 5V</span><span>Сохраняется на этом устройстве</span></footer>

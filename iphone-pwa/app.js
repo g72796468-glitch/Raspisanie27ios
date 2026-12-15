@@ -30,3 +30,27 @@ function renderHomework(){const day=dateKey(dateFor(selectedDay)),items=homework
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function openHomework(){const subjects=[...new Set(Object.values(schedule).flat().map(x=>x[0]))].sort((a,b)=>a.localeCompare(b,"ru"));$("hwSubject").innerHTML=subjects.map(s=>`<option>${escapeHtml(s)}</option>`).join("");$("hwDate").value=dateKey(dateFor(selectedDay));$("homeworkDialog").showModal()}
 $("addHomeworkBtn").addEventListener("click",openHomework);$("homeworkForm").addEventListener("submit",e=>{if(e.submitter?.id!=="saveHomeworkBtn")return;e.preventDefault();const text=$("hwText").value.trim();if(!text)return;homework.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),subject:$("hwSubject").value,text,date:$("hwDate").value,done:false});save();$("homeworkDialog").close();$("hwText").value="";renderHomework()});$("settingsBtn").addEventListener("click",()=>{$("themeSelect").value=settings.theme;$("motionToggle").checked=settings.motion;$("compactToggle").checked=settings.compact;$("settingsDialog").showModal()});$("themeSelect").addEventListener("change",()=>{settings.theme=$("themeSelect").value;applySettings()});$("motionToggle").addEventListener("change",()=>{settings.motion=$("motionToggle").checked;applySettings()});$("compactToggle").addEventListener("change",()=>{settings.compact=$("compactToggle").checked;applySettings()});function applySettings(){document.body.dataset.theme=settings.theme;document.body.classList.toggle("no-motion",!settings.motion);document.body.classList.toggle("compact",!!settings.compact);save()}$("searchInput").addEventListener("input",render);applySettings();render();setInterval(()=>{if(selectedDay===dayNum())render()},30000);if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+
+/* GDZ section */
+const gdzSubjects=[...new Set(Object.values(schedule).flat().map(x=>x[0]))].sort((a,b)=>a.localeCompare(b,"ru"));
+$("gdzSubject").innerHTML=gdzSubjects.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+  const isGdz=btn.dataset.tab==="gdz";
+  $("scheduleView").hidden=isGdz;
+  $("gdzView").hidden=!isGdz;
+  document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===btn));
+  if(isGdz)$("gdzTask").focus({preventScroll:true});
+}));
+function runGdzSearch(){
+  const subject=$("gdzSubject").value.trim(),book=$("gdzBook").value.trim(),task=$("gdzTask").value.trim();
+  if(!task){$("gdzTask").focus();$("gdzResults").innerHTML='<div class="empty">Сначала введи номер задания или страницу.</div>';return}
+  const query=[ "ГДЗ 5 класс",subject,book,task].filter(Boolean).join(" ");
+  const sources=[
+    {name:"Поиск ГДЗ на GDZ.ru",q:query+" site:gdz.ru"},
+    {name:"Поиск решений на Reshak.ru",q:query+" site:reshak.ru"},
+    {name:"Найти другие варианты",q:query+" ответы"}
+  ];
+  $("gdzResults").innerHTML='<div class="gdz-result-title">Варианты поиска</div>'+sources.map((x,i)=>'<a class="gdz-result" href="https://yandex.ru/search/?text='+encodeURIComponent(x.q)+'" target="_blank" rel="noopener"><span class="gdz-result-icon">'+(i===2?'⌕':'↗')+'</span><span><strong>'+escapeHtml(x.name)+'</strong><small>'+escapeHtml(subject+' · '+task)+'</small></span><span class="gdz-arrow">›</span></a>').join("");
+}
+$("gdzSearchBtn").addEventListener("click",runGdzSearch);
+$("gdzTask").addEventListener("keydown",e=>{if(e.key==="Enter")runGdzSearch()});
