@@ -78,3 +78,16 @@ footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 .day-btn.active{background:linear-gradient(145deg,rgba(174,147,255,.28),rgba(115,89,200,.14));border-color:rgba(197,178,255,.4)}
 .primary-btn{background:linear-gradient(110deg,#9b7cf2,#7254cf 65%,#5f48b7);box-shadow:0 9px 26px rgba(112,82,204,.3)}
 @media(min-width:650px){.hero,.homework-panel,.gdz-intro,.gdz-form{border-radius:28px}.lesson-list{gap:10px}}
+
+/* Homework controls + backup tools */
+.hw-progress{display:flex;align-items:center;gap:10px;margin:12px 0 10px}
+.hw-progress-track{height:7px;flex:1;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.1)}
+#hwProgressFill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#79dcc6,#bda8ff);box-shadow:0 0 12px rgba(151,213,208,.3);transition:width .35s ease}
+#hwProgressText{min-width:34px;text-align:right;font-size:10px;color:var(--accent);font-weight:800;font-variant-numeric:tabular-nums}
+.hw-filters{display:flex;gap:6px;margin:0 0 12px}
+.hw-filter{flex:1;border:1px solid var(--line);border-radius:11px;padding:9px 8px;background:rgba(255,255,255,.035);color:var(--muted);font:inherit;font-size:10px;font-weight:800}
+.hw-filter.active{border-color:rgba(197,178,255,.42);background:rgba(157,129,235,.2);color:var(--text)}
+.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.backup-actions .secondary-btn{min-height:42px}
+.settings-block{border-radius:15px}
+@media(min-width:650px){.homework-panel{padding:21px}.hw-filters{max-width:380px}}
