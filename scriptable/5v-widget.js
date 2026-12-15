@@ -17,7 +17,7 @@ data=data||fallback;const now=new Date(),day=dayNum(now),lessons=data.lessons[St
 let current=-1,next=-1,done=0;
 for(let i=0;i<lessons.length;i++){const slot=times[i];if(!slot)continue;const a=mins(slot[0]),b=mins(slot[1]);if(nowM>=a&&nowM<=b)current=i;if(nowM<a&&next<0)next=i;if(nowM>b)done++}
 if(current>=0)next=current;
-const progress=lessons.length?Math.min(1,done/lessons.length):1;
+let progress=lessons.length?Math.min(1,done/lessons.length):1;if(current>=0){const slot=times[current];progress=(current+Math.max(0,Math.min(1,(nowM-mins(slot[0]))/(mins(slot[1])-mins(slot[0])))))/lessons.length;}
 const header=w.addStack();header.centerAlignContent();
 const logo=header.addStack();logo.size=new Size(30,30);logo.cornerRadius=10;logo.backgroundColor=new Color("#8065D5");logo.centerAlignContent();const star=logo.addText("✦");star.font=Font.boldSystemFont(17);star.textColor=new Color("#FFFFFF");
 header.addSpacer(8);const heading=header.addStack();heading.layoutVertically();addText(heading,"РАСПИСАНИЕ 5В",9,C.muted,true);heading.addSpacer(2);addText(heading,fmt(now),12,C.text,true);header.addSpacer();
@@ -26,10 +26,10 @@ w.addSpacer(11);
 const card=w.addStack();card.layoutVertically();card.backgroundColor=new Color(C.panel,0.88);card.cornerRadius=17;card.setPadding(11,12,10,12);
 const label=card.addStack();label.centerAlignContent();const dot=label.addText("●");dot.font=Font.systemFont(7);dot.textColor=new Color(current>=0?C.accent2:C.accent);label.addSpacer(5);addText(label,current>=0?"СЕЙЧАС":"БЛИЖАЙШИЙ УРОК",8,current>=0?C.accent2:C.accent,true);
 card.addSpacer(5);
-if(current>=0){addText(card,lessons[current][0],17,C.text,true);card.addSpacer(3);addText(card,(lessons[current][1]||"Кабинет не указан")+"  ·  до "+times[current][1],9,C.muted)}
+if(current>=0){addText(card,lessons[current][0],17,C.text,true);card.addSpacer(3);addText(card,(lessons[current][1]||"Кабинет не указан")+"  ·  до "+times[current][1]+" · "+Math.max(0,mins(times[current][1])-nowM)+" мин.",9,C.muted)}
 else if(next>=0){addText(card,lessons[next][0],17,C.text,true);card.addSpacer(3);addText(card,(lessons[next][1]||"Кабинет не указан")+"  ·  начало "+times[next][0],9,C.muted)}
 else{addText(card,day>5?"Сегодня выходной ✨":"Все уроки закончились ✨",15,C.text,true);card.addSpacer(3);addText(card,"Можно немного отдохнуть",9,C.muted)}
-card.addSpacer(9);const progressRow=card.addStack();progressRow.centerAlignContent();const track=progressRow.addStack();track.size=new Size(0,5);track.cornerRadius=3;track.backgroundColor=new Color(C.line,0.13);track.layoutHorizontally();const fill=track.addStack();fill.size=new Size(Math.max(2,118*progress),5);fill.cornerRadius=3;fill.backgroundColor=new Color(C.accent);progressRow.addSpacer(7);addText(progressRow,Math.round(progress*100)+"% дня",8,C.muted);
+card.addSpacer(9);const progressRow=card.addStack();progressRow.centerAlignContent();const track=progressRow.addStack();track.size=new Size(118,5);track.cornerRadius=3;track.backgroundColor=new Color(C.line,0.13);track.layoutHorizontally();const fill=track.addStack();fill.size=new Size(Math.max(2,118*progress),5);fill.cornerRadius=3;fill.backgroundColor=new Color(C.accent);progressRow.addSpacer(7);addText(progressRow,Math.round(progress*100)+"% дня",8,C.muted);
 w.addSpacer(9);
 const nextTitle=w.addStack();addText(nextTitle,"ДАЛЬШЕ ПО РАСПИСАНИЮ",8,C.muted,true);nextTitle.addSpacer();addText(nextTitle,"ОТКРЫТЬ ↗",8,C.accent,true);
 w.addSpacer(5);
