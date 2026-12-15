@@ -1,0 +1,28 @@
+name: iPhone PWA check
+on:
+  pull_request:
+    paths:
+      - "iphone-pwa/**"
+      - ".github/workflows/iphone-pwa-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "iphone-pwa/**"
+      - ".github/workflows/iphone-pwa-check.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check iphone-pwa/app.js
+      - name: Check required PWA files
+        run: |
+          test -s iphone-pwa/index.html
+          test -s iphone-pwa/styles.css
+          test -s iphone-pwa/app.js
+          test -s iphone-pwa/manifest.webmanifest
+          test -s iphone-pwa/sw.js
