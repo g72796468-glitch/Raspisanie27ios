@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private var dashboardHomeworkTv: TextView? = null
     private var dashboardProgressTv: TextView? = null
     private var dashboardProgressBar: ProgressBar? = null
+    private var weeklyDashboardView: View? = null
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
     private var heroStatusCardView: View? = null
@@ -99,14 +100,22 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_KEEP_SCREEN_ON, false)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
 
         try {
-            selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
+            val preferredStartDay = if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean(KEY_START_TODAY, false)) Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+                else ScheduleData.getDefaultDisplayDay()
+            selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, preferredStartDay)
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
-                setPadding(dp(14), dp(22), dp(14), dp(14))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+                    themedColor("#090A14"), themedColor("#17132B"), themedColor("#0B1020")
+                ))
+                setPadding(dp(12), dp(12), dp(12), dp(10))
             }
 
             val header = LinearLayout(this).apply {
@@ -124,8 +133,11 @@ class MainActivity : Activity() {
             val titleTv = TextView(this).apply {
                 text = "Расписание"
                 setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 23f
-                letterSpacing = -0.025f
+                textSize = 19f
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                letterSpacing = -0.035f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -135,7 +147,8 @@ class MainActivity : Activity() {
             val depText = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
 
             departureBtn = Button(this).apply {
-                text = "↗ Выход $depText"
+                text = "↗ $depText"
+                maxLines = 1
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
@@ -290,7 +303,13 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#D8CCFF"))
                 background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(4) }
-                setOnClickListener { startActivity(Intent(this@MainActivity, HomeworkActivity::class.java)) }
+                setOnClickListener {
+                    animate().scaleX(0.96f).scaleY(0.96f).setDuration(90L).withEndAction {
+                        startActivity(Intent(this@MainActivity, HomeworkActivity::class.java))
+                        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
+                        animate().scaleX(1f).scaleY(1f).setDuration(180L).start()
+                    }.start()
+                }
             }
             mainNavigation.addView(scheduleTab)
             mainNavigation.addView(homeworkTab)
@@ -499,6 +518,7 @@ class MainActivity : Activity() {
                 ).apply { topMargin = dp(10) }
             }
             dashboard.addView(dashboardProgressBar)
+            weeklyDashboardView = dashboard
             root.addView(dashboard)
             animateEntrance(dashboard, 300L, 16)
             addPressAnimation(dashboard)
@@ -628,13 +648,33 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             appRoot = root
+            // Закреплённая нижняя навигация: вкладки всегда доступны и не прокручиваются вместе с уроками.
+            root.removeView(mainNavigation)
+            mainNavigation.layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(56)
+            ).apply {
+                marginStart = dp(10)
+                marginEnd = dp(10)
+                topMargin = dp(5)
+                bottomMargin = dp(8)
+            }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
                 isVerticalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
                 addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            setContentView(pageScroll)
+            val screenShell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.TRANSPARENT)
+            }
+            screenShell.addView(pageScroll, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            ))
+            screenShell.addView(mainNavigation)
+            setContentView(screenShell)
             applyThemeToViewTree(root)
+            applyPersonalizationSettings()
             startAmbientAnimation(root)
             avatarView?.let { startAvatarPulse(it) }
             root.alpha = 0f
@@ -776,6 +816,7 @@ class MainActivity : Activity() {
     }
 
     private fun addPressAnimation(view: View) {
+        if (!getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_PRESS_ANIMATIONS, true)) return
         view.isHapticFeedbackEnabled = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_HAPTICS, true)
         view.setOnTouchListener { target, event ->
@@ -803,12 +844,13 @@ class MainActivity : Activity() {
 
     private fun startCardMotionAnimations() {
         stopCardMotionAnimations()
-        if (!animationsEnabled()) return
+        if (!animationsEnabled() || !getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(KEY_CARD_FLOAT, true)) return
         motionTargets.forEachIndexed { index, target ->
             val view = target.first
             val isBadge = target.second
             val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-                duration = if (isBadge) 2100L + (index % 4) * 170L else 3200L + (index % 5) * 190L
+                duration = animationDuration(if (isBadge) 2100L + (index % 4) * 170L else 3200L + (index % 5) * 190L)
                 startDelay = (index % 7) * 95L
                 repeatCount = ValueAnimator.INFINITE
                 repeatMode = ValueAnimator.REVERSE
@@ -838,7 +880,7 @@ class MainActivity : Activity() {
         heroPulseAnimator?.cancel()
         if (!animationsEnabled()) return
         heroPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 2600L
+            duration = animationDuration(2600L)
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             addUpdateListener { animation ->
@@ -860,7 +902,7 @@ class MainActivity : Activity() {
             return
         }
         avatarPulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 3400L
+            duration = animationDuration(3400L)
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             interpolator = android.view.animation.AccelerateDecelerateInterpolator()
@@ -886,7 +928,7 @@ class MainActivity : Activity() {
         val aurora = AuroraDrawable(theme)
         view.background = aurora
         ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 14_000L
+            duration = animationDuration(14_000L)
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
             addUpdateListener { animation -> aurora.setPhase(animation.animatedValue as Float) }
@@ -1010,7 +1052,9 @@ class MainActivity : Activity() {
 
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
-        animateProgress(timelineProgressBar, progressPercent)
+        val dayFinished = realDow == selectedDay && lessons.isNotEmpty() && nowMin >= lessons.last().endMin
+        timelineProgressBar?.visibility = if (dayFinished || lessons.isEmpty()) View.GONE else View.VISIBLE
+        if (!dayFinished && lessons.isNotEmpty()) animateProgress(timelineProgressBar, progressPercent)
         updateBreakBar()
         updateNextLessonCard()
     }
@@ -1044,11 +1088,12 @@ class MainActivity : Activity() {
         if (lessons.size < 2 || !isToday) {
             breakStatusTv?.text = if (lessons.size < 2) "☕ Перемены" else "☕ Перемены сегодня"
             breakRemainingTv?.text = if (lessons.size < 2) "Нет уроков" else "По расписанию"
-            animateProgress(breakProgressBar, 0)
+            breakProgressBar?.visibility = View.GONE
             return
         }
         val currentBreak = lessons.zipWithNext().firstOrNull { (a, b) -> now in a.endMin until b.startMin }
         if (currentBreak != null) {
+            breakProgressBar?.visibility = View.VISIBLE
             val (previous, next) = currentBreak
             val duration = maxOf(1, next.startMin - previous.endMin)
             val elapsed = (now - previous.endMin).coerceIn(0, duration)
@@ -1061,6 +1106,7 @@ class MainActivity : Activity() {
         }
         val nextPair = lessons.zipWithNext().firstOrNull { (_, next) -> now < next.startMin }
         if (nextPair != null) {
+            breakProgressBar?.visibility = View.VISIBLE
             val (previous, _) = nextPair
             breakStatusTv?.text = "☕ Следующая перемена после ${previous.number} урока"
             breakRemainingTv?.text = "Впереди"
@@ -1068,8 +1114,7 @@ class MainActivity : Activity() {
         } else {
             breakStatusTv?.text = "✨ Перемены закончились"
             breakRemainingTv?.text = "До завтра"
-            animateProgress(breakProgressBar, 100)
-            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+            breakProgressBar?.visibility = View.GONE
         }
     }
 
@@ -1163,14 +1208,23 @@ class MainActivity : Activity() {
                             .getBoolean(KEY_HAPTICS, true)) {
                         performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
+                    val movingForward = days.indexOf(dow) > days.indexOf(selectedDay)
                     selectedDay = dow
                     renderTabs()
                     renderLessons()
                     val content = lessonsContainer
-                    content?.alpha = 0f
-                    content?.translationY = dp(8).toFloat()
-                    content?.animate()?.alpha(1f)?.translationY(0f)?.setDuration(260L)
-                        ?.setInterpolator(android.view.animation.DecelerateInterpolator())?.start()
+                    if (animationsEnabled()) {
+                        content?.animate()?.cancel()
+                        content?.alpha = 0f
+                        content?.translationX = (if (movingForward) dp(18) else -dp(18)).toFloat()
+                        content?.scaleX = 0.985f
+                        content?.animate()?.alpha(1f)?.translationX(0f)?.scaleX(1f)?.setDuration(320L)
+                            ?.setInterpolator(android.view.animation.DecelerateInterpolator())?.start()
+                    } else {
+                        content?.alpha = 1f
+                        content?.translationX = 0f
+                        content?.scaleX = 1f
+                    }
                     updateTimelineBar()
                     updateHomeworkSummary()
                 }
@@ -1317,7 +1371,9 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#A6A0BC"))
                 textSize = 11f
                 setPadding(0, dp(3), 0, 0)
+                visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_TIME, true)) View.VISIBLE else View.GONE
             })
+            lessonNumber.visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_NUMBER, true)) View.VISIBLE else View.GONE
             lessonHeader.addView(lessonNumber)
             lessonHeader.addView(lessonTitleColumn)
             if (lesson.roomOrNote.isNotBlank() && getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
@@ -1354,29 +1410,30 @@ class MainActivity : Activity() {
                 isToday -> "◷  НАЧНЁТСЯ ЧЕРЕЗ ${formatRemaining(lesson.startMin - now)}"
                 else -> "✦  В РАСПИСАНИИ"
             }
+            val highlightCurrentLesson = prefs.getBoolean(KEY_HIGHLIGHT_ACTIVE_LESSON, true)
             val accentTop = when {
-                isActiveLesson -> "#F04D3F86"
+                isActiveLesson && highlightCurrentLesson -> "#F04D3F86"
                 isFinishedLesson -> "#B52B6657"
                 else -> "#C5323159"
             }
             val accentBottom = when {
-                isActiveLesson -> "#F0161734"
+                isActiveLesson && highlightCurrentLesson -> "#F0161734"
                 isFinishedLesson -> "#D10D201F"
                 else -> "#ED101426"
             }
             val accentStroke = when {
-                isActiveLesson -> "#D6B6A0FF"
+                isActiveLesson && highlightCurrentLesson -> "#D6B6A0FF"
                 isFinishedLesson -> "#887DE5B6"
                 else -> "#777F72B8"
             }
             card.background = glassBox(accentTop, accentBottom, accentStroke, 26)
-            card.elevation = dp(if (isActiveLesson) 9 else 4).toFloat()
+            card.elevation = dp(if (isActiveLesson && highlightCurrentLesson) 9 else 4).toFloat()
             lessonNumber.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.parseColor(if (isActiveLesson) "#805C4BC0" else if (isFinishedLesson) "#503D8B68" else "#CC2A2448"))
                 setStroke(dp(1), Color.parseColor(if (isActiveLesson) "#D6B6A0FF" else if (isFinishedLesson) "#887DE5B6" else "#667E70B8"))
             }
-            card.addView(TextView(this).apply {
+            val lessonStateView = TextView(this).apply {
                 text = lessonState
                 setTextColor(Color.parseColor(if (isActiveLesson) "#E5D9FF" else if (isFinishedLesson) "#9AE6C2" else "#B9B0D5"))
                 textSize = 10f
@@ -1392,7 +1449,9 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(9) }
-            })
+            }
+            lessonStateView.visibility = if (prefs.getBoolean(KEY_SHOW_LESSON_STATUS, true)) View.VISIBLE else View.GONE
+            card.addView(lessonStateView)
             val lessonProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = 0
@@ -1406,16 +1465,24 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
                 ).apply { bottomMargin = dp(10) }
             }
+            // Progress is meaningful only while a lesson is running.
+            // Finished lessons keep their compact completion badge without a full green bar.
+            lessonProgressBar.visibility = if (
+                prefs.getBoolean(KEY_SHOW_LESSON_PROGRESS, true) && isActiveLesson
+            ) View.VISIBLE else View.GONE
             card.addView(lessonProgressBar)
-            lessonProgressBar.post {
-                android.animation.ObjectAnimator.ofInt(lessonProgressBar, "progress", 0, lessonProgress).apply {
-                    duration = 720L
-                    interpolator = android.view.animation.DecelerateInterpolator()
-                    start()
+            if (isActiveLesson && lessonProgressBar.visibility == View.VISIBLE) {
+                lessonProgressBar.post {
+                    android.animation.ObjectAnimator.ofInt(lessonProgressBar, "progress", 0, lessonProgress).apply {
+                        duration = 720L
+                        interpolator = android.view.animation.DecelerateInterpolator()
+                        start()
+                    }
                 }
             }
 
-            val expandedInitially = prefs.getBoolean("${key}_expanded", true)
+            val expandedInitially = prefs.getBoolean("${key}_expanded",
+                !prefs.getBoolean(KEY_COLLAPSE_HOMEWORK_DETAILS, false))
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (expandedInitially) View.VISIBLE else View.GONE
@@ -2183,28 +2250,59 @@ class MainActivity : Activity() {
         val color = Color.parseColor(hex)
         val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getInt(KEY_APP_THEME, 0)
-        if (theme == 4) {
-            val gray = FloatArray(3)
-            Color.colorToHSV(color, gray)
-            gray[1] = 0.08f
-            return Color.HSVToColor(Color.alpha(color), gray)
-        }
-        if (theme == 5 || theme == 6) {
-            val hsv = FloatArray(3)
-            Color.colorToHSV(color, hsv)
-            hsv[0] = 0f
-            hsv[1] = if (theme == 6) 0f else 0.12f
-            hsv[2] = if (theme == 6) 0.012f else 0.14f
+        val hsv = FloatArray(3)
+        Color.colorToHSV(color, hsv)
+
+        // OLED keeps the canvas truly black, but maps source surface shades to
+        // separate graphite levels instead of collapsing every card into black.
+        if (theme == 6) {
+            val sourceSaturation = hsv[1]
+            val sourceValue = hsv[2]
+            if (sourceSaturation >= 0.48f && sourceValue >= 0.48f) {
+                hsv[1] = sourceSaturation.coerceIn(0.58f, 0.88f)
+                hsv[2] = maxOf(sourceValue, 0.72f)
+            } else {
+                hsv[0] = 0f
+                hsv[1] = 0f
+                hsv[2] = when {
+                    sourceValue < 0.18f -> 0.012f
+                    sourceValue < 0.36f -> 0.055f
+                    sourceValue < 0.58f -> 0.105f
+                    sourceValue < 0.78f -> 0.16f
+                    else -> 0.22f
+                }
+            }
             return Color.HSVToColor(Color.alpha(color), hsv)
         }
+
+        if (theme == 4 || theme == 5) {
+            val sourceValue = hsv[2]
+            hsv[0] = 0f
+            hsv[1] = if (theme == 4) 0.08f else 0.10f
+            hsv[2] = if (theme == 4) {
+                (0.10f + sourceValue * 0.20f).coerceIn(0.10f, 0.28f)
+            } else {
+                (0.08f + sourceValue * 0.24f).coerceIn(0.08f, 0.30f)
+            }
+            return Color.HSVToColor(Color.alpha(color), hsv)
+        }
+
         val targetHue = when (theme) {
             1 -> 195f
             2 -> 332f
             3 -> 151f
+            7 -> 28f
+            8 -> 265f
+            9 -> 210f
+            10 -> 350f
+            11 -> 285f
+            12 -> 42f
+            13 -> 165f
+            14 -> 4f
+            15 -> 32f
+            16 -> 210f
             else -> return color
         }
-        val hsv = FloatArray(3)
-        Color.colorToHSV(color, hsv)
         if (hsv[1] < 0.10f) return color
         hsv[0] = targetHue
         hsv[1] = (hsv[1] * 0.82f).coerceIn(0.12f, 0.78f)
@@ -2219,13 +2317,24 @@ class MainActivity : Activity() {
         when (theme) {
             4 -> hsv[1] = 0.05f
             5, 6 -> {
+                val sourceValue = hsv[2]
                 hsv[0] = 0f
-                hsv[1] = if (theme == 6) 0f else 0.08f
-                hsv[2] = if (hsv[2] < 0.45f) 0.52f else 0.96f
+                hsv[1] = 0f
+                hsv[2] = if (sourceValue < 0.38f) 0.62f else 0.96f
             }
             1 -> hsv[0] = 195f
             2 -> hsv[0] = 332f
             3 -> hsv[0] = 151f
+            7 -> hsv[0] = 28f
+            8 -> hsv[0] = 265f
+            9 -> hsv[0] = 210f
+            10 -> hsv[0] = 350f
+            11 -> hsv[0] = 285f
+            12 -> hsv[0] = 42f
+            13 -> hsv[0] = 165f
+            14 -> hsv[0] = 4f
+            15 -> hsv[0] = 32f
+            16 -> { hsv[0] = 210f; hsv[1] = 0.12f }
         }
         return Color.HSVToColor(Color.alpha(color), hsv)
     }
@@ -2240,19 +2349,41 @@ class MainActivity : Activity() {
     }
 
     private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val glassStrength = when (prefs.getInt(KEY_GLASS_STRENGTH, 1).coerceIn(0, 2)) {
+            0 -> 0.68f
+            2 -> 1.28f
+            else -> 1f
+        }
+        fun adjustedAlpha(color: Int): Int = Color.argb(
+            (Color.alpha(color) * glassStrength).toInt().coerceIn(0, 255),
+            Color.red(color), Color.green(color), Color.blue(color)
+        )
+        val cornerScale = when (prefs.getInt(KEY_CORNER_STYLE, 1).coerceIn(0, 2)) {
+            0 -> 0.72f
+            2 -> 1.22f
+            else -> 1f
+        }
         return GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(themedColor(top), themedColor(bottom))
+            intArrayOf(adjustedAlpha(themedColor(top)), adjustedAlpha(themedColor(bottom)))
         ).apply {
             shape = GradientDrawable.RECTANGLE
-            setStroke(dp(1), themedColor(stroke))
-            cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(1), adjustedAlpha(themedColor(stroke)))
+            cornerRadius = dp((radiusDp * cornerScale).toInt()).toFloat()
         }
     }
 
     private fun animationsEnabled(): Boolean =
         getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_ANIMATIONS, true)
+
+    private fun animationDuration(base: Long): Long {
+        val speed = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_ANIMATION_SPEED, 1).coerceIn(0, 2)
+        val multiplier = when (speed) { 0 -> 1.35f; 2 -> 0.72f; else -> 1f }
+        return (base * multiplier).toLong().coerceAtLeast(120L)
+    }
 
     private fun updateHapticsInTree(view: View, enabled: Boolean) {
         view.isHapticFeedbackEnabled = enabled
@@ -2263,8 +2394,18 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
+        val appThemes = listOf(
+            "Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная",
+            "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED",
+            "Sunset · закат", "Cyber · неон", "Arctic · ледяная", "Cherry · вишнёвая",
+            "Lavender · лаванда", "Solar · солнечная", "Mint · мята", "Crimson · рубин",
+            "Sand · песок", "Cloud · облачная"
+        )
+        val widgetThemes = listOf(
+            "Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black",
+            "Sunset glass", "Cyber neon", "Arctic glass", "Cherry glass",
+            "Lavender glass", "Solar glow", "Mint glass", "Crimson glass", "Sand glass", "Cloud glass"
+        )
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
@@ -2273,11 +2414,15 @@ class MainActivity : Activity() {
         fun section(title: String) {
             content.addView(TextView(this).apply {
                 text = title
-                textSize = 11f
-                letterSpacing = 0.08f
+                textSize = 10f
+                letterSpacing = 0.13f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(themedTextColor(Color.parseColor("#BBAAFF")) )
-                setPadding(0, dp(12), 0, dp(5))
+                setTextColor(themedTextColor(Color.parseColor("#D4C7FF")))
+                background = glassBox("#603B3475", "#50100F20", "#667F78B8", 10)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(12); bottomMargin = dp(5) }
             })
         }
         section("ОБНОВЛЕНИЯ")
@@ -2293,6 +2438,12 @@ class MainActivity : Activity() {
         })
 
         section("ВНЕШНИЙ ВИД")
+        content.addView(TextView(this).apply {
+            text = "17 тем приложения и 17 отдельных палитр виджета · стекло, неон, градиенты и OLED"
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(0, 0, 0, dp(7))
+        })
         val appThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
             setSelection(prefs.getInt(KEY_APP_THEME, 0).coerceIn(0, appThemes.lastIndex))
@@ -2305,6 +2456,101 @@ class MainActivity : Activity() {
             setPadding(0, dp(4), 0, dp(5))
         })
         content.addView(appThemeSpinner)
+        val glassStrengthLabels = listOf("Лёгкое и прозрачное", "Сбалансированное", "Яркое стекло")
+        val glassStrengthSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, glassStrengthLabels)
+            setSelection(prefs.getInt(KEY_GLASS_STRENGTH, 1).coerceIn(0, 2))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Интенсивность стеклянных эффектов"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(12), 0, dp(5))
+        })
+        content.addView(glassStrengthSpinner)
+        val cornerStyleLabels = listOf("Аккуратные углы", "Мягкие скругления", "Максимально округлые")
+        val cornerStyleSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, cornerStyleLabels)
+            setSelection(prefs.getInt(KEY_CORNER_STYLE, 1).coerceIn(0, 2))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Форма карточек и панелей"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(12), 0, dp(5))
+        })
+        content.addView(cornerStyleSpinner)
+
+        val themePreview = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = glassBox("#883B3475", "#99100F20", "#887F78B8", 16)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+        }
+        val themePreviewTitle = TextView(this).apply {
+            text = "ПРЕДПРОСМОТР ТЕМЫ"
+            textSize = 9f
+            letterSpacing = 0.12f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#D4C7FF"))
+        }
+        themePreview.addView(themePreviewTitle)
+        val themeSwatches = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(8), 0, 0)
+        }
+        themePreview.addView(themeSwatches)
+        val themePreviewCaption = TextView(this).apply {
+            text = "После сохранения тема обновит главный экран, карточки и ДЗ."
+            textSize = 10f
+            setTextColor(Color.parseColor("#C8C0DE"))
+            setPadding(0, dp(6), 0, 0)
+        }
+        themePreview.addView(themePreviewCaption)
+        val themeSwatchPalettes = listOf(
+            intArrayOf(0xFF805BEA.toInt(), 0xFFC4B5FD.toInt(), 0xFF17132B.toInt(), 0xFFB05BCE.toInt()),
+            intArrayOf(0xFF1E789E.toInt(), 0xFF8BDCF5.toInt(), 0xFF0D2C40.toInt(), 0xFF3B9CCB.toInt()),
+            intArrayOf(0xFFB64E8C.toInt(), 0xFFFFB5D9.toInt(), 0xFF32152D.toInt(), 0xFFD65B9D.toInt()),
+            intArrayOf(0xFF25845F.toInt(), 0xFF9CEBC7.toInt(), 0xFF0D3025.toInt(), 0xFF35A879.toInt()),
+            intArrayOf(0xFF555B66.toInt(), 0xFFD8D8E5.toInt(), 0xFF1B1D22.toInt(), 0xFF8D929D.toInt()),
+            intArrayOf(0xFF334155.toInt(), 0xFFE2E8F0.toInt(), 0xFF111722.toInt(), 0xFF8796A8.toInt()),
+            intArrayOf(0xFF303030.toInt(), 0xFFFFFFFF.toInt(), 0xFF050505.toInt(), 0xFFB8B8B8.toInt()),
+            intArrayOf(0xFFE47A42.toInt(), 0xFFFFC49A.toInt(), 0xFF3B1C10.toInt(), 0xFFE47A42.toInt()),
+            intArrayOf(0xFF7A4BE0.toInt(), 0xFFDCB8FF.toInt(), 0xFF21103B.toInt(), 0xFF00D5FF.toInt()),
+            intArrayOf(0xFF4AABC9.toInt(), 0xFFBDEEFF.toInt(), 0xFF102B3B.toInt(), 0xFF4AABC9.toInt()),
+            intArrayOf(0xFFD64C7D.toInt(), 0xFFFFC0D6.toInt(), 0xFF3B1024.toInt(), 0xFFD64C7D.toInt()),
+            intArrayOf(0xFF8A65C7.toInt(), 0xFFE0C8FF.toInt(), 0xFF211735.toInt(), 0xFFB18AE8.toInt()),
+            intArrayOf(0xFFC28A35.toInt(), 0xFFFFE0A3.toInt(), 0xFF34240D.toInt(), 0xFFE5AD4E.toInt()),
+            intArrayOf(0xFF278D79.toInt(), 0xFF9DEBD8.toInt(), 0xFF0D302A.toInt(), 0xFF42B99D.toInt()),
+            intArrayOf(0xFFB83B4C.toInt(), 0xFFFFB5BC.toInt(), 0xFF35131A.toInt(), 0xFFE45B6B.toInt()),
+            intArrayOf(0xFFAA8154.toInt(), 0xFFE9D0AE.toInt(), 0xFF302317.toInt(), 0xFFC39A6B.toInt()),
+            intArrayOf(0xFF607D9B.toInt(), 0xFFDCE8F5.toInt(), 0xFF1A2633.toInt(), 0xFF8FAAC8.toInt())
+        )
+        fun renderThemePreview(index: Int) {
+            themeSwatches.removeAllViews()
+            themeSwatchPalettes[index.coerceIn(0, themeSwatchPalettes.lastIndex)].forEach { color ->
+                themeSwatches.addView(View(this).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(color)
+                        setStroke(dp(1), 0x66FFFFFF)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(27), dp(27)).apply { marginEnd = dp(9) }
+                })
+            }
+        }
+        renderThemePreview(appThemeSpinner.selectedItemPosition)
+        appThemeSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                renderThemePreview(position)
+            }
+        }
+        content.addView(themePreview)
+
         val widgetThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, widgetThemes)
             setSelection(prefs.getInt(KEY_WIDGET_THEME, 0).coerceIn(0, widgetThemes.lastIndex))
@@ -2421,41 +2667,139 @@ class MainActivity : Activity() {
 
         section("ПОВЕДЕНИЕ")
         val animations = settingSwitch("Анимации и живой фон", KEY_ANIMATIONS, true)
+        val floatingCards = settingSwitch("Плавное движение карточек", KEY_CARD_FLOAT, true)
+        val pressAnimations = settingSwitch("Анимация нажатий", KEY_PRESS_ANIMATIONS, true)
+        val animationSpeedLabels = listOf("Медленно и плавно", "Обычно", "Быстро")
+        val animationSpeedValues = listOf(0, 1, 2)
+        val animationSpeedSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, animationSpeedLabels)
+            setSelection(prefs.getInt(KEY_ANIMATION_SPEED, 1).coerceIn(0, 2))
+            background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
+        }
+        content.addView(TextView(this).apply {
+            text = "Скорость всех фоновых анимаций"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(5), 0, dp(5))
+        })
+        content.addView(animationSpeedSpinner)
+        val showStreak = settingSwitch("Показывать серию учебных дней", KEY_SHOW_STREAK, true)
+        val showHomeworkSummary = settingSwitch("Показывать сводку ДЗ на главном экране", KEY_SHOW_HOMEWORK_SUMMARY, true)
+        val showNextLesson = settingSwitch("Показывать карточку следующего урока", KEY_SHOW_NEXT_LESSON, true)
+        val showBreakProgress = settingSwitch("Показывать прогресс перемены", KEY_SHOW_BREAK_PROGRESS, true)
+        val showAvatar = settingSwitch("Показывать аватар в шапке", KEY_SHOW_AVATAR, true)
+        val showLessonStatus = settingSwitch("Показывать статус урока", KEY_SHOW_LESSON_STATUS, true)
+        val showLessonProgress = settingSwitch("Показывать полоску прогресса урока", KEY_SHOW_LESSON_PROGRESS, true)
+        val collapseHomeworkDetails = settingSwitch("Сворачивать блок ДЗ при открытии дня", KEY_COLLAPSE_HOMEWORK_DETAILS, false)
         val rooms = settingSwitch("Показывать кабинеты в виджете", KEY_WIDGET_ROOMS, true)
         val homework = settingSwitch("Показывать счётчик ДЗ в виджете", KEY_WIDGET_HOMEWORK, true)
         val haptics = settingSwitch("Виброотклик при нажатиях", KEY_HAPTICS, true)
+        val startToday = settingSwitch("При запуске сразу показывать сегодняшний день", KEY_START_TODAY, false)
+        val keepScreenOn = settingSwitch("Не выключать экран при открытом расписании", KEY_KEEP_SCREEN_ON, false).apply {
+            setOnCheckedChangeListener { _, checked ->
+                prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, checked).apply()
+                if (checked) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+        }
 
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
+        val showWeeklyDashboard = settingSwitch("Показывать статистику недели", KEY_SHOW_WEEKLY_DASHBOARD, true)
+        val showLessonNumber = settingSwitch("Показывать номера уроков", KEY_SHOW_LESSON_NUMBER, true)
+        val showLessonTime = settingSwitch("Показывать время каждого урока", KEY_SHOW_LESSON_TIME, true)
+        val highlightCurrentLesson = settingSwitch("Ярко выделять текущий урок", KEY_HIGHLIGHT_ACTIVE_LESSON, true)
+
+        // Единая отделка системных контролов: настройки выглядят частью приложения,
+        // а не набором стандартных Android-кнопок.
+        fun polishSettingsTree(view: View) {
+            if (view is Button) {
+                view.isAllCaps = false
+                view.textSize = 12f
+                view.setTypeface(view.typeface, Typeface.BOLD)
+                view.setTextColor(Color.parseColor("#F5F0FF"))
+                view.background = glassBox("#A83B397A", "#C0161C36", "#887F78B8", 14)
+                view.minHeight = dp(44)
+                view.setPadding(dp(12), dp(9), dp(12), dp(9))
+                view.elevation = dp(2).toFloat()
+            } else if (view is Switch) {
+                view.textSize = 12f
+                view.setTextColor(Color.parseColor("#EEE9FF"))
+                view.minHeight = dp(44)
+                view.setPadding(dp(2), dp(8), dp(2), dp(8))
+            } else if (view is TextView && view !is EditText) {
+                if (view.textSize <= 12f && view.currentTextColor == Color.LTGRAY) {
+                    view.setTextColor(Color.parseColor("#BEB8D4"))
+                }
+            }
+            if (view is ViewGroup) {
+                for (index in 0 until view.childCount) polishSettingsTree(view.getChildAt(index))
+            }
+        }
+        polishSettingsTree(content)
+
+        val settingsScroll = ScrollView(this).apply {
+            isFillViewport = false
+            isVerticalScrollBarEnabled = false
+            clipToPadding = false
+            setPadding(dp(4), dp(2), dp(4), dp(8))
+            addView(content)
+        }
         val settingsDialog = AlertDialog.Builder(this)
             .setTitle("⚙  Настройки Schedule 5В")
-            .setView(ScrollView(this).apply { addView(content) })
+            .setView(settingsScroll)
             .setNegativeButton("Отмена", null)
             .setNeutralButton("Сбросить") { _, _ ->
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
-                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
+                    .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS).remove(KEY_KEEP_SCREEN_ON).remove(KEY_START_TODAY)
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
+                    .remove(KEY_SHOW_STREAK).remove(KEY_SHOW_HOMEWORK_SUMMARY).remove(KEY_SHOW_NEXT_LESSON)
+                    .remove(KEY_SHOW_BREAK_PROGRESS).remove(KEY_SHOW_AVATAR)
+                    .remove(KEY_CARD_FLOAT).remove(KEY_PRESS_ANIMATIONS).remove(KEY_ANIMATION_SPEED)
+                    .remove(KEY_SHOW_LESSON_STATUS).remove(KEY_SHOW_LESSON_PROGRESS).remove(KEY_COLLAPSE_HOMEWORK_DETAILS)
+                    .remove(KEY_SHOW_WEEKLY_DASHBOARD).remove(KEY_SHOW_LESSON_NUMBER).remove(KEY_SHOW_LESSON_TIME)
+                    .remove(KEY_GLASS_STRENGTH).remove(KEY_CORNER_STYLE).remove(KEY_HIGHLIGHT_ACTIVE_LESSON)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
+                window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
             .setPositiveButton("Сохранить") { _, _ ->
                 prefs.edit()
                     .putInt(KEY_APP_THEME, appThemeSpinner.selectedItemPosition)
+                    .putInt(KEY_GLASS_STRENGTH, glassStrengthSpinner.selectedItemPosition)
+                    .putInt(KEY_CORNER_STYLE, cornerStyleSpinner.selectedItemPosition)
+                    .putBoolean(KEY_HIGHLIGHT_ACTIVE_LESSON, highlightCurrentLesson.isChecked)
                     .putInt(KEY_WIDGET_THEME, widgetThemeSpinner.selectedItemPosition)
                     .putBoolean(KEY_ANIMATIONS, animations.isChecked)
                     .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
+                    .putBoolean(KEY_KEEP_SCREEN_ON, keepScreenOn.isChecked)
+                    .putBoolean(KEY_START_TODAY, startToday.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
                     .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
                     .putBoolean(KEY_HOMEWORK_CONFIRM_DELETE, confirmHomeworkDelete.isChecked)
                     .putBoolean(KEY_HOMEWORK_SHOW_TIME, showHomeworkLessonTime.isChecked)
+                    .putBoolean(KEY_SHOW_STREAK, showStreak.isChecked)
+                    .putBoolean(KEY_SHOW_HOMEWORK_SUMMARY, showHomeworkSummary.isChecked)
+                    .putBoolean(KEY_SHOW_NEXT_LESSON, showNextLesson.isChecked)
+                    .putBoolean(KEY_SHOW_BREAK_PROGRESS, showBreakProgress.isChecked)
+                    .putBoolean(KEY_SHOW_AVATAR, showAvatar.isChecked)
+                    .putBoolean(KEY_CARD_FLOAT, floatingCards.isChecked)
+                    .putBoolean(KEY_PRESS_ANIMATIONS, pressAnimations.isChecked)
+                    .putInt(KEY_ANIMATION_SPEED, animationSpeedValues[animationSpeedSpinner.selectedItemPosition])
+                    .putBoolean(KEY_SHOW_LESSON_STATUS, showLessonStatus.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_PROGRESS, showLessonProgress.isChecked)
+                    .putBoolean(KEY_COLLAPSE_HOMEWORK_DETAILS, collapseHomeworkDetails.isChecked)
+                    .putBoolean(KEY_SHOW_WEEKLY_DASHBOARD, showWeeklyDashboard.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_NUMBER, showLessonNumber.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_TIME, showLessonTime.isChecked)
                     .putBoolean(ReminderScheduler.KEY_ENABLED, reminderEnabled.isChecked)
                     .putInt(ReminderScheduler.KEY_MINUTES, reminderValues[reminderSpinner.selectedItemPosition])
                     .putBoolean(ReminderScheduler.KEY_SOUND, reminderSound.isChecked)
@@ -2472,7 +2816,15 @@ class MainActivity : Activity() {
             }
             .show()
         settingsDialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        settingsDialog.window?.setDimAmount(0.58f)
+        settingsDialog.window?.setDimAmount(0.62f)
+        settingsDialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.94f).toInt(),
+            (resources.displayMetrics.heightPixels * 0.86f).toInt()
+        )
+        settingsScroll.alpha = 0f
+        settingsScroll.translationY = dp(14).toFloat()
+        settingsScroll.animate().alpha(1f).translationY(0f).setDuration(260L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
 
     companion object {
@@ -2483,11 +2835,41 @@ class MainActivity : Activity() {
         const val KEY_WIDGET_ROOMS = "settings_widget_rooms"
         const val KEY_WIDGET_HOMEWORK = "settings_widget_homework"
         const val KEY_HAPTICS = "settings_haptics"
+        const val KEY_KEEP_SCREEN_ON = "settings_keep_screen_on"
+        const val KEY_START_TODAY = "settings_start_today"
         const val KEY_COMPACT = "settings_compact"
         const val KEY_APP_ROOMS = "settings_app_rooms"
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+        const val KEY_SHOW_STREAK = "settings_show_streak"
+        const val KEY_SHOW_HOMEWORK_SUMMARY = "settings_show_homework_summary"
+        const val KEY_SHOW_NEXT_LESSON = "settings_show_next_lesson"
+        const val KEY_SHOW_BREAK_PROGRESS = "settings_show_break_progress"
+        const val KEY_SHOW_AVATAR = "settings_show_avatar"
+        const val KEY_CARD_FLOAT = "settings_card_float"
+        const val KEY_PRESS_ANIMATIONS = "settings_press_animations"
+        const val KEY_ANIMATION_SPEED = "settings_animation_speed"
+        const val KEY_SHOW_LESSON_STATUS = "settings_show_lesson_status"
+        const val KEY_SHOW_LESSON_PROGRESS = "settings_show_lesson_progress"
+        const val KEY_COLLAPSE_HOMEWORK_DETAILS = "settings_collapse_homework_details"
+        const val KEY_SHOW_WEEKLY_DASHBOARD = "settings_show_weekly_dashboard"
+        const val KEY_SHOW_LESSON_NUMBER = "settings_show_lesson_number"
+        const val KEY_SHOW_LESSON_TIME = "settings_show_lesson_time"
+        const val KEY_GLASS_STRENGTH = "settings_glass_strength"
+        const val KEY_CORNER_STYLE = "settings_corner_style"
+        const val KEY_HIGHLIGHT_ACTIVE_LESSON = "settings_highlight_active_lesson"
+    }
+
+    private fun applyPersonalizationSettings() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        streakTv?.visibility = if (prefs.getBoolean(KEY_SHOW_STREAK, true)) View.VISIBLE else View.GONE
+        homeworkSummaryTv?.visibility = if (prefs.getBoolean(KEY_SHOW_HOMEWORK_SUMMARY, true)) View.VISIBLE else View.GONE
+        nextLessonTitleTv?.visibility = if (prefs.getBoolean(KEY_SHOW_NEXT_LESSON, true)) View.VISIBLE else View.GONE
+        nextLessonInfoTv?.visibility = if (prefs.getBoolean(KEY_SHOW_NEXT_LESSON, true)) View.VISIBLE else View.GONE
+        breakProgressBar?.visibility = if (prefs.getBoolean(KEY_SHOW_BREAK_PROGRESS, true)) View.VISIBLE else View.GONE
+        avatarView?.visibility = if (prefs.getBoolean(KEY_SHOW_AVATAR, true)) View.VISIBLE else View.GONE
+        weeklyDashboardView?.visibility = if (prefs.getBoolean(KEY_SHOW_WEEKLY_DASHBOARD, true)) View.VISIBLE else View.GONE
     }
 
     private fun dp(value: Int): Int {

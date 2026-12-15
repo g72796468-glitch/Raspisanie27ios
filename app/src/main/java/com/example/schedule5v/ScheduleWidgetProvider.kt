@@ -148,6 +148,27 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun openHomeworkIntent(
+            context: Context,
+            appWidgetId: Int,
+            day: Int? = null,
+            lessonNumber: Int? = null
+        ): PendingIntent {
+            val intent = Intent(context, HomeworkActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                if (day != null && lessonNumber != null) {
+                    putExtra(HomeworkActivity.EXTRA_WIDGET_DAY, day)
+                    putExtra(HomeworkActivity.EXTRA_WIDGET_LESSON, lessonNumber)
+                }
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId * 100 + (lessonNumber ?: 0) + 10000,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
         private fun openFocusIntent(context: Context, appWidgetId: Int): PendingIntent {
             val intent = Intent(context, MainActivity::class.java).apply {
                 putExtra(MainActivity.EXTRA_START_FOCUS, true)
@@ -170,7 +191,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val storedDay = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
             val day = if (storedDay in SCHOOL_DAYS) storedDay else Calendar.MONDAY
             val lessons = ScheduleData.getLessonsForDay(day)
-            val departure = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
+            val departureMin = ScheduleData.getDepartureMinutes(prefs)
+            val departure = ScheduleData.formatMinutes(departureMin)
             val streak = ScheduleData.getStreak(prefs)
             val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
             val now = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 60 +
@@ -190,10 +212,17 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     progress = 100
                 }
                 active != null -> {
-                    status = "СЕЙЧАС · УРОК №${active.number}"
-                    statusTime = "до ${ScheduleData.formatMinutes(active.endMin)}"
+                    status = "ИДЁТ УРОК №${active.number}"
+                    val left = (active.endMin - now).coerceAtLeast(0)
+                    statusTime = "осталось ${left} мин"
                     progress = (((now - active.startMin) * 100f) /
                         (active.endMin - active.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                }
+                isToday && now < departureMin -> {
+                    status = "ДО ВЫХОДА · ${departure}"
+                    val left = (departureMin - now).coerceAtLeast(0)
+                    statusTime = if (left >= 60) "через ${left / 60} ч ${left % 60} мин" else "через ${left} мин"
+                    progress = 0
                 }
                 next != null && isToday -> {
                     status = "ДАЛЬШЕ · УРОК №${next.number}"
@@ -207,12 +236,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 else -> {
                     status = if (isToday) "ЗАНЯТИЯ ЗАВЕРШЕНЫ" else "ПЛАН НА ДЕНЬ"
-                    statusTime = if (isToday && day == Calendar.FRIDAY) "До понедельника" else if (isToday) "До завтра" else "${lessons.size} уроков"
+                    statusTime = if (isToday && day == Calendar.FRIDAY) "До понедельника" else if (isToday) "До завтра" else "Первый · ${lessons.first().timeLabel.substringBefore("–").trim()}"
                     progress = if (isToday) 100 else 0
                 }
             }
 
-            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 6)
+            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 16)
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
@@ -220,8 +249,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
                 val mark = if (!showHomework) "" else when {
-                    done -> " ✓"
-                    hw.isNotBlank() -> " · ДЗ"
+                    done -> "  ✓"
+                    hw.isNotBlank() -> "  · ДЗ"
                     else -> ""
                 }
                 val compactSubject = when {
@@ -229,19 +258,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
                     lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
                     lesson.subject.contains("англий", ignoreCase = true) -> "Англ. язык"
+                    lesson.subject.contains("окружающ", ignoreCase = true) -> "Окр. мир"
                     lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
                     lesson.subject.contains("литератур", ignoreCase = true) -> "Литература"
                     lesson.subject.contains("информат", ignoreCase = true) -> "Информатика"
                     lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
                     else -> lesson.subject
                 }
-                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
-                    (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
+                val left = "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject$mark"
+                val room = if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else ""
+                val right = "${lesson.timeLabel}$room"
+                left to right
             }
-            val homeworkTotal = lessons.count { lesson ->
+            val homeworkLessons = lessons.filter { lesson ->
                 prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
             }
-            val homeworkDone = lessons.count { lesson ->
+            val homeworkTotal = homeworkLessons.size
+            val homeworkDone = homeworkLessons.count { lesson ->
                 val key = ScheduleData.homeworkKey(day, lesson.number)
                 prefs.getBoolean("${key}_done", false)
             }
@@ -255,6 +288,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_6,
                 R.id.widget_lesson_7
             )
+            val lessonSubjectIds = intArrayOf(
+                R.id.widget_lesson_1_subject, R.id.widget_lesson_2_subject,
+                R.id.widget_lesson_3_subject, R.id.widget_lesson_4_subject,
+                R.id.widget_lesson_5_subject, R.id.widget_lesson_6_subject,
+                R.id.widget_lesson_7_subject
+            )
+            val lessonTimeIds = intArrayOf(
+                R.id.widget_lesson_1_time, R.id.widget_lesson_2_time,
+                R.id.widget_lesson_3_time, R.id.widget_lesson_4_time,
+                R.id.widget_lesson_5_time, R.id.widget_lesson_6_time,
+                R.id.widget_lesson_7_time
+            )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDay(day)}")
@@ -266,6 +311,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     4 -> R.drawable.bg_widget_theme_amoled
                     5 -> R.drawable.bg_widget_theme_midnight
                     6 -> R.drawable.bg_widget_theme_pure_black
+                    7 -> R.drawable.bg_widget_theme_sunset
+                    8 -> R.drawable.bg_widget_theme_cyber
+                    9 -> R.drawable.bg_widget_theme_arctic
+                    10 -> R.drawable.bg_widget_theme_cherry
+                    11 -> R.drawable.bg_widget_theme_lavender
+                    12 -> R.drawable.bg_widget_theme_solar
+                    13 -> R.drawable.bg_widget_theme_mint
+                    14 -> R.drawable.bg_widget_theme_crimson
+                    15 -> R.drawable.bg_widget_theme_sand
+                    16 -> R.drawable.bg_widget_theme_cloud
                     else -> R.drawable.bg_widget_ios27_glass
                 }
                 val accent = when (widgetTheme) {
@@ -275,6 +330,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     4 -> 0xFFD8D8E5.toInt()
                     5 -> 0xFFE2E8F0.toInt()
                     6 -> 0xFFFFFFFF.toInt()
+                    7 -> 0xFFFFC49A.toInt()
+                    8 -> 0xFFDCB8FF.toInt()
+                    9 -> 0xFFBDEEFF.toInt()
+                    10 -> 0xFFFFC0D6.toInt()
+                    11 -> 0xFFE0C8FF.toInt()
+                    12 -> 0xFFFFE0A3.toInt()
+                    13 -> 0xFF9DEBD8.toInt()
+                    14 -> 0xFFFFB5BC.toInt()
+                    15 -> 0xFFE9D0AE.toInt()
+                    16 -> 0xFFDCE8F5.toInt()
                     else -> 0xFFCDBFFF.toInt()
                 }
                 setTextColor(R.id.widget_header, accent)
@@ -288,20 +353,29 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.widget_hw_count, accent)
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
-                setProgressBar(R.id.widget_progress, 100, progress, false)
+                val inLessonBreak = isToday && lessons.zipWithNext().any { (previous, following) ->
+                    now >= previous.endMin && now < following.startMin
+                }
+                val showProgress = active != null || inLessonBreak
+                setViewVisibility(R.id.widget_progress, if (showProgress) android.view.View.VISIBLE else android.view.View.GONE)
+                if (showProgress) setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = lessonRows.getOrNull(index)
-                        ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                        ?: if (lessons.isEmpty() && index == 0) ("На этот день уроков нет." to "") else null
                     if (rowText == null) {
                         setViewVisibility(viewId, android.view.View.GONE)
                     } else {
                         setViewVisibility(viewId, android.view.View.VISIBLE)
-                        setTextViewText(viewId, rowText)
-                        val lessonNumber = index + 1
-                        val isActiveRow = active?.number == lessonNumber
-                        val isNextRow = active == null && next?.number == lessonNumber && isToday
-                        val isCompletedRow = isToday && lessons[index].endMin <= now
-                        val isHomeworkDone = prefs.getBoolean("${ScheduleData.homeworkKey(day, lessons[index].number)}_done", false)
+                        setTextViewText(lessonSubjectIds[index], rowText.first)
+                        setTextViewText(lessonTimeIds[index], rowText.second)
+                        val lesson = lessons.getOrNull(index)
+                        val lessonNumber = lesson?.number ?: -1
+                        val isActiveRow = lesson != null && active?.number == lessonNumber
+                        val isNextRow = lesson != null && active == null && next?.number == lessonNumber && isToday
+                        val isCompletedRow = lesson != null && isToday && lesson.endMin <= now
+                        val isHomeworkDone = lesson?.let {
+                            prefs.getBoolean("${ScheduleData.homeworkKey(day, it.number)}_done", false)
+                        } ?: false
                         val rowBackground = when {
                             isActiveRow -> when (widgetTheme) {
                                 1 -> R.drawable.bg_widget_lesson_active_ocean
@@ -321,27 +395,31 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             else -> R.drawable.bg_widget_lesson_row
                         }
                         setInt(viewId, "setBackgroundResource", rowBackground)
-                        setTextColor(viewId, when {
+                        val rowTextColor = when {
                             isActiveRow -> if (widgetTheme >= 4) 0xFFFFFFFF.toInt() else accent
                             isNextRow -> accent
                             isCompletedRow -> 0xFFAAA4C1.toInt()
                             else -> 0xFFD8D3EA.toInt()
-                        })
+                        }
+                        setTextColor(lessonSubjectIds[index], rowTextColor)
+                        setTextColor(lessonTimeIds[index], if (isActiveRow || isNextRow) rowTextColor else 0xFFAAA3C4.toInt())
                     }
                 }
-                setTextViewText(
-                    R.id.widget_footer,
-                    if (!showHomework) "✎  Нажми, чтобы открыть приложение"
-                    else if (homeworkTotal == 0) "✎  Нажми, чтобы добавить домашнее задание"
-                    else "✎  Открыть ДЗ  ·  Выполнено: $homeworkDone / $homeworkTotal"
-                )
+                setViewVisibility(R.id.widget_footer, android.view.View.GONE)
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
+                setOnClickPendingIntent(R.id.widget_homework, openHomeworkIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
-                setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day))
+                setOnClickPendingIntent(R.id.widget_footer, openHomeworkIntent(context, appWidgetId))
+                lessonViewIds.forEachIndexed { index, viewId ->
+                    val lesson = lessons.getOrNull(index)
+                    if (lesson != null) {
+                        setOnClickPendingIntent(viewId, openHomeworkIntent(context, appWidgetId, day, lesson.number))
+                    }
+                }
                 setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
                 setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day))
             }
