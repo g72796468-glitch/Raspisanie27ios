@@ -29,17 +29,19 @@ $("editDayBtn").onclick=openEditor;$("addLessonBtn").onclick=()=>{if(editBuffer.
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{let g=b.dataset.tab==="gdz";$("scheduleView").hidden=g;$("gdzView").hidden=!g;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b))});
 $("gdzSubject").innerHTML=subjects().map(s=>`<option>${esc(s)}</option>`).join("");let lastGdzUrl="";
 function searchGdz(){
- let s=$("gdzSubject").value,b=$("gdzBook").value.trim(),t=$("gdzTask").value.trim();
+ const s=$("gdzSubject").value,b=$("gdzBook").value.trim(),t=$("gdzTask").value.trim();
  if(!t){$("gdzTask").focus();$("gdzResults").innerHTML='<div class="empty">Введи номер задания или страницы.</div>';return}
- let q=["ГДЗ 5 класс",s,b,t].filter(Boolean).join(" "),encoded=encodeURIComponent(q+" ответы");
+ const q=["ГДЗ 5 класс",s,b,t,"ответы"].filter(Boolean).join(" ");
+ const yandex=(query)=>"https://yandex.ru/search/?text="+encodeURIComponent(query);
+ const google=(query)=>"https://www.google.com/search?q="+encodeURIComponent(query);
  const providers=[
-  ["ГДЗ.ру","https://gdz.ru/search/?q="+encodeURIComponent(s+" "+b+" "+t)],
-  ["Решак","https://reshak.ru/search/?q="+encodeURIComponent(s+" "+b+" "+t)],
-  ["Яндекс","https://yandex.ru/search/?text="+encoded],
-  ["Google","https://www.google.com/search?q="+encoded]
+  ["Поиск на ГДЗ.ру",yandex("site:gdz.ru "+s+" "+b+" "+t)],
+  ["Поиск на Решак",yandex("site:reshak.ru "+s+" "+b+" "+t)],
+  ["Яндекс — все решения",yandex(q)],
+  ["Google — все решения",google(q)]
  ];
- lastGdzUrl=providers[0][1];
- $("gdzResults").innerHTML='<div class="gdz-result-title">Выбери источник решения</div>'+providers.map((p,i)=>'<a class="gdz-result" href="'+p[1]+'" target="_blank" rel="noopener noreferrer"><span class="gdz-result-icon">'+(i===0?'✦':i===1?'✓':i===2?'⌕':'↗')+'</span><span><strong>'+p[0]+'</strong><small>'+esc(s+" · "+t+(b?" · "+b:""))+'</small></span><span class="gdz-arrow">›</span></a>').join('')+'<p class="muted small">Сайты открываются отдельно: они блокируют показ страниц внутри приложения. Выбери источник выше.</p>';
+ lastGdzUrl=providers[2][1];
+ $("gdzResults").innerHTML='<div class="gdz-result-title">Результаты по твоему заданию</div>'+providers.map((p,i)=>'<a class="gdz-result" href="'+p[1]+'" target="_blank" rel="noopener noreferrer"><span class="gdz-result-icon">'+(i===0?'✦':i===1?'✓':i===2?'⌕':'↗')+'</span><span><strong>'+p[0]+'</strong><small>'+esc(s+" · "+t+(b?" · "+b:""))+'</small></span><span class="gdz-arrow">›</span></a>').join('')+'<p class="muted small">Откроется поиск с уже подставленным предметом и номером задания. Если один источник не найдёт ответ, попробуй следующий.</p>';
  $("gdzEmbedWrap").hidden=true;
 }
 
