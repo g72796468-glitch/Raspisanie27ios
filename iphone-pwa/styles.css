@@ -59,3 +59,22 @@ input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(
 footer{padding-bottom:max(12px,env(safe-area-inset-bottom))}
 @keyframes brandFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* 5V glass refresh */
+.app-shell{padding-left:clamp(13px,4vw,22px);padding-right:clamp(13px,4vw,22px)}
+.glass{border-color:rgba(222,211,255,.2);box-shadow:0 18px 55px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.14)}
+.topbar{border-radius:22px}
+.hero{background:radial-gradient(ellipse at 92% 8%,rgba(188,155,255,.22),transparent 42%),linear-gradient(135deg,rgba(255,255,255,.09),transparent 55%),var(--panel)}
+.hero h2{font-size:clamp(25px,6vw,32px)}
+.progress-track{height:7px;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.1)}
+#dayProgress{height:100%;border-radius:20px;background:linear-gradient(90deg,#8b70f2,#c7b5ff,#80d9ce);box-shadow:0 0 14px rgba(169,145,255,.45);transition:width .5s ease}
+.lesson{border:1px solid rgba(255,255,255,.09);background:linear-gradient(110deg,rgba(255,255,255,.065),rgba(255,255,255,.025));box-shadow:0 8px 20px rgba(0,0,0,.1)}
+.lesson.current{border-color:rgba(158,225,196,.5);box-shadow:0 0 0 1px rgba(158,225,196,.12),0 10px 28px rgba(0,0,0,.16)}
+.homework-panel{background:radial-gradient(ellipse at 100% 0%,rgba(153,123,238,.15),transparent 45%),var(--panel)}
+.gdz-tip{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.04)}
+.gdz-tip span{color:var(--accent);font-size:18px}.gdz-tip p{font-size:11px;line-height:1.5;color:var(--muted)}
+.gdz-result{background:linear-gradient(110deg,rgba(255,255,255,.075),rgba(255,255,255,.025));}
+.gdz-result:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.day-btn.active{background:linear-gradient(145deg,rgba(174,147,255,.28),rgba(115,89,200,.14));border-color:rgba(197,178,255,.4)}
+.primary-btn{background:linear-gradient(110deg,#9b7cf2,#7254cf 65%,#5f48b7);box-shadow:0 9px 26px rgba(112,82,204,.3)}
+@media(min-width:650px){.hero,.homework-panel,.gdz-intro,.gdz-form{border-radius:28px}.lesson-list{gap:10px}}
