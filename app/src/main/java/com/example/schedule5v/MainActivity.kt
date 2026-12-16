@@ -303,7 +303,7 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#D8CCFF"))
                 background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3) }
-                setOnClickListener { startActivity(Intent(this@MainActivity, GradebookActivity::class.java)) }
+                setOnClickListener { startActivity(Intent(this@MainActivity, ElectronicDiaryActivity::class.java)) }
             }
             mainNavigation.addView(scheduleTab)
             mainNavigation.addView(homeworkTab)
