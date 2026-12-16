@@ -274,11 +274,11 @@ class HomeworkActivity : Activity() {
         }
         val dateLabel = SimpleDateFormat("EEEE, d MMMM", Locale("ru"))
         val body = buildString {
-            append("📚 Домашние задания · 5В\\n\\n")
+            append("📚 Домашние задания · 5В\n\n")
             allTasks.forEach { task ->
                 val mark = if (task.done) "✓" else "○"
-                append("$mark ${dateLabel.format(task.date.time)} · ${task.lesson.subject}\\n")
-                append("${task.lesson.timeLabel} — ${task.body}\\n\\n")
+                append("$mark ${dateLabel.format(task.date.time)} · ${task.lesson.subject}\n")
+                append("${task.lesson.timeLabel} — ${task.body}\n\n")
             }
         }
         val send = Intent(Intent.ACTION_SEND).apply {
