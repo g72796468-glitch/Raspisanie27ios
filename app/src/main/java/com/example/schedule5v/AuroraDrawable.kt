@@ -66,6 +66,7 @@ class AuroraDrawable(private val theme: Int = 0) : Drawable() {
         4 -> intArrayOf(Color.BLACK, Color.rgb(5, 5, 8), Color.BLACK)
         5 -> intArrayOf(Color.rgb(5, 8, 14), Color.rgb(10, 14, 23), Color.rgb(4, 7, 12))
         6 -> intArrayOf(Color.BLACK, Color.BLACK, Color.BLACK)
+        7 -> intArrayOf(Color.rgb(248, 249, 253), Color.rgb(239, 241, 250), Color.rgb(251, 252, 255))
         else -> intArrayOf(Color.rgb(7, 9, 20), Color.rgb(19, 14, 39), Color.rgb(8, 14, 29))
     }
 
@@ -77,6 +78,7 @@ class AuroraDrawable(private val theme: Int = 0) : Drawable() {
             4 -> intArrayOf(Color.rgb(70, 70, 82), Color.rgb(42, 42, 52), Color.rgb(88, 88, 100))[layer]
             5 -> intArrayOf(Color.rgb(40, 48, 62), Color.rgb(28, 35, 48), Color.rgb(55, 62, 76))[layer]
             6 -> intArrayOf(Color.rgb(12, 12, 14), Color.rgb(8, 8, 10), Color.rgb(16, 16, 18))[layer]
+            7 -> intArrayOf(Color.rgb(190, 174, 255), Color.rgb(164, 207, 255), Color.rgb(249, 190, 220))[layer]
             else -> intArrayOf(Color.rgb(116, 65, 224), Color.rgb(48, 113, 204), Color.rgb(155, 74, 197))[layer]
         }
         return intArrayOf(Color.argb(72, Color.red(rgb), Color.green(rgb), Color.blue(rgb)),

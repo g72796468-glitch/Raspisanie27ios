@@ -212,7 +212,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 6)
+            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 7)
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
@@ -266,6 +266,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     4 -> R.drawable.bg_widget_theme_amoled
                     5 -> R.drawable.bg_widget_theme_midnight
                     6 -> R.drawable.bg_widget_theme_pure_black
+                    7 -> R.drawable.bg_widget_theme_light
                     else -> R.drawable.bg_widget_ios27_glass
                 }
                 val accent = when (widgetTheme) {
@@ -275,6 +276,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     4 -> 0xFFD8D8E5.toInt()
                     5 -> 0xFFE2E8F0.toInt()
                     6 -> 0xFFFFFFFF.toInt()
+                    7 -> 0xFF5B4BB1.toInt()
                     else -> 0xFFCDBFFF.toInt()
                 }
                 setTextColor(R.id.widget_header, accent)
@@ -286,6 +288,23 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.widget_status, accent)
                 setTextColor(R.id.widget_lessons_count, accent)
                 setTextColor(R.id.widget_hw_count, accent)
+                if (widgetTheme == 7) {
+                    setTextColor(R.id.widget_prev, accent)
+                    setTextColor(R.id.widget_next, accent)
+                    setTextColor(R.id.widget_status_time, 0xFF34384D.toInt())
+                    setTextColor(R.id.widget_footer, 0xFF51458A.toInt())
+                    setTextColor(R.id.widget_today, accent)
+                    setTextColor(R.id.widget_focus, 0xFFFFFFFF.toInt())
+                    setTextColor(R.id.widget_open, 0xFFFFFFFF.toInt())
+                    setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.bg_widget_control_light)
+                    setInt(R.id.widget_next, "setBackgroundResource", R.drawable.bg_widget_control_light)
+                    setInt(R.id.widget_lessons_count, "setBackgroundResource", R.drawable.bg_widget_control_light)
+                    setInt(R.id.widget_hw_count, "setBackgroundResource", R.drawable.bg_widget_control_light)
+                    setInt(R.id.widget_today, "setBackgroundResource", R.drawable.bg_widget_control_light)
+                    setInt(R.id.widget_focus, "setBackgroundResource", R.drawable.bg_widget_action_light)
+                    setInt(R.id.widget_open, "setBackgroundResource", R.drawable.bg_widget_action_light)
+                    setInt(R.id.widget_footer, "setBackgroundResource", R.drawable.bg_widget_footer_light)
+                }
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
@@ -303,29 +322,29 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         val isCompletedRow = isToday && lessons[index].endMin <= now
                         val isHomeworkDone = prefs.getBoolean("${ScheduleData.homeworkKey(day, lessons[index].number)}_done", false)
                         val rowBackground = when {
-                            isActiveRow -> when (widgetTheme) {
+                            isActiveRow -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_active_light else when (widgetTheme) {
                                 1 -> R.drawable.bg_widget_lesson_active_ocean
                                 2 -> R.drawable.bg_widget_lesson_active_rose
                                 3 -> R.drawable.bg_widget_lesson_active_emerald
                                 4, 5, 6 -> R.drawable.bg_widget_lesson_active_amoled
                                 else -> R.drawable.bg_widget_lesson_active
                             }
-                            isNextRow -> when (widgetTheme) {
+                            isNextRow -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_next_light else when (widgetTheme) {
                                 1 -> R.drawable.bg_widget_lesson_next_ocean
                                 2 -> R.drawable.bg_widget_lesson_next_rose
                                 3 -> R.drawable.bg_widget_lesson_next_emerald
                                 4, 5, 6 -> R.drawable.bg_widget_lesson_next_amoled
                                 else -> R.drawable.bg_widget_lesson_next
                             }
-                            isCompletedRow || isHomeworkDone -> R.drawable.bg_widget_lesson_done
-                            else -> R.drawable.bg_widget_lesson_row
+                            isCompletedRow || isHomeworkDone -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_done_light else R.drawable.bg_widget_lesson_done
+                            else -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
                         }
                         setInt(viewId, "setBackgroundResource", rowBackground)
                         setTextColor(viewId, when {
-                            isActiveRow -> if (widgetTheme >= 4) 0xFFFFFFFF.toInt() else accent
+                            isActiveRow -> if (widgetTheme == 7) 0xFF5744A8.toInt() else if (widgetTheme >= 4) 0xFFFFFFFF.toInt() else accent
                             isNextRow -> accent
-                            isCompletedRow -> 0xFFAAA4C1.toInt()
-                            else -> 0xFFD8D3EA.toInt()
+                            isCompletedRow -> if (widgetTheme == 7) 0xFF748176.toInt() else 0xFFAAA4C1.toInt()
+                            else -> if (widgetTheme == 7) 0xFF34384D.toInt() else 0xFFD8D3EA.toInt()
                         })
                     }
                 }

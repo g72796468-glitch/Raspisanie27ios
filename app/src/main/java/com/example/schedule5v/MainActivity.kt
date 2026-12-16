@@ -540,6 +540,7 @@ class MainActivity : Activity() {
             }
             smartActions.addView(quickAction("📊 Моя статистика", ::showWeeklyStatsDialog))
             smartActions.addView(quickAction("⏱ Фокус · 25 мин", ::showFocusTimerDialog))
+            smartActions.addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
             root.addView(smartActions)
             animateEntrance(smartActions, 390L, 8)
 
@@ -634,6 +635,7 @@ class MainActivity : Activity() {
                 addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
             setContentView(pageScroll)
+            applySystemBarTheme()
             applyThemeToViewTree(root)
             startAmbientAnimation(root)
             avatarView?.let { startAvatarPulse(it) }
@@ -1732,6 +1734,7 @@ class MainActivity : Activity() {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(voiceButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
+        applyThemeToViewTree(content)
         val dialog = AlertDialog.Builder(this)
             .setTitle("＋ Быстро добавить ДЗ")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1804,6 +1807,7 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
             })
         }
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("⚡ Быстрое домашнее задание")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1894,6 +1898,7 @@ class MainActivity : Activity() {
             setOnClickListener { searchWith("yandex") }
         })
         content.addView(searchButtons)
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("📚 Поиск ГДЗ")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1955,6 +1960,7 @@ class MainActivity : Activity() {
         content.addView(score)
         content.addView(progress)
         content.addView(details)
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("📊 Статистика")
             .setView(content)
@@ -2056,6 +2062,7 @@ class MainActivity : Activity() {
             addView(hint)
             addView(controls)
         }
+        applyThemeToViewTree(panel)
         val dialog = AlertDialog.Builder(this)
             .setTitle("⏱ Режим фокуса")
             .setView(panel)
@@ -2089,6 +2096,7 @@ class MainActivity : Activity() {
             background = glassBox("#9917152A", "#99100F1F", "#667F78B8", 16)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
+        applyThemeToViewTree(editor)
         AlertDialog.Builder(this)
             .setTitle("Заметка · ${ScheduleData.dayFullName(selectedDay)}")
             .setView(editor)
@@ -2121,6 +2129,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(4), dp(12), dp(4))
             checks.forEach { addView(it) }
         }
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("🎒 Собрать рюкзак")
             .setMessage(ScheduleData.dayFullName(selectedDay))
@@ -2135,6 +2144,25 @@ class MainActivity : Activity() {
                 Toast.makeText(this, "Чек-лист сохранён", Toast.LENGTH_SHORT).show()
             }
             .show()
+    }
+
+    private fun copySelectedDaySchedule() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val lessons = ScheduleData.getLessonsForDay(selectedDay)
+        val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
+        val body = buildString {
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\n\n")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.\n")
+            lessons.forEach { lesson ->
+                append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
+                if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
+                append('\n')
+            }
+            if (note.isNotBlank()) append("\n📝 Заметка: $note")
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Расписание 5В", body))
+        Toast.makeText(this, "Расписание скопировано", Toast.LENGTH_SHORT).show()
     }
 
     private fun shareSelectedDaySchedule() {
@@ -2181,48 +2209,57 @@ class MainActivity : Activity() {
 
     private fun themedColor(hex: String): Int {
         val color = Color.parseColor(hex)
-        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-            .getInt(KEY_APP_THEME, 0)
+        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_APP_THEME, 0)
+        if (theme == 7) {
+            val hsv = FloatArray(3)
+            Color.colorToHSV(color, hsv)
+            val tinted = hsv[1] > 0.22f
+            return Color.HSVToColor(maxOf(Color.alpha(color), 220), floatArrayOf(
+                if (tinted) hsv[0] else 250f,
+                if (tinted) 0.12f else 0.025f,
+                if (tinted) 0.995f else 0.985f
+            ))
+        }
         if (theme == 4) {
-            val gray = FloatArray(3)
-            Color.colorToHSV(color, gray)
-            gray[1] = 0.08f
+            val gray = FloatArray(3); Color.colorToHSV(color, gray); gray[1] = 0.08f
             return Color.HSVToColor(Color.alpha(color), gray)
         }
         if (theme == 5 || theme == 6) {
-            val hsv = FloatArray(3)
-            Color.colorToHSV(color, hsv)
-            hsv[0] = 0f
-            hsv[1] = if (theme == 6) 0f else 0.12f
+            val hsv = FloatArray(3); Color.colorToHSV(color, hsv)
+            hsv[0] = 0f; hsv[1] = if (theme == 6) 0f else 0.12f
             hsv[2] = if (theme == 6) 0.012f else 0.14f
             return Color.HSVToColor(Color.alpha(color), hsv)
         }
-        val targetHue = when (theme) {
-            1 -> 195f
-            2 -> 332f
-            3 -> 151f
-            else -> return color
-        }
-        val hsv = FloatArray(3)
-        Color.colorToHSV(color, hsv)
+        val targetHue = when (theme) { 1 -> 195f; 2 -> 332f; 3 -> 151f; else -> return color }
+        val hsv = FloatArray(3); Color.colorToHSV(color, hsv)
         if (hsv[1] < 0.10f) return color
-        hsv[0] = targetHue
-        hsv[1] = (hsv[1] * 0.82f).coerceIn(0.12f, 0.78f)
+        hsv[0] = targetHue; hsv[1] = (hsv[1] * 0.82f).coerceIn(0.12f, 0.78f)
         return Color.HSVToColor(Color.alpha(color), hsv)
     }
 
     private fun themedTextColor(color: Int): Int {
-        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-            .getInt(KEY_APP_THEME, 0)
-        val hsv = FloatArray(3)
-        Color.colorToHSV(color, hsv)
+        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_APP_THEME, 0)
+        if (theme == 7) {
+            val ink = Color.rgb(38, 42, 62); val muted = Color.rgb(101, 107, 128)
+            val accent = Color.rgb(91, 75, 177); val green = Color.rgb(25, 122, 84)
+            val red = Color.rgb(177, 57, 79); val amber = Color.rgb(143, 96, 17)
+            if (color == ink || color == muted || color == accent || color == green || color == red || color == amber) return color
+            val hsv = FloatArray(3); Color.colorToHSV(color, hsv)
+            val luminance = (0.2126 * Color.red(color) + 0.7152 * Color.green(color) + 0.0722 * Color.blue(color)) / 255.0
+            return when {
+                hsv[1] > 0.22f && hsv[0] in 85f..175f -> green
+                hsv[1] > 0.22f && (hsv[0] < 22f || hsv[0] > 340f) -> red
+                hsv[1] > 0.55f && hsv[0] in 22f..75f -> amber
+                hsv[1] > 0.18f && hsv[0] in 205f..310f -> accent
+                luminance > 0.70 -> ink
+                luminance > 0.34 -> muted
+                else -> ink
+            }
+        }
+        val hsv = FloatArray(3); Color.colorToHSV(color, hsv)
         when (theme) {
             4 -> hsv[1] = 0.05f
-            5, 6 -> {
-                hsv[0] = 0f
-                hsv[1] = if (theme == 6) 0f else 0.08f
-                hsv[2] = if (hsv[2] < 0.45f) 0.52f else 0.96f
-            }
+            5, 6 -> { hsv[0] = 0f; hsv[1] = if (theme == 6) 0f else 0.08f; hsv[2] = if (hsv[2] < 0.45f) 0.52f else 0.96f }
             1 -> hsv[0] = 195f
             2 -> hsv[0] = 332f
             3 -> hsv[0] = 151f
@@ -2231,19 +2268,16 @@ class MainActivity : Activity() {
     }
 
     private fun applyThemeToViewTree(view: View) {
-        if (view is TextView && view !is EditText) {
-            view.setTextColor(themedTextColor(view.currentTextColor))
-        }
-        if (view is ViewGroup) {
-            for (index in 0 until view.childCount) applyThemeToViewTree(view.getChildAt(index))
-        }
+        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_APP_THEME, 0)
+        if (theme == 7 && view is EditText) {
+            view.setTextColor(Color.rgb(38, 42, 62)); view.setHintTextColor(Color.rgb(133, 138, 157))
+        } else if (view is TextView) view.setTextColor(themedTextColor(view.currentTextColor))
+        if (view is ViewGroup) for (index in 0 until view.childCount) applyThemeToViewTree(view.getChildAt(index))
     }
 
     private fun glassBox(top: String, bottom: String, stroke: String, radiusDp: Int): GradientDrawable {
-        return GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(themedColor(top), themedColor(bottom))
-        ).apply {
+        return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(themedColor(top), themedColor(bottom))).apply {
             shape = GradientDrawable.RECTANGLE
             setStroke(dp(1), themedColor(stroke))
             cornerRadius = dp(radiusDp).toFloat()
@@ -2263,8 +2297,8 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black")
+        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED", "Light Glass · белая")
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black", "Light Glass · белая")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
@@ -2428,6 +2462,7 @@ class MainActivity : Activity() {
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
+        applyThemeToViewTree(content)
         val settingsDialog = AlertDialog.Builder(this)
             .setTitle("⚙  Настройки Schedule 5В")
             .setView(ScrollView(this).apply { addView(content) })
@@ -2488,6 +2523,22 @@ class MainActivity : Activity() {
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+    }
+
+    private fun applySystemBarTheme() {
+        val light = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_APP_THEME, 0) == 7
+        val barColor = if (light) Color.rgb(246, 247, 252) else Color.rgb(9, 10, 20)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        var flags = window.decorView.systemUiVisibility
+        val lightStatus = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        flags = if (light) flags or lightStatus else flags and lightStatus.inv()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val lightNavigation = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            flags = if (light) flags or lightNavigation else flags and lightNavigation.inv()
+        }
+        window.decorView.systemUiVisibility = flags
     }
 
     private fun dp(value: Int): Int {

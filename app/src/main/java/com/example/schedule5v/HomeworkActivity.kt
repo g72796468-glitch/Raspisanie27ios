@@ -25,9 +25,10 @@ class HomeworkActivity : Activity() {
     private var activeHomeworkInput: EditText? = null
     private var pendingCountView: TextView? = null
     private var doneCountView: TextView? = null
-    private val white = Color.parseColor("#F4F0FF")
-    private val muted = Color.parseColor("#AAA2C4")
-    private val purple = Color.parseColor("#C4B5FD")
+    private val lightTheme get() = prefs.getInt(MainActivity.KEY_APP_THEME, 0) == 7
+    private val white get() = if (lightTheme) Color.parseColor("#25283D") else Color.parseColor("#F4F0FF")
+    private val muted get() = if (lightTheme) Color.parseColor("#6C7288") else Color.parseColor("#AAA2C4")
+    private val purple get() = if (lightTheme) Color.parseColor("#5E4DB4") else Color.parseColor("#C4B5FD")
     private val dateFormat = SimpleDateFormat("EEEE, d MMMM", Locale("ru"))
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -38,11 +39,26 @@ class HomeworkActivity : Activity() {
         }
     }
 
+    private fun applySystemBarTheme() {
+        val barColor = if (lightTheme) Color.rgb(246, 247, 252) else Color.rgb(9, 10, 20)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        var flags = window.decorView.systemUiVisibility
+        val lightStatus = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        flags = if (lightTheme) flags or lightStatus else flags and lightStatus.inv()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val lightNavigation = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            flags = if (lightTheme) flags or lightNavigation else flags and lightNavigation.inv()
+        }
+        window.decorView.systemUiVisibility = flags
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(radius: Int = 18) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-        intArrayOf(Color.parseColor("#D52B2850"), Color.parseColor("#E10D1228"))).apply {
+        if (lightTheme) intArrayOf(Color.parseColor("#FFFFFFFF"), Color.parseColor("#FFF2F4FB"))
+        else intArrayOf(Color.parseColor("#D52B2850"), Color.parseColor("#E10D1228"))).apply {
         cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), Color.parseColor("#668F82D8"))
+        setStroke(dp(1), if (lightTheme) Color.parseColor("#FFD9DDED") else Color.parseColor("#668F82D8"))
     }
     private fun text(value: String, size: Float = 13f, color: Int = white, bold: Boolean = false) =
         TextView(this).apply {
@@ -56,7 +72,8 @@ class HomeworkActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+                if (lightTheme) intArrayOf(Color.parseColor("#FFF6F7FC"), Color.parseColor("#FFEDF0F8"), Color.parseColor("#FFFAFBFE"))
+                else intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
             setPadding(dp(15), dp(24), dp(15), dp(12))
         }
         val header = LinearLayout(this).apply {
@@ -81,18 +98,29 @@ class HomeworkActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(9) }
         }
         pendingCountView = text("📚 Осталось: 0", 13f, purple, true)
-        doneCountView = text("✓ Готово: 0", 13f, Color.parseColor("#86E5B4"), true)
+        doneCountView = text("✓ Готово: 0", 13f, if (lightTheme) Color.parseColor("#168253") else Color.parseColor("#86E5B4"), true)
         stats.addView(pendingCountView, LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(doneCountView)
         root.addView(stats)
 
-        root.addView(Button(this).apply {
-            text = "＋  Записать ДЗ по предмету"; textSize = 14f; setTextColor(Color.WHITE)
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(16).toFloat() }
+        val homeworkActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(9) }
+        }
+        homeworkActions.addView(Button(this).apply {
+            text = "＋  Записать ДЗ"; textSize = 13f; setTextColor(Color.WHITE)
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(15).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply { marginEnd = dp(6) }
             setOnClickListener { showAddDialog(null, null, null) }
         })
+        homeworkActions.addView(Button(this).apply {
+            text = "↗  Поделиться"; textSize = 12f; setTextColor(white)
+            background = panel(15)
+            layoutParams = LinearLayout.LayoutParams(0, -1, 1f).apply { marginStart = dp(6) }
+            setOnClickListener { shareHomework() }
+        })
+        root.addView(homeworkActions)
 
         val subjects = allSubjects()
         val spinner = Spinner(this).apply {
@@ -136,11 +164,12 @@ class HomeworkActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(0, -1, 1f); setOnClickListener { finish() }
         })
         nav.addView(Button(this).apply {
-            text = "✦  ДЗ"; setTextColor(Color.WHITE); background = panel(12)
+            text = "✦  ДЗ"; setTextColor(white); background = panel(12)
             layoutParams = LinearLayout.LayoutParams(0, -1, 1f); isEnabled = false
         })
         root.addView(nav)
         setContentView(root)
+        applySystemBarTheme()
         renderTasks()
         root.alpha = 0f; root.translationY = dp(10).toFloat()
         root.animate().alpha(1f).translationY(0f).setDuration(380).start()
@@ -212,7 +241,7 @@ class HomeworkActivity : Activity() {
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }
             if (task.date.before(todayStart) && !task.done) {
-                target.addView(text("⚠  ПРОСРОЧЕНО", 9f, Color.parseColor("#FFB4A8"), true).apply {
+                target.addView(text("⚠  ПРОСРОЧЕНО", 9f, if (lightTheme) Color.parseColor("#B23D54") else Color.parseColor("#FFB4A8"), true).apply {
                     setPadding(dp(4), 0, 0, dp(4))
                 })
             }
@@ -250,6 +279,28 @@ class HomeworkActivity : Activity() {
             }
             target.addView(card)
         }
+    }
+
+    private fun shareHomework() {
+        val allTasks = tasks()
+        if (allTasks.isEmpty()) {
+            Toast.makeText(this, "Пока нечего отправлять — сначала добавь домашнее задание.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dateLabel = SimpleDateFormat("EEEE, d MMMM", Locale("ru"))
+        val body = buildString {
+            append("📚 Домашние задания · 5В\n\n")
+            allTasks.forEach { task ->
+                val mark = if (task.done) "✓" else "○"
+                append("$mark ${dateLabel.format(task.date.time)} · ${task.lesson.subject}\n")
+                append("${task.lesson.timeLabel} — ${task.body}\n\n")
+            }
+        }
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, body)
+        }
+        startActivity(Intent.createChooser(send, "Поделиться домашними заданиями"))
     }
 
     private fun showAddDialog(existingDate: Calendar?, existingLesson: LessonItem?, existingText: String?) {
