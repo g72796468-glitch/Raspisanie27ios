@@ -635,6 +635,7 @@ class MainActivity : Activity() {
                 addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
             setContentView(pageScroll)
+            applySystemBarTheme()
             applyThemeToViewTree(root)
             startAmbientAnimation(root)
             avatarView?.let { startAvatarPulse(it) }
@@ -2522,6 +2523,22 @@ class MainActivity : Activity() {
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+    }
+
+    private fun applySystemBarTheme() {
+        val light = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getInt(KEY_APP_THEME, 0) == 7
+        val barColor = if (light) Color.rgb(246, 247, 252) else Color.rgb(9, 10, 20)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        var flags = window.decorView.systemUiVisibility
+        val lightStatus = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        flags = if (light) flags or lightStatus else flags and lightStatus.inv()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val lightNavigation = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            flags = if (light) flags or lightNavigation else flags and lightNavigation.inv()
+        }
+        window.decorView.systemUiVisibility = flags
     }
 
     private fun dp(value: Int): Int {
