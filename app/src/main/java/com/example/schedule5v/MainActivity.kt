@@ -299,7 +299,7 @@ class MainActivity : Activity() {
             scheduleTab.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(3) }
             homeworkTab.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3); marginEnd = dp(3) }
             val gradesTab = TextView(this).apply {
-                text = "★  Оценки"; gravity = Gravity.CENTER; textSize = 10f
+                text = "✦  Дневник"; gravity = Gravity.CENTER; textSize = 10f
                 setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#D8CCFF"))
                 background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3) }
