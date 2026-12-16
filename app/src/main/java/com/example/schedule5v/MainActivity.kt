@@ -1733,6 +1733,7 @@ class MainActivity : Activity() {
             addView(input, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) })
             addView(voiceButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6) })
         }
+        applyThemeToViewTree(content)
         val dialog = AlertDialog.Builder(this)
             .setTitle("＋ Быстро добавить ДЗ")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1805,6 +1806,7 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1))
             })
         }
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("⚡ Быстрое домашнее задание")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1895,6 +1897,7 @@ class MainActivity : Activity() {
             setOnClickListener { searchWith("yandex") }
         })
         content.addView(searchButtons)
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("📚 Поиск ГДЗ")
             .setView(ScrollView(this).apply { addView(content) })
@@ -1956,6 +1959,7 @@ class MainActivity : Activity() {
         content.addView(score)
         content.addView(progress)
         content.addView(details)
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("📊 Статистика")
             .setView(content)
@@ -2057,6 +2061,7 @@ class MainActivity : Activity() {
             addView(hint)
             addView(controls)
         }
+        applyThemeToViewTree(panel)
         val dialog = AlertDialog.Builder(this)
             .setTitle("⏱ Режим фокуса")
             .setView(panel)
@@ -2090,6 +2095,7 @@ class MainActivity : Activity() {
             background = glassBox("#9917152A", "#99100F1F", "#667F78B8", 16)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
+        applyThemeToViewTree(editor)
         AlertDialog.Builder(this)
             .setTitle("Заметка · ${ScheduleData.dayFullName(selectedDay)}")
             .setView(editor)
@@ -2122,6 +2128,7 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(4), dp(12), dp(4))
             checks.forEach { addView(it) }
         }
+        applyThemeToViewTree(content)
         AlertDialog.Builder(this)
             .setTitle("🎒 Собрать рюкзак")
             .setMessage(ScheduleData.dayFullName(selectedDay))
