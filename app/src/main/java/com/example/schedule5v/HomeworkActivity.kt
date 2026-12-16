@@ -39,6 +39,20 @@ class HomeworkActivity : Activity() {
         }
     }
 
+    private fun applySystemBarTheme() {
+        val barColor = if (lightTheme) Color.rgb(246, 247, 252) else Color.rgb(9, 10, 20)
+        window.statusBarColor = barColor
+        window.navigationBarColor = barColor
+        var flags = window.decorView.systemUiVisibility
+        val lightStatus = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        flags = if (lightTheme) flags or lightStatus else flags and lightStatus.inv()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            val lightNavigation = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            flags = if (lightTheme) flags or lightNavigation else flags and lightNavigation.inv()
+        }
+        window.decorView.systemUiVisibility = flags
+    }
+
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(radius: Int = 18) = GradientDrawable(GradientDrawable.Orientation.TL_BR,
         if (lightTheme) intArrayOf(Color.parseColor("#FFFFFFFF"), Color.parseColor("#FFF2F4FB"))
@@ -155,6 +169,7 @@ class HomeworkActivity : Activity() {
         })
         root.addView(nav)
         setContentView(root)
+        applySystemBarTheme()
         renderTasks()
         root.alpha = 0f; root.translationY = dp(10).toFloat()
         root.animate().alpha(1f).translationY(0f).setDuration(380).start()
