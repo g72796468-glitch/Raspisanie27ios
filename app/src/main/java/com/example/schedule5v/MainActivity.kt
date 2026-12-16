@@ -292,9 +292,24 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(4) }
                 setOnClickListener { startActivity(Intent(this@MainActivity, HomeworkActivity::class.java)) }
             }
+            scheduleTab.text = "▦  Расписание"
+            scheduleTab.textSize = 10f
+            homeworkTab.text = "✦  ДЗ"
+            homeworkTab.textSize = 10f
+            scheduleTab.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(3) }
+            homeworkTab.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3); marginEnd = dp(3) }
+            val gradesTab = TextView(this).apply {
+                text = "★  Оценки"; gravity = Gravity.CENTER; textSize = 10f
+                setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#D8CCFF"))
+                background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3) }
+                setOnClickListener { startActivity(Intent(this@MainActivity, GradebookActivity::class.java)) }
+            }
             mainNavigation.addView(scheduleTab)
             mainNavigation.addView(homeworkTab)
+            mainNavigation.addView(gradesTab)
             root.addView(mainNavigation)
+            listOf(scheduleTab, homeworkTab, gradesTab).forEach { addPressAnimation(it) }
 
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
