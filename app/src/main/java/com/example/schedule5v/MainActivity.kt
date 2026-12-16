@@ -2143,14 +2143,14 @@ class MainActivity : Activity() {
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
         val note = prefs.getString("day_note_${selectedDay}", "").orEmpty()
         val body = buildString {
-            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\\n\\n")
-            if (lessons.isEmpty()) append("Уроков нет — день свободный.\\n")
+            append("📚 Расписание 5В · ${ScheduleData.dayFullName(selectedDay)}\n\n")
+            if (lessons.isEmpty()) append("Уроков нет — день свободный.\n")
             lessons.forEach { lesson ->
                 append("${lesson.number}. ${lesson.subject} · ${lesson.timeLabel}")
                 if (lesson.roomOrNote.isNotBlank()) append(" · ${lesson.roomOrNote}")
-                append('\\n')
+                append('\n')
             }
-            if (note.isNotBlank()) append("\\n📝 Заметка: $note")
+            if (note.isNotBlank()) append("\n📝 Заметка: $note")
         }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Расписание 5В", body))
