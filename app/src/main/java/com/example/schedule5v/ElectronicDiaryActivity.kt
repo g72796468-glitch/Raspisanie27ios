@@ -1,0 +1,394 @@
+package com.example.schedule5v
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.DatePickerDialog
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
+import android.widget.*
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+
+class ElectronicDiaryActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE) }
+    private var content: LinearLayout? = null
+    private var activeTab = 0
+    private var selectedSubject = "Все предметы"
+    private val light get() = prefs.getInt(MainActivity.KEY_APP_THEME, 0) == 7
+    private val ink get() = if (light) Color.rgb(35, 39, 59) else Color.rgb(247, 244, 255)
+    private val muted get() = if (light) Color.rgb(107, 114, 137) else Color.rgb(176, 168, 202)
+    private val accent get() = if (light) Color.rgb(94, 77, 180) else Color.rgb(196, 181, 253)
+    private val dateFmt = SimpleDateFormat("d MMMM yyyy", Locale("ru"))
+    private data class Grade(val id: Long, val subject: String, val value: Int, val date: Long, val note: String)
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+    private fun panel(radius: Int = 20, strong: Boolean = false) = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        if (light) {
+            if (strong) intArrayOf(Color.WHITE, Color.rgb(239, 241, 251))
+            else intArrayOf(Color.rgb(255,255,255), Color.rgb(246,247,252))
+        } else {
+            if (strong) intArrayOf(Color.rgb(65,55,112), Color.rgb(22,24,49))
+            else intArrayOf(Color.rgb(45,40,78), Color.rgb(17,20,40))
+        }
+    ).apply {
+        cornerRadius = dp(radius).toFloat()
+        setStroke(dp(1), if (light) Color.rgb(220,224,239) else Color.argb(110,159,143,225))
+    }
+    private fun label(value: String, size: Float = 13f, color: Int = ink, bold: Boolean = false) =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(typeface, Typeface.BOLD)
+        }
+    private fun animateIn(view: View, index: Int = 0) {
+        view.alpha = 0f
+        view.translationY = dp(18).toFloat()
+        view.scaleX = .97f
+        view.scaleY = .97f
+        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+            .setStartDelay((index * 55L).coerceAtMost(330L))
+            .setDuration(460L).setInterpolator(DecelerateInterpolator()).start()
+    }
+    private fun grades(): MutableList<Grade> {
+        val raw = prefs.getString("diary_grades_v1", "[]") ?: "[]"
+        val array = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
+        val result = mutableListOf<Grade>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            result.add(Grade(item.optLong("id"), item.optString("subject"), item.optInt("value"),
+                item.optLong("date"), item.optString("note")))
+        }
+        return result.sortedByDescending { it.date }.toMutableList()
+    }
+    private fun saveGrades(items: List<Grade>) {
+        val array = JSONArray()
+        items.forEach { g -> array.put(JSONObject().put("id", g.id).put("subject", g.subject)
+            .put("value", g.value).put("date", g.date).put("note", g.note)) }
+        prefs.edit().putString("diary_grades_v1", array.toString()).apply()
+    }
+    private fun subjects() = (1..5).flatMap { day ->
+        ScheduleData.getLessonsForDay(day).map { it.subject }
+    }.distinct().sorted()
+    private fun average(items: List<Grade>): String =
+        if (items.isEmpty()) "—" else String.format(Locale.US, "%.2f", items.map { it.value }.average())
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = if (light) Color.rgb(246,247,252) else Color.rgb(12,13,28)
+        window.navigationBarColor = window.statusBarColor
+        var flags = window.decorView.systemUiVisibility
+        flags = if (light) flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        window.decorView.systemUiVisibility = flags
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                if (light) intArrayOf(Color.rgb(246,247,252), Color.rgb(235,238,249), Color.rgb(250,250,255))
+                else intArrayOf(Color.rgb(10,11,25), Color.rgb(28,22,52), Color.rgb(9,15,32)))
+            setPadding(dp(15), dp(20), dp(15), dp(12))
+        }
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel(27, true)
+            setPadding(dp(17), dp(15), dp(17), dp(16))
+            elevation = dp(5).toFloat()
+        }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        val back = TextView(this).apply {
+            text = "‹"; textSize = 30f; gravity = Gravity.CENTER
+            setTextColor(ink); layoutParams = LinearLayout.LayoutParams(dp(36), dp(40))
+            setOnClickListener { finish() }
+        }
+        top.addView(back)
+        top.addView(label("Электронный дневник", 21f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("5В", 13f, accent, true))
+        header.addView(top)
+        header.addView(label("УЧЁБА · УСПЕВАЕМОСТЬ · ПОСЕЩАЕМОСТЬ", 9f, muted, true).apply {
+            letterSpacing = .11f; setPadding(dp(36), dp(3), 0, 0)
+        })
+        root.addView(header)
+
+        val greeting = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel(24, true)
+            setPadding(dp(17), dp(15), dp(17), dp(15))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(10) }
+        }
+        greeting.addView(label("МОЯ ШКОЛА  ·  5 КЛАСС", 10f, accent, true))
+        greeting.addView(label("Всё самое важное — здесь", 19f, ink, true).apply { setPadding(0, dp(5), 0, dp(4)) })
+        greeting.addView(label("Оценки, средний балл, уроки и задания в одном месте.", 11f, muted))
+        root.addView(greeting)
+
+        val nav = LinearLayout(this).apply {
+            background = panel(18); setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) }
+        }
+        listOf("Обзор", "Оценки", "Посещаемость").forEachIndexed { index, name ->
+            nav.addView(TextView(this).apply {
+                text = name; gravity = Gravity.CENTER; textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (activeTab == index) Color.WHITE else muted)
+                background = if (activeTab == index) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.rgb(112,91,220), Color.rgb(153,104,220))).apply { cornerRadius = dp(14).toFloat() } else null
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                setOnClickListener { activeTab = index; render() }
+            })
+        }
+        root.addView(nav)
+
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = dp(8) }
+        }
+        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(content)
+        root.addView(scroll)
+        val footer = TextView(this).apply {
+            text = "5В  ·  ЛИЧНЫЙ УЧЕБНЫЙ ПРОСТРАНСТВО"
+            gravity = Gravity.CENTER; textSize = 9f; letterSpacing = .08f
+            setTextColor(muted); setPadding(0, dp(8), 0, dp(2))
+        }
+        root.addView(footer)
+        setContentView(root)
+        render()
+        animateIn(header)
+        animateIn(greeting, 1)
+        animateIn(nav, 2)
+        animateIn(scroll, 3)
+    }
+
+    private fun section(title: String, subtitle: String? = null) {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(3), dp(13), dp(3), dp(7))
+        }
+        row.addView(label(title, 15f, ink, true))
+        if (subtitle != null) row.addView(label(subtitle, 10f, muted).apply { setPadding(0, dp(3), 0, 0) })
+        content?.addView(row)
+    }
+    private fun metric(value: String, title: String, icon: String, index: Int) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = panel(19)
+            setPadding(dp(12), dp(11), dp(10), dp(11))
+            layoutParams = LinearLayout.LayoutParams(0, dp(88), 1f).apply { marginEnd = dp(6) }
+        }
+        card.addView(label(icon, 17f))
+        card.addView(label(value, 21f, accent, true).apply { setPadding(0, dp(2), 0, 0) })
+        card.addView(label(title, 9f, muted, true))
+        content?.addView(card); animateIn(card, index)
+    }
+    private fun render() {
+        val target = content ?: return
+        target.removeAllViews()
+        when (activeTab) {
+            0 -> renderOverview()
+            1 -> renderGrades()
+            else -> renderAttendance()
+        }
+    }
+    private fun renderOverview() {
+        val all = grades()
+        val now = Calendar.getInstance()
+        val month = all.filter {
+            val c = Calendar.getInstance().apply { timeInMillis = it.date }
+            c.get(Calendar.YEAR) == now.get(Calendar.YEAR) && c.get(Calendar.MONTH) == now.get(Calendar.MONTH)
+        }
+        section("ТВОИ РЕЗУЛЬТАТЫ", "Личная статистика оценок")
+        val metrics = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        content?.addView(metrics)
+        listOf(Triple(average(all), "СРЕДНИЙ БАЛЛ", "★"), Triple(all.size.toString(), "ОЦЕНОК", "✦"),
+            Triple(month.size.toString(), "ЗА МЕСЯЦ", "▦")).forEachIndexed { i, item ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; background = panel(19)
+                setPadding(dp(11), dp(10), dp(7), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, dp(88), 1f).apply { marginEnd = dp(5) }
+            }
+            card.addView(label(item.third, 16f, accent, true))
+            card.addView(label(item.first, 20f, ink, true).apply { setPadding(0, dp(2), 0, 0) })
+            card.addView(label(item.second, 8f, muted, true))
+            metrics.addView(card); animateIn(card, i)
+        }
+        section("БЫСТРЫЕ ДЕЙСТВИЯ")
+        val add = TextView(this).apply {
+            text = "＋  Добавить оценку"; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(111,88,220), Color.rgb(171,105,220))).apply { cornerRadius = dp(17).toFloat() }
+            setPadding(dp(12), dp(14), dp(12), dp(14))
+            setOnClickListener { showAddGrade() }
+        }
+        content?.addView(add); animateIn(add, 2)
+        val schedule = TextView(this).apply {
+            text = "▦  Открыть расписание и уроки"; gravity = Gravity.CENTER
+            setTextColor(ink); textSize = 12f; background = panel(16)
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(7) }
+            setOnClickListener { finish() }
+        }
+        content?.addView(schedule); animateIn(schedule, 3)
+        section("ПОСЛЕДНИЕ ОЦЕНКИ")
+        if (all.isEmpty()) emptyState("Пока нет оценок", "Добавляй оценки — здесь появится история и средний балл.")
+        else all.take(4).forEachIndexed { i, grade -> gradeCard(grade, i) }
+    }
+    private fun renderGrades() {
+        val all = grades()
+        section("ЖУРНАЛ ОЦЕНОК", "Добавляй оценки вручную и следи за динамикой")
+        val add = TextView(this).apply {
+            text = "＋  Новая оценка"; gravity = Gravity.CENTER
+            setTextColor(Color.WHITE); textSize = 13f; setTypeface(typeface, Typeface.BOLD)
+            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(111,88,220), Color.rgb(171,105,220))).apply { cornerRadius = dp(16).toFloat() }
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+            setOnClickListener { showAddGrade() }
+        }
+        content?.addView(add)
+        val filter = Spinner(this).apply {
+            adapter = ArrayAdapter(this@ElectronicDiaryActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("Все предметы") + subjects())
+            setSelection((listOf("Все предметы") + subjects()).indexOf(selectedSubject).coerceAtLeast(0))
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    selectedSubject = parent?.getItemAtPosition(position)?.toString() ?: "Все предметы"
+                    renderGradeList()
+                }
+            }
+        }
+        content?.addView(filter, LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) })
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; tag = "grade_list" }
+        content?.addView(list)
+        renderGradeList()
+    }
+    private fun renderGradeList() {
+        val list = content?.findViewWithTag<LinearLayout>("grade_list") ?: return
+        list.removeAllViews()
+        val filtered = grades().filter { selectedSubject == "Все предметы" || it.subject == selectedSubject }
+        if (filtered.isEmpty()) {
+            list.addView(label("Здесь появятся твои оценки.", 12f, muted).apply { setPadding(dp(8), dp(20), 0, dp(20)) })
+        } else filtered.forEachIndexed { i, g ->
+            val card = gradeCard(g, i)
+            list.addView(card)
+        }
+    }
+    private fun gradeCard(g: Grade, index: Int): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = panel(17); setPadding(dp(13), dp(11), dp(13), dp(11))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+            setOnClickListener { showGradeActions(g) }
+        }
+        val value = label(g.value.toString(), 22f,
+            when (g.value) { 5 -> Color.rgb(41,181,125); 4 -> Color.rgb(65,151,213); 3 -> Color.rgb(220,164,63); else -> Color.rgb(220,91,105) }, true)
+        value.gravity = Gravity.CENTER
+        value.background = panel(13, true)
+        card.addView(value, LinearLayout.LayoutParams(dp(42), dp(44)))
+        val details = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(11), 0, 0, 0)
+        }
+        details.addView(label(ScheduleData.subjectEmoji(g.subject) + "  " + g.subject, 13f, ink, true))
+        details.addView(label(dateFmt.format(g.date) + if (g.note.isNotBlank()) "  ·  " + g.note else "", 10f, muted).apply { setPadding(0, dp(3), 0, 0) })
+        card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(label("›", 24f, muted))
+        animateIn(card, index)
+        return card
+    }
+    private fun renderAttendance() {
+        val absent = prefs.getInt("diary_absent_count", 0)
+        val late = prefs.getInt("diary_late_count", 0)
+        section("ПОСЕЩАЕМОСТЬ", "Личный учёт пропусков и опозданий")
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        content?.addView(row)
+        listOf(Triple(absent.toString(), "ПРОПУСКИ", "⚠"), Triple(late.toString(), "ОПОЗДАНИЯ", "◷")).forEach { item ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; background = panel(20); setPadding(dp(14), dp(13), dp(14), dp(13))
+                layoutParams = LinearLayout.LayoutParams(0, dp(95), 1f).apply { marginEnd = dp(7) }
+            }
+            card.addView(label(item.third, 17f, accent))
+            card.addView(label(item.first, 24f, ink, true))
+            card.addView(label(item.second, 9f, muted, true))
+            row.addView(card)
+        }
+        section("ОТМЕТИТЬ СОБЫТИЕ")
+        listOf("＋  Добавить пропуск" to "diary_absent_count", "＋  Добавить опоздание" to "diary_late_count").forEach { pair ->
+            val button = TextView(this).apply {
+                text = pair.first; gravity = Gravity.CENTER; background = panel(16); setTextColor(ink)
+                setPadding(dp(12), dp(14), dp(12), dp(14))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+                setOnClickListener {
+                    prefs.edit().putInt(pair.second, prefs.getInt(pair.second, 0) + 1).apply()
+                    render()
+                }
+            }
+            content?.addView(button); animateIn(button)
+        }
+        content?.addView(label("Это личный счётчик. Он не отправляет сведения в школу и не синхронизируется с Госуслугами.", 10f, muted).apply {
+            background = panel(15); setPadding(dp(12), dp(12), dp(12), dp(12))
+        })
+    }
+    private fun emptyState(title: String, subtitle: String) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = panel(19); setPadding(dp(18), dp(22), dp(18), dp(22))
+        }
+        card.addView(label("✦  $title", 16f, ink, true).apply { gravity = Gravity.CENTER })
+        card.addView(label(subtitle, 11f, muted).apply { gravity = Gravity.CENTER; setPadding(0, dp(7), 0, 0) })
+        content?.addView(card); animateIn(card)
+    }
+    private fun showAddGrade() {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(dp(8), dp(8), dp(8), 0)
+        }
+        val subject = Spinner(this).apply {
+            adapter = ArrayAdapter(this@ElectronicDiaryActivity, android.R.layout.simple_spinner_dropdown_item, subjects())
+        }
+        val grade = Spinner(this).apply {
+            adapter = ArrayAdapter(this@ElectronicDiaryActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("5", "4", "3", "2"))
+        }
+        val note = EditText(this).apply { hint = "Комментарий (необязательно)" }
+        var date = Calendar.getInstance()
+        val dateButton = Button(this).apply {
+            text = "Дата: " + dateFmt.format(date.time)
+            setOnClickListener {
+                DatePickerDialog(this@ElectronicDiaryActivity, { _, y, m, d ->
+                    date.set(y, m, d); text = "Дата: " + dateFmt.format(date.time)
+                }, date.get(Calendar.YEAR), date.get(Calendar.MONTH), date.get(Calendar.DAY_OF_MONTH)).show()
+            }
+        }
+        box.addView(label("Предмет", 12f, muted, true)); box.addView(subject)
+        box.addView(label("Оценка", 12f, muted, true)); box.addView(grade)
+        box.addView(dateButton); box.addView(note)
+        AlertDialog.Builder(this).setTitle("Новая оценка").setView(box)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Сохранить") { _, _ ->
+                val subjectName = subject.selectedItem?.toString().orEmpty()
+                val value = grade.selectedItem?.toString()?.toIntOrNull() ?: 5
+                val updated = grades().apply {
+                    add(0, Grade(System.currentTimeMillis(), subjectName, value, date.timeInMillis, note.text.toString().trim()))
+                }
+                saveGrades(updated)
+                render()
+            }.show()
+    }
+    private fun showGradeActions(g: Grade) {
+        AlertDialog.Builder(this).setTitle(g.subject + " · " + g.value)
+            .setItems(arrayOf("Удалить оценку", "Отмена")) { _, which ->
+                if (which == 0) {
+                    saveGrades(grades().filterNot { it.id == g.id })
+                    render()
+                }
+            }.show()
+    }
+}
