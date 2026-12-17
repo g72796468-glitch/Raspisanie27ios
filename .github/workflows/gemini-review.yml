@@ -2,16 +2,10 @@ name: Gemini Code Review
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ "main" ]
-    paths:
-      - "app/src/main/**"
-      - "app/build.gradle"
-  pull_request:
-    branches: [ "main" ]
-    paths:
-      - "app/src/main/**"
-      - "app/build.gradle"
+
+concurrency:
+  group: gemini-full-audit-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -146,6 +140,16 @@ jobs:
             fi
 
             echo "Gemini request failed: curl=$CURL_EXIT, HTTP=$HTTP_CODE."
+            if [ "$HTTP_CODE" = "429" ]; then
+              {
+                echo "## Gemini audit deferred"
+                echo ""
+                echo "Gemini rejected the request with HTTP 429 (rate limit or daily quota). No code-review result is claimed."
+                echo "Run this workflow again after the Gemini quota resets."
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::warning::Gemini quota/rate limit exceeded; full audit was deferred."
+              exit 0
+            fi
             if [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ] && { [ "$HTTP_CODE" = "000" ] || [ "$HTTP_CODE" = "408" ] || [ "$HTTP_CODE" = "429" ] || [ "$HTTP_CODE" -ge 500 ]; }; then
               WAIT_SECONDS=$((ATTEMPT * 15))
               echo "Temporary failure. Retrying in $WAIT_SECONDS seconds..."
