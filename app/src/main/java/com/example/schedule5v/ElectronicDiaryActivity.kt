@@ -144,6 +144,8 @@ class ElectronicDiaryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val addGradeOnOpen = intent.getBooleanExtra(EXTRA_ADD_GRADE, false)
+        if (addGradeOnOpen) activeTab = 1
         window.statusBarColor = if (light) Color.rgb(246,247,252) else Color.rgb(12,13,28)
         window.navigationBarColor = window.statusBarColor
         var flags = window.decorView.systemUiVisibility
@@ -233,14 +235,57 @@ class ElectronicDiaryActivity : Activity() {
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
         root.addView(scroll)
-        val footer = TextView(this).apply {
-            text = "5В  ·  ЛИЧНОЕ УЧЕБНОЕ ПРОСТРАНСТВО"
-            gravity = Gravity.CENTER; textSize = 9f; letterSpacing = .08f
-            setTextColor(muted); setPadding(0, dp(8), 0, dp(2))
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = panel(20)
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(5) }
         }
-        root.addView(footer)
+        fun appNavItem(title: String, selected: Boolean = false, action: () -> Unit) =
+            TextView(this).apply {
+                text = title
+                gravity = Gravity.CENTER
+                textSize = 9f
+                includeFontPadding = false
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (selected) Color.WHITE else muted)
+                background = if (selected) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.rgb(112,91,220), Color.rgb(153,104,220))).apply {
+                    cornerRadius = dp(14).toFloat()
+                } else null
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                setOnClickListener { action() }
+            }
+        bottomNav.addView(appNavItem("▦\nРасписание") { finish() })
+        bottomNav.addView(appNavItem("✦\nДЗ") {
+            startActivity(android.content.Intent(this@ElectronicDiaryActivity, HomeworkActivity::class.java))
+        })
+        bottomNav.addView(TextView(this).apply {
+            text = "＋"
+            gravity = Gravity.CENTER
+            textSize = 25f
+            setTextColor(Color.WHITE)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(112,91,220), Color.rgb(193,91,210))).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), Color.argb(190,216,204,255))
+            }
+            elevation = dp(4).toFloat()
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+                marginStart = dp(3); marginEnd = dp(3)
+            }
+            contentDescription = "Добавить оценку"
+            setOnClickListener { showAddGrade() }
+        })
+        bottomNav.addView(appNavItem("✦\nДневник", true) { })
+        root.addView(bottomNav)
         setContentView(root)
         render()
+        if (addGradeOnOpen) {
+            intent.removeExtra(EXTRA_ADD_GRADE)
+            content?.post { showAddGrade() }
+        }
         animateIn(header)
         animateIn(greeting, 1)
         animateIn(nav, 2)
@@ -558,5 +603,9 @@ class ElectronicDiaryActivity : Activity() {
                     render()
                 }
             }.show()
+    }
+
+    companion object {
+        const val EXTRA_ADD_GRADE = "com.example.schedule5v.EXTRA_ADD_GRADE"
     }
 }
