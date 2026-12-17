@@ -156,16 +156,28 @@ class ElectronicDiaryActivity : Activity() {
             background = panel(18); setPadding(dp(4), dp(4), dp(4), dp(4))
             layoutParams = LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(9) }
         }
+        val navTabs = mutableListOf<TextView>()
         listOf("Обзор", "Оценки", "Посещаемость").forEachIndexed { index, name ->
-            nav.addView(TextView(this).apply {
+            val tab = TextView(this).apply {
                 text = name; gravity = Gravity.CENTER; textSize = 11f
                 setTypeface(typeface, Typeface.BOLD)
                 setTextColor(if (activeTab == index) Color.WHITE else muted)
                 background = if (activeTab == index) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                     intArrayOf(Color.rgb(112,91,220), Color.rgb(153,104,220))).apply { cornerRadius = dp(14).toFloat() } else null
                 layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-                setOnClickListener { activeTab = index; render() }
-            })
+                setOnClickListener {
+                    activeTab = index
+                    navTabs.forEachIndexed { tabIndex, tabView ->
+                        val selected = tabIndex == activeTab
+                        tabView.setTextColor(if (selected) Color.WHITE else muted)
+                        tabView.background = if (selected) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                            intArrayOf(Color.rgb(112,91,220), Color.rgb(153,104,220))).apply { cornerRadius = dp(14).toFloat() } else null
+                    }
+                    render()
+                }
+            }
+            navTabs.add(tab)
+            nav.addView(tab)
         }
         root.addView(nav)
 
