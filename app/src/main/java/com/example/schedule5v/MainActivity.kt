@@ -2375,31 +2375,8 @@ class MainActivity : Activity() {
                 isChecked = prefs.getBoolean(key, default)
                 setPadding(0, dp(7), 0, dp(7))
                 content.addView(this)
-                setOnCheckedChangeListener { _, checked ->
-                    prefs.edit().putBoolean(key, checked).apply()
-                    when (key) {
-                        ReminderScheduler.KEY_ENABLED,
-                        ReminderScheduler.KEY_SOUND,
-                        ReminderScheduler.KEY_VIBRATION,
-                        ReminderScheduler.KEY_BYPASS_DND -> ReminderScheduler.scheduleUpcoming(this@MainActivity)
-                        KEY_WIDGET_ROOMS,
-                        KEY_WIDGET_HOMEWORK -> ScheduleWidgetProvider.refreshAll(this@MainActivity)
-                        KEY_COMPACT,
-                        KEY_APP_ROOMS -> renderLessons()
-                        KEY_ANIMATIONS -> {
-                            if (checked) {
-                                appRoot?.let { startAmbientAnimation(it) }
-                                heroStatusCardView?.let { startHeroPulse(it) }
-                                startCardMotionAnimations()
-                            } else {
-                                ambientAnimator?.cancel()
-                                heroPulseAnimator?.cancel()
-                                stopCardMotionAnimations()
-                            }
-                        }
-                        KEY_HAPTICS -> appRoot?.let { updateHapticsInTree(it, checked) }
-                    }
-                }
+                // Changes are staged in the dialog and written only after the user taps "Сохранить".
+                // This keeps "Отмена" truly non-destructive.
             }
         }
 
