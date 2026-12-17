@@ -43,6 +43,7 @@ import java.util.Calendar
 class MainActivity : Activity() {
 
     private var selectedDay = Calendar.MONDAY
+    private var selectedDate: Calendar = Calendar.getInstance()
     private var dayTabsRow: LinearLayout? = null
     private var lessonsContainer: LinearLayout? = null
     private var departureBtn: Button? = null
@@ -102,6 +103,13 @@ class MainActivity : Activity() {
 
         try {
             selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
+            selectedDate = if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE)) {
+                Calendar.getInstance().apply {
+                    timeInMillis = intent.getLongExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE, System.currentTimeMillis())
+                }
+            } else {
+                ScheduleData.dateForNextOccurrence(selectedDay)
+            }
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -781,17 +789,26 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        val requestedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, selectedDay)
         if (intent.getBooleanExtra(EXTRA_START_FOCUS, false)) {
             intent.removeExtra(EXTRA_START_FOCUS)
             handler.postDelayed({ if (!isFinishing) showFocusTimerDialog() }, 350L)
         }
-        if (requestedDay in days) {
-            selectedDay = requestedDay
-            renderTabs()
-            renderLessons()
-            updateTimelineBar()
-            updateHomeworkSummary()
+        if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY)) {
+            val requestedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, selectedDay)
+            if (requestedDay in days) {
+                selectedDay = requestedDay
+                selectedDate = if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE)) {
+                    Calendar.getInstance().apply {
+                        timeInMillis = intent.getLongExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE, System.currentTimeMillis())
+                    }
+                } else {
+                    ScheduleData.dateForNextOccurrence(requestedDay)
+                }
+                renderTabs()
+                renderLessons()
+                updateTimelineBar()
+                updateHomeworkSummary()
+            }
         }
     }
 
@@ -1121,7 +1138,7 @@ class MainActivity : Activity() {
         val homeworkKeys = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day ->
                 ScheduleData.getLessonsForDay(day).map { lesson ->
-                    ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+                    ScheduleData.homeworkKeyForDate(ScheduleData.dateForDay(day, selectedDate), lesson.number)
                 }
             }
         val written = homeworkKeys.count { prefs.getString(it, "").orEmpty().isNotBlank() }
@@ -1142,7 +1159,7 @@ class MainActivity : Activity() {
     ) {
         val schoolLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day -> ScheduleData.getLessonsForDay(day).map { lesson ->
-                ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+                ScheduleData.homeworkKeyForDate(ScheduleData.dateForDay(day, selectedDate), lesson.number)
             } }
         val totalLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .sumOf { ScheduleData.getLessonsForDay(it).size }
@@ -1198,6 +1215,7 @@ class MainActivity : Activity() {
                         performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
                     selectedDay = dow
+                    selectedDate = ScheduleData.dateForDay(dow)
                     renderTabs()
                     renderLessons()
                     val content = lessonsContainer
@@ -1232,7 +1250,7 @@ class MainActivity : Activity() {
         motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForNextOccurrence(selectedDay)}  ·  ТВОЁ РАСПИСАНИЕ"
+        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForDate(selectedDate)}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
@@ -1296,7 +1314,7 @@ class MainActivity : Activity() {
         }
 
         for (lesson in lessons) {
-            val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
+            val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
             val savedHw = prefs.getString(key, "").orEmpty()
 
             val card = LinearLayout(this).apply {
@@ -1739,7 +1757,7 @@ class MainActivity : Activity() {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels)
         }
         val firstEmpty = lessons.indexOfFirst { lesson ->
-            val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
+            val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
             prefs.getString(key, "").orEmpty().isBlank()
         }
         lessonPicker.setSelection(if (firstEmpty >= 0) firstEmpty else 0)
@@ -1798,7 +1816,7 @@ class MainActivity : Activity() {
                     return@setOnClickListener
                 }
                 val lesson = lessons[lessonPicker.selectedItemPosition.coerceIn(lessons.indices)]
-                val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
+                val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
                 prefs.edit().putString(key, task).putBoolean(key + "_done", false).apply()
                 updateHomeworkSummary()
                 refreshStreakAndWidget()
@@ -1812,7 +1830,7 @@ class MainActivity : Activity() {
     private fun showHomeworkSprintDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val pending = ScheduleData.getLessonsForDay(selectedDay).mapNotNull { lesson ->
-            val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
+            val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
             val taskText = prefs.getString(key, "").orEmpty().trim()
             if (taskText.isNotBlank() && !prefs.getBoolean("${key}_done", false)) Triple(lesson, key, taskText) else null
         }
@@ -1958,10 +1976,10 @@ class MainActivity : Activity() {
         val schoolDays = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
         val lessons = schoolDays.flatMap { day -> ScheduleData.getLessonsForDay(day).map { day to it } }
         val assigned = lessons.count { (day, lesson) ->
-            prefs.getString(ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number), "").orEmpty().isNotBlank()
+            prefs.getString(ScheduleData.homeworkKeyForDate(ScheduleData.dateForDay(day, selectedDate), lesson.number), "").orEmpty().isNotBlank()
         }
         val completed = lessons.count { (day, lesson) ->
-            val key = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+            val key = ScheduleData.homeworkKeyForDate(ScheduleData.dateForDay(day, selectedDate), lesson.number)
             prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
         }
         val pending = (assigned - completed).coerceAtLeast(0)
