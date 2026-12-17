@@ -22,6 +22,7 @@ class HomeworkActivity : Activity() {
     private var list: LinearLayout? = null
     private var query = ""
     private var filter = "Все предметы"
+    private var statusFilter = "Активные"
     private var activeHomeworkInput: EditText? = null
     private var pendingCountView: TextView? = null
     private var doneCountView: TextView? = null
@@ -103,6 +104,41 @@ class HomeworkActivity : Activity() {
         stats.addView(doneCountView)
         root.addView(stats)
 
+        val statusTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = panel(16)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) }
+        }
+        listOf("Активные", "Все", "Готово").forEach { tab ->
+            statusTabs.addView(TextView(this).apply {
+                text = tab
+                gravity = Gravity.CENTER
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (statusFilter == tab) Color.WHITE else muted)
+                background = if (statusFilter == tab) GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))
+                ).apply { cornerRadius = dp(12).toFloat() } else null
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                setOnClickListener {
+                    statusFilter = tab
+                    renderTasks()
+                    for (i in 0 until statusTabs.childCount) {
+                        val child = statusTabs.getChildAt(i) as? TextView ?: continue
+                        val selected = child.text.toString() == statusFilter
+                        child.setTextColor(if (selected) Color.WHITE else muted)
+                        child.background = if (selected) GradientDrawable(
+                            GradientDrawable.Orientation.LEFT_RIGHT,
+                            intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))
+                        ).apply { cornerRadius = dp(12).toFloat() } else null
+                    }
+                }
+            })
+        }
+        root.addView(statusTabs)
+
         val homeworkActions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(9) }
@@ -175,7 +211,10 @@ class HomeworkActivity : Activity() {
         root.animate().alpha(1f).translationY(0f).setDuration(380).start()
     }
 
-    private data class Task(val date: Calendar, val lesson: LessonItem, val key: String, val body: String, val done: Boolean)
+    private data class Task(
+        val date: Calendar, val lesson: LessonItem, val key: String,
+        val body: String, val done: Boolean, val priority: Int
+    )
 
     private fun allSubjects(): List<String> {
         val scheduled = (0..20).flatMap { offset ->
@@ -197,7 +236,7 @@ class HomeworkActivity : Activity() {
             val date = Calendar.getInstance().apply { time = dateValue }
             val day = date.get(Calendar.DAY_OF_WEEK)
             val lesson = ScheduleData.getLessonsForDay(day).firstOrNull { it.number == lessonNumber } ?: return@forEach
-            result.add(Task(date, lesson, key, value.trim(), prefs.getBoolean(key + "_done", false)))
+            result.add(Task(date, lesson, key, value.trim(), prefs.getBoolean(key + "_done", false), prefs.getInt(key + "_priority", 1).coerceIn(0, 2)))
         }
         return result.sortedWith(compareBy<Task> { it.date.timeInMillis }.thenBy { it.lesson.number })
     }
@@ -214,7 +253,8 @@ class HomeworkActivity : Activity() {
         doneCountView?.text = "✓ Готово: " + allTasks.count { it.done }
         target.removeAllViews()
         val filtered = allTasks.filter {
-            (filter == "Все предметы" || it.lesson.subject == filter) &&
+            (statusFilter == "Все" || (statusFilter == "Активные" && !it.done) || (statusFilter == "Готово" && it.done)) &&
+                (filter == "Все предметы" || it.lesson.subject == filter) &&
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
         if (filtered.isEmpty()) {
@@ -253,10 +293,26 @@ class HomeworkActivity : Activity() {
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
             row.addView(text(ScheduleData.subjectEmoji(task.lesson.subject) + "  " + task.lesson.subject, 13f, white, true),
                 LinearLayout.LayoutParams(0, -2, 1f))
-            if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) row.addView(text(task.lesson.timeLabel, 10f, muted))
+            val priorityLabel = when (task.priority) { 2 -> "ВАЖНО"; 1 -> "ОБЫЧНО"; else -> "НЕ СПЕШИТЬ" }
+            val priorityColor = when (task.priority) {
+                2 -> if (lightTheme) Color.parseColor("#B23D54") else Color.parseColor("#FF9AAB")
+                1 -> purple
+                else -> muted
+            }
+            row.addView(text(priorityLabel, 8f, priorityColor, true).apply {
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+                background = panel(9)
+            })
             card.addView(row)
+            if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) {
+                card.addView(text("Срок · ${dateFormat.format(task.date.time)}  ·  ${task.lesson.timeLabel}", 9f, muted).apply {
+                    setPadding(0, dp(4), 0, 0)
+                })
+            }
             card.addView(CheckBox(this).apply {
                 text = task.body; textSize = 13f; setTextColor(if (task.done) muted else white)
+                autoLinkMask = android.text.util.Linkify.WEB_URLS
+                linksClickable = true
                 buttonTintList = android.content.res.ColorStateList.valueOf(purple)
                 isChecked = task.done; setPadding(0, dp(5), 0, 0)
                 setOnCheckedChangeListener { _, checked ->
@@ -266,7 +322,7 @@ class HomeworkActivity : Activity() {
             card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
             card.setOnLongClickListener {
                 val remove = {
-                    prefs.edit().remove(task.key).remove(task.key + "_done").apply()
+                    prefs.edit().remove(task.key).remove(task.key + "_done").remove(task.key + "_priority").apply()
                     renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
                 }
                 if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
@@ -370,8 +426,19 @@ class HomeworkActivity : Activity() {
             if (matching >= 0) dateSpinner.setSelection(matching)
         }
         content.addView(dateSpinner, LinearLayout.LayoutParams(-1, dp(45)).apply { topMargin = dp(7) })
+        val prioritySpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("Не срочно", "Обычное", "Важно"))
+            background = panel(12)
+            val oldKey = if (existingDate != null && existingLesson != null)
+                ScheduleData.homeworkKey(existingDate.get(Calendar.DAY_OF_WEEK), existingLesson.number, existingDate)
+            else null
+            setSelection(oldKey?.let { prefs.getInt(it + "_priority", 1).coerceIn(0, 2) } ?: 1)
+        }
+        content.addView(text("Приоритет задания", 11f, muted, true).apply { setPadding(0, dp(8), 0, dp(3)) })
+        content.addView(prioritySpinner, LinearLayout.LayoutParams(-1, dp(42)))
         val input = EditText(this).apply {
-            hint = "Напиши домашнее задание…"; setText(existingText.orEmpty())
+            hint = "Напиши задание, заметку или вставь ссылку…"; setText(existingText.orEmpty())
             minLines = 3; maxLines = 6; gravity = Gravity.TOP
             setTextColor(white); setHintTextColor(muted); background = panel(12)
             setPadding(dp(11), dp(9), dp(11), dp(9))
@@ -404,8 +471,15 @@ class HomeworkActivity : Activity() {
                 val oldKey = if (existingDate != null && existingLesson != null) {
                     ScheduleData.homeworkKey(existingDate.get(Calendar.DAY_OF_WEEK), existingLesson.number, existingDate)
                 } else null
-                val editor = prefs.edit().putString(key, body).putBoolean(key + "_done", false)
-                if (oldKey != null && oldKey != key) editor.remove(oldKey).remove(oldKey + "_done")
+                val priority = prioritySpinner.selectedItemPosition.coerceIn(0, 2)
+                val wasDone = oldKey?.let { prefs.getBoolean(it + "_done", false) } ?: false
+                val editor = prefs.edit()
+                    .putString(key, body)
+                    .putBoolean(key + "_done", wasDone)
+                    .putInt(key + "_priority", priority)
+                if (oldKey != null && oldKey != key) {
+                    editor.remove(oldKey).remove(oldKey + "_done").remove(oldKey + "_priority")
+                }
                 editor.apply()
                 renderTasks()
                 Toast.makeText(this, "✓ " + lesson.subject + " · " + dateFormat.format(date.time), Toast.LENGTH_SHORT).show()
