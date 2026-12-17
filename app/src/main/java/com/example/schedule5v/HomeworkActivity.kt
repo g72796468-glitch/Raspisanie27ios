@@ -254,8 +254,10 @@ class HomeworkActivity : Activity() {
         pendingCountView?.text = "📚 Осталось: " + allTasks.count { !it.done }
         doneCountView?.text = "✓ Готово: " + allTasks.count { it.done }
         target.removeAllViews()
+        val hideCompleted = prefs.getBoolean(MainActivity.KEY_HOMEWORK_HIDE_DONE, false)
         val filtered = allTasks.filter {
             (statusFilter == "Все" || (statusFilter == "Активные" && !it.done) || (statusFilter == "Готово" && it.done)) &&
+                (statusFilter == "Готово" || !hideCompleted || !it.done) &&
                 (filter == "Все предметы" || it.lesson.subject == filter) &&
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
