@@ -67,8 +67,29 @@ class ElectronicDiaryActivity : Activity() {
         val result = mutableListOf<Grade>()
         for (i in 0 until array.length()) {
             val item = array.optJSONObject(i) ?: continue
-            result.add(Grade(item.optLong("id"), item.optString("subject"), item.optInt("value"),
-                item.optLong("date"), item.optString("note")))
+            val subject = item.optString("subject").trim()
+            val value = item.optInt("value")
+            val date = item.optLong("date")
+            if (subject.isNotBlank() && value in 2..5 && date > 0L) {
+                result.add(Grade(item.optLong("id"), subject, value, date, item.optString("note")))
+            }
+        }
+        if (result.isEmpty()) {
+            val legacy = prefs.getString("diary_local_grades_v1", "").orEmpty()
+            if (legacy.isNotBlank()) {
+                val parser = SimpleDateFormat("dd.MM.yyyy", Locale("ru")).apply { isLenient = false }
+                val migrated = legacy.lineSequence().mapIndexedNotNull { index, line ->
+                    val fields = line.split('\t', limit = 4)
+                    if (fields.size < 3 || fields[0].isBlank()) return@mapIndexedNotNull null
+                    val value = fields[1].toIntOrNull()?.takeIf { it in 2..5 } ?: return@mapIndexedNotNull null
+                    val date = runCatching { parser.parse(fields[2])?.time }.getOrNull() ?: return@mapIndexedNotNull null
+                    Grade(System.currentTimeMillis() + index, fields[0].trim(), value, date, fields.getOrNull(3).orEmpty())
+                }.toList()
+                if (migrated.isNotEmpty()) {
+                    saveGrades(migrated)
+                    return migrated.sortedByDescending { it.date }.toMutableList()
+                }
+            }
         }
         return result.sortedByDescending { it.date }.toMutableList()
     }
@@ -78,7 +99,7 @@ class ElectronicDiaryActivity : Activity() {
             .put("value", g.value).put("date", g.date).put("note", g.note)) }
         prefs.edit().putString("diary_grades_v1", array.toString()).apply()
     }
-    private fun subjects() = (1..5).flatMap { day ->
+    private fun subjects() = (Calendar.MONDAY..Calendar.FRIDAY).flatMap { day ->
         ScheduleData.getLessonsForDay(day).map { it.subject }
     }.distinct().sorted()
     private fun average(items: List<Grade>): String =
@@ -255,7 +276,7 @@ class ElectronicDiaryActivity : Activity() {
             val lesson = ScheduleData.getLessonsForDay(calendar.get(Calendar.DAY_OF_WEEK)).firstOrNull { it.number == number }
                 ?: return@mapNotNull null
             Triple(lesson, value.trim(), calendar)
-        }.sortedBy { it.third.timeInMillis }
+        }.sortedWith(compareBy<Triple<LessonItem, String, Calendar>> { it.third.timeInMillis }.thenBy { it.first.number })
 
         section("БЛИЖАЙШАЯ ДОМАШКА", "Незавершённые задания по срокам")
         if (upcoming.isEmpty()) {
