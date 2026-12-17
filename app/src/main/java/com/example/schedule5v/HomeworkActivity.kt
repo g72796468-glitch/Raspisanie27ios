@@ -194,16 +194,39 @@ class HomeworkActivity : Activity() {
         scroll.addView(list); root.addView(scroll)
 
         val nav = LinearLayout(this).apply {
-            background = panel(16); setPadding(dp(6), dp(5), dp(6), dp(5))
-            layoutParams = LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(7) }
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = panel(18); setPadding(dp(6), dp(5), dp(6), dp(5))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(62)).apply { topMargin = dp(7) }
         }
-        nav.addView(Button(this).apply {
-            text = "▦  Расписание"; setTextColor(muted); background = null
-            layoutParams = LinearLayout.LayoutParams(0, -1, 1f); setOnClickListener { finish() }
+        fun navItem(title: String, selected: Boolean = false, action: () -> Unit) =
+            TextView(this).apply {
+                text = title; gravity = Gravity.CENTER; textSize = 9f
+                includeFontPadding = false
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(if (selected) white else muted)
+                background = if (selected) panel(13) else null
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                setOnClickListener { action() }
+            }
+        nav.addView(navItem("▦\nРасписание") { finish() })
+        nav.addView(navItem("✦\nДЗ", true) { })
+        nav.addView(TextView(this).apply {
+            text = "＋"; gravity = Gravity.CENTER; textSize = 25f; setTextColor(Color.WHITE)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply {
+                shape = GradientDrawable.OVAL
+                setStroke(dp(1), Color.parseColor("#BBD8CCFF"))
+            }
+            elevation = dp(4).toFloat()
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+                marginStart = dp(3); marginEnd = dp(3)
+            }
+            contentDescription = "Добавить домашнее задание"
+            setOnClickListener { showAddDialog(null, null, null) }
         })
-        nav.addView(Button(this).apply {
-            text = "✦  ДЗ"; setTextColor(white); background = panel(12)
-            layoutParams = LinearLayout.LayoutParams(0, -1, 1f); isEnabled = false
+        nav.addView(navItem("✦\nДневник") {
+            startActivity(Intent(this@HomeworkActivity, ElectronicDiaryActivity::class.java))
         })
         root.addView(nav)
         setContentView(root)
