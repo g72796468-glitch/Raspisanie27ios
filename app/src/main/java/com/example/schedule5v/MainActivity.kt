@@ -270,51 +270,6 @@ class MainActivity : Activity() {
             root.addView(header)
             addPressAnimation(header)
 
-            val mainNavigation = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = glassBox("#A52D294B", "#A5161830", "#667F78B8", 17)
-                setPadding(dp(5), dp(5), dp(5), dp(5))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46)).apply { topMargin = dp(8) }
-            }
-            val scheduleTab = TextView(this).apply {
-                text = "▦  Расписание"
-                gravity = Gravity.CENTER
-                textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-                background = glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 13)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(4) }
-            }
-            val homeworkTab = TextView(this).apply {
-                text = "✦  Домашние задания"
-                gravity = Gravity.CENTER
-                textSize = 12f
-                setTypeface(typeface, Typeface.BOLD)
-                setTextColor(Color.parseColor("#D8CCFF"))
-                background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(4) }
-                setOnClickListener { startActivity(Intent(this@MainActivity, HomeworkActivity::class.java)) }
-            }
-            scheduleTab.text = "▦  Расписание"
-            scheduleTab.textSize = 10f
-            homeworkTab.text = "✦  ДЗ"
-            homeworkTab.textSize = 10f
-            scheduleTab.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginEnd = dp(3) }
-            homeworkTab.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3); marginEnd = dp(3) }
-            val gradesTab = TextView(this).apply {
-                text = "✦  Дневник"; gravity = Gravity.CENTER; textSize = 10f
-                setTypeface(typeface, Typeface.BOLD); setTextColor(Color.parseColor("#D8CCFF"))
-                background = glassBox("#552D294B", "#55151630", "#447F78B8", 13)
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { marginStart = dp(3) }
-                setOnClickListener { startActivity(Intent(this@MainActivity, ElectronicDiaryActivity::class.java)) }
-            }
-            mainNavigation.addView(scheduleTab)
-            mainNavigation.addView(homeworkTab)
-            mainNavigation.addView(gradesTab)
-            root.addView(mainNavigation)
-            listOf(scheduleTab, homeworkTab, gradesTab).forEach { addPressAnimation(it) }
-
             // Единая компактная карточка статуса дня: урок, перемена или следующий шаг.
             val heroStatusCard = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -648,12 +603,69 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             appRoot = root
+            val screenRoot = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+            }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
                 isVerticalScrollBarEnabled = false
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
                 addView(root, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             }
-            setContentView(pageScroll)
+            screenRoot.addView(pageScroll)
+
+            val bottomNav = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = glassBox("#B52D294B", "#D0161830", "#887F78B8", 22)
+                setPadding(dp(6), dp(5), dp(6), dp(5))
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)).apply {
+                    topMargin = dp(4)
+                }
+            }
+            fun bottomItem(title: String, selected: Boolean = false, action: () -> Unit): TextView =
+                TextView(this).apply {
+                    text = title
+                    gravity = Gravity.CENTER
+                    textSize = 9f
+                    includeFontPadding = false
+                    setLineSpacing(0f, 0.92f)
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(if (selected) Color.WHITE else Color.parseColor("#C4B5FD"))
+                    background = if (selected) glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 15) else null
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+                    setOnClickListener { action() }
+                    addPressAnimation(this)
+                }
+            bottomNav.addView(bottomItem("▦\nРасписание", true) { pageScroll.smoothScrollTo(0, 0) })
+            bottomNav.addView(bottomItem("✦\nДЗ") {
+                startActivity(Intent(this@MainActivity, HomeworkActivity::class.java))
+            })
+            bottomNav.addView(TextView(this).apply {
+                text = "＋"
+                gravity = Gravity.CENTER
+                textSize = 27f
+                setTextColor(Color.WHITE)
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#9B72F5"), Color.parseColor("#C15BD2"))).apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke(dp(1), Color.parseColor("#BBD8CCFF"))
+                }
+                elevation = dp(5).toFloat()
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                    marginStart = dp(3); marginEnd = dp(3)
+                }
+                contentDescription = "Быстро добавить"
+                setOnClickListener { showQuickAddMenu() }
+                addPressAnimation(this)
+            })
+            bottomNav.addView(bottomItem("✦\nДневник") {
+                startActivity(Intent(this@MainActivity, ElectronicDiaryActivity::class.java))
+            })
+            screenRoot.addView(bottomNav)
+            setContentView(screenRoot)
             applySystemBarTheme()
             applyThemeToViewTree(root)
             startAmbientAnimation(root)
@@ -1699,6 +1711,21 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun showQuickAddMenu() {
+        AlertDialog.Builder(this)
+            .setTitle("＋  Быстро добавить")
+            .setItems(arrayOf("Домашнее задание", "Заметку на день", "Оценку", "Найти ГДЗ")) { _, which ->
+                when (which) {
+                    0 -> showQuickHomeworkDialog()
+                    1 -> showDayNoteDialog()
+                    2 -> startActivity(Intent(this, ElectronicDiaryActivity::class.java)
+                        .putExtra(ElectronicDiaryActivity.EXTRA_ADD_GRADE, true))
+                    3 -> showGdzDialog()
+                }
+            }
+            .show()
+    }
 
     private fun showQuickHomeworkDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
