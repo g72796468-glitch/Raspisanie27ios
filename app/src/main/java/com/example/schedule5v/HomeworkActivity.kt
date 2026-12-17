@@ -320,13 +320,16 @@ class HomeworkActivity : Activity() {
                 buttonTintList = android.content.res.ColorStateList.valueOf(purple)
                 isChecked = task.done; setPadding(0, dp(5), 0, 0)
                 setOnCheckedChangeListener { _, checked ->
-                    prefs.edit().putBoolean(task.key + "_done", checked).apply(); renderTasks()
+                    prefs.edit().putBoolean(task.key + "_done", checked).apply()
+                    ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
+                    renderTasks()
                 }
             })
             card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
             card.setOnLongClickListener {
                 val remove = {
                     prefs.edit().remove(task.key).remove(task.key + "_done").remove(task.key + "_priority").apply()
+                    ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
                     renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
                 }
                 if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
@@ -485,6 +488,7 @@ class HomeworkActivity : Activity() {
                     editor.remove(oldKey).remove(oldKey + "_done").remove(oldKey + "_priority")
                 }
                 editor.apply()
+                ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
                 renderTasks()
                 Toast.makeText(this, "✓ " + lesson.subject + " · " + dateFormat.format(date.time), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
