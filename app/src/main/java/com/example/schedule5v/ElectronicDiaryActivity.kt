@@ -241,6 +241,59 @@ class ElectronicDiaryActivity : Activity() {
         section("ПОСЛЕДНИЕ ОЦЕНКИ")
         if (all.isEmpty()) emptyState("Пока нет оценок", "Добавляй оценки — здесь появится история и средний балл.")
         else all.take(4).forEachIndexed { i, grade -> gradeCard(grade, i) }
+
+        val dateParser = SimpleDateFormat("yyyyMMdd", Locale.US).apply { isLenient = false }
+        val homeworkPattern = Regex("^hw_(\\d{8})_(\\d+)$")
+        val upcoming = prefs.all.mapNotNull { (key, value) ->
+            if (value !is String || value.isBlank() || prefs.getBoolean(key + "_done", false)) return@mapNotNull null
+            val match = homeworkPattern.matchEntire(key) ?: return@mapNotNull null
+            val date = runCatching { dateParser.parse(match.groupValues[1]) }.getOrNull() ?: return@mapNotNull null
+            val number = match.groupValues[2].toIntOrNull() ?: return@mapNotNull null
+            val calendar = Calendar.getInstance().apply { time = date }
+            val lesson = ScheduleData.getLessonsForDay(calendar.get(Calendar.DAY_OF_WEEK)).firstOrNull { it.number == number }
+                ?: return@mapNotNull null
+            Triple(lesson, value.trim(), calendar)
+        }.sortedBy { it.third.timeInMillis }
+
+        section("БЛИЖАЙШАЯ ДОМАШКА", "Незавершённые задания по срокам")
+        if (upcoming.isEmpty()) {
+            emptyState("Нет активных заданий", "Добавь домашнюю работу — сроки и предметы появятся здесь.")
+        } else {
+            val subjectCounts = upcoming.groupingBy { it.first.subject }.eachCount()
+            subjectCounts.entries.sortedByDescending { it.value }.take(4).forEachIndexed { index, entry ->
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = panel(15)
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
+                }
+                tile.addView(label(ScheduleData.subjectEmoji(entry.key) + "  " + entry.key, 12f, ink, true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                tile.addView(label("${entry.value} задания", 10f, accent, true))
+                content?.addView(tile)
+                animateIn(tile, index)
+            }
+            upcoming.take(3).forEachIndexed { index, item ->
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = panel(16)
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
+                }
+                card.addView(label(item.first.subject + "  ·  " + dateFmt.format(item.third.time), 11f, accent, true))
+                card.addView(label(item.second, 12f, ink).apply { setPadding(0, dp(4), 0, 0); maxLines = 2 })
+                content?.addView(card)
+                animateIn(card, index + 2)
+            }
+        }
+        val openHomework = label("Открыть все домашние задания  ↗", 12f, accent, true).apply {
+            gravity = Gravity.CENTER
+            background = panel(15)
+            setPadding(dp(12), dp(13), dp(12), dp(13))
+            setOnClickListener { startActivity(android.content.Intent(this@ElectronicDiaryActivity, HomeworkActivity::class.java)) }
+        }
+        content?.addView(openHomework)
     }
     private fun renderGrades() {
         val all = grades()
