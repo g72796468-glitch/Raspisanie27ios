@@ -1,6 +1,8 @@
 package com.example.schedule5v
 
 import android.animation.ValueAnimator
+import android.app.Activity
+import android.content.Intent
 import android.os.Build
 import android.view.MotionEvent
 import android.view.View
@@ -16,6 +18,16 @@ import android.widget.Spinner
  * Animations are skipped when the system has disabled animator animations.
  */
 object UiMotion {
+    fun open(activity: Activity, intent: Intent) {
+        activity.startActivity(intent)
+        activity.overridePendingTransition(R.anim.screen_enter, R.anim.screen_exit)
+    }
+
+    fun close(activity: Activity) {
+        activity.finish()
+        activity.overridePendingTransition(R.anim.screen_pop_enter, R.anim.screen_pop_exit)
+    }
+
     private fun animationsEnabled(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
 
