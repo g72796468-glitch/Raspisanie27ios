@@ -69,6 +69,11 @@ class HomeworkActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            statusFilter = savedInstanceState.getString("homework_status_filter", "Активные") ?: "Активные"
+            filter = savedInstanceState.getString("homework_subject_filter", "Все предметы") ?: "Все предметы"
+            query = savedInstanceState.getString("homework_query", "").orEmpty()
+        }
         ScheduleData.migrateLegacyHomework(prefs)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -161,10 +166,11 @@ class HomeworkActivity : Activity() {
         root.addView(homeworkActions)
 
         val subjects = allSubjects()
+        val subjectOptions = listOf("Все предметы") + subjects
         val spinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf("Все предметы") + subjects)
+            adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, subjectOptions)
             background = panel(12)
+            setSelection(subjectOptions.indexOf(filter).coerceAtLeast(0))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -174,7 +180,7 @@ class HomeworkActivity : Activity() {
         }
         root.addView(spinner, LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(9) })
         root.addView(EditText(this).apply {
-            hint = "⌕  Поиск по предмету или заданию"; setTextColor(white); setHintTextColor(muted)
+            hint = "⌕  Поиск по предмету или заданию"; setText(query); setTextColor(white); setHintTextColor(muted)
             textSize = 13f; setSingleLine(true); background = panel(13)
             setPadding(dp(12), dp(8), dp(12), dp(8))
             layoutParams = LinearLayout.LayoutParams(-1, dp(43)).apply { topMargin = dp(7) }
@@ -234,6 +240,13 @@ class HomeworkActivity : Activity() {
         renderTasks()
         root.alpha = 0f; root.translationY = dp(10).toFloat()
         root.animate().alpha(1f).translationY(0f).setDuration(380).start()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("homework_status_filter", statusFilter)
+        outState.putString("homework_subject_filter", filter)
+        outState.putString("homework_query", query)
+        super.onSaveInstanceState(outState)
     }
 
     private data class Task(
