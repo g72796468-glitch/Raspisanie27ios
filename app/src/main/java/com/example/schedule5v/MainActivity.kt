@@ -999,7 +999,8 @@ class MainActivity : Activity() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val departureMin = ScheduleData.getDepartureMinutes(prefs)
         val cal = Calendar.getInstance()
-        val realDow = cal.get(Calendar.DAY_OF_WEEK)
+        val isSelectedDateToday = cal.get(Calendar.YEAR) == selectedDate.get(Calendar.YEAR) &&
+            cal.get(Calendar.DAY_OF_YEAR) == selectedDate.get(Calendar.DAY_OF_YEAR)
         val nowMin = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
@@ -1011,7 +1012,7 @@ class MainActivity : Activity() {
             statusText = "🌴 Выходной · ${ScheduleData.dayFullName(selectedDay)}"
             remainingText = "Отдых"
             progressPercent = 100
-        } else if (realDow != selectedDay) {
+        } else if (!isSelectedDateToday) {
             val first = lessons.first()
             val last = lessons.last()
             statusText = "🗓️ ${ScheduleData.dayShortName(selectedDay)}: ${first.timeLabel.substringBefore("–")} – ${last.timeLabel.substringAfter("–")}"
@@ -1088,7 +1089,8 @@ class MainActivity : Activity() {
             return
         }
         val cal = Calendar.getInstance()
-        val isToday = cal.get(Calendar.DAY_OF_WEEK) == selectedDay
+        val isToday = cal.get(Calendar.YEAR) == selectedDate.get(Calendar.YEAR) &&
+            cal.get(Calendar.DAY_OF_YEAR) == selectedDate.get(Calendar.DAY_OF_YEAR)
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         val next = if (isToday) lessons.firstOrNull { it.startMin > now } else lessons.first()
         if (next == null) {
@@ -1403,9 +1405,9 @@ class MainActivity : Activity() {
 
             // Live progress for each lesson: updates whenever the screen refreshes.
             val clock = Calendar.getInstance()
-            val today = clock.get(Calendar.DAY_OF_WEEK)
             val now = clock.get(Calendar.HOUR_OF_DAY) * 60 + clock.get(Calendar.MINUTE)
-            val isToday = selectedDay == today
+            val isToday = clock.get(Calendar.YEAR) == selectedDate.get(Calendar.YEAR) &&
+                clock.get(Calendar.DAY_OF_YEAR) == selectedDate.get(Calendar.DAY_OF_YEAR)
             val lessonProgress = when {
                 !isToday -> 0
                 now < lesson.startMin -> 0
