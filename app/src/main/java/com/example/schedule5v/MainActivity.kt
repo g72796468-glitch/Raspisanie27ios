@@ -611,10 +611,12 @@ class MainActivity : Activity() {
             root.addView(scroll)
 
             appRoot = root
+            val lightAppTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val screenRoot = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+                    if (lightAppTheme) intArrayOf(Color.parseColor("#F6F7FC"), Color.parseColor("#EBEEF9"), Color.parseColor("#FAFBFE"))
+                    else intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
             }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
@@ -641,7 +643,7 @@ class MainActivity : Activity() {
                     includeFontPadding = false
                     setLineSpacing(0f, 0.92f)
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (selected) Color.WHITE else Color.parseColor("#C4B5FD"))
+                    setTextColor(if (selected) Color.WHITE else if (lightAppTheme) Color.parseColor("#626A84") else Color.parseColor("#C4B5FD"))
                     background = if (selected) glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 15) else null
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                     setOnClickListener { action() }
