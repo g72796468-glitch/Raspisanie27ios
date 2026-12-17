@@ -220,7 +220,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
-                val hwKey = ScheduleData.homeworkKey(day, lesson.number)
+                val hwKey = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
                 val priority = prefs.getInt("${hwKey}_priority", 1)
@@ -245,14 +245,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
-                prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
+                prefs.getString(ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number), "").orEmpty().isNotBlank()
             }
             val homeworkDone = lessons.count { lesson ->
-                val key = ScheduleData.homeworkKey(day, lesson.number)
+                val key = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
                 prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
             }
             val nextHomework = lessons.mapNotNull { lesson ->
-                val key = ScheduleData.homeworkKey(day, lesson.number)
+                val key = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
                 val body = prefs.getString(key, "").orEmpty().trim()
                 if (body.isNotBlank() && !prefs.getBoolean(key + "_done", false)) lesson to body else null
             }.firstOrNull()
@@ -268,7 +268,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDay(day)}")
+                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForNextOccurrence(day)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
                     1 -> R.drawable.bg_widget_theme_ocean
@@ -337,7 +337,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             val isActiveRow = active?.number == lessonNumber
                             val isNextRow = active == null && next?.number == lessonNumber && isToday
                             val isCompletedRow = isToday && lesson.endMin <= now
-                            val homeworkKey = ScheduleData.homeworkKey(day, lesson.number)
+                            val homeworkKey = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
                             val isHomeworkDone = prefs.getString(homeworkKey, "").orEmpty().isNotBlank() &&
                                 prefs.getBoolean("${homeworkKey}_done", false)
                             val rowBackground = when {
