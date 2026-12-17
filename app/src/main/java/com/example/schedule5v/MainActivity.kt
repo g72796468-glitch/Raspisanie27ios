@@ -124,7 +124,11 @@ class MainActivity : Activity() {
             val titleTv = TextView(this).apply {
                 text = "Расписание"
                 setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 23f
+                textSize = 18f
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
                 letterSpacing = -0.025f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1102,19 +1106,20 @@ class MainActivity : Activity() {
 
     private fun updateHomeworkSummary() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val pending = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
+        val homeworkKeys = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day ->
                 ScheduleData.getLessonsForDay(day).map { lesson ->
                     ScheduleData.homeworkKey(day, lesson.number)
                 }
             }
-            .count { key ->
-                prefs.getString(key, "").orEmpty().isNotBlank() && !prefs.getBoolean("${key}_done", false)
-            }
-        homeworkSummaryTv?.text = if (pending == 0) {
-            "✨ Все записанные задания выполнены"
-        } else {
-            "📚 $pending ${if (pending == 1) "задание" else if (pending in 2..4) "задания" else "заданий"} ждут выполнения"
+        val written = homeworkKeys.count { prefs.getString(it, "").orEmpty().isNotBlank() }
+        val pending = homeworkKeys.count { key ->
+            prefs.getString(key, "").orEmpty().isNotBlank() && !prefs.getBoolean("${key}_done", false)
+        }
+        homeworkSummaryTv?.text = when {
+            written == 0 -> "📝 Пока нет записанных заданий"
+            pending == 0 -> "✨ Все записанные задания выполнены"
+            else -> "📚 $pending ${if (pending == 1) "задание" else if (pending in 2..4) "задания" else "заданий"} ждут выполнения"
         }
         updateWeeklyDashboard(prefs, pending)
     }
@@ -1133,7 +1138,7 @@ class MainActivity : Activity() {
         val completed = schoolLessons.count {
             prefs.getString(it, "").orEmpty().isNotBlank() && prefs.getBoolean("${it}_done", false)
         }
-        val percent = if (written == 0) 100 else (completed * 100 / written)
+        val percent = if (written == 0) 0 else (completed * 100 / written)
         dashboardLessonsTv?.text = totalLessons.toString()
         dashboardHomeworkTv?.text = pending.toString()
         dashboardProgressTv?.text = "$percent%"
