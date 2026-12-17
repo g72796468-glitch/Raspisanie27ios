@@ -145,7 +145,12 @@ class ElectronicDiaryActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val addGradeOnOpen = intent.getBooleanExtra(EXTRA_ADD_GRADE, false)
-        if (addGradeOnOpen) activeTab = 1
+        if (savedInstanceState != null) {
+            activeTab = savedInstanceState.getInt("diary_active_tab", 0).coerceIn(0, 2)
+            selectedSubject = savedInstanceState.getString("diary_selected_subject", "Все предметы") ?: "Все предметы"
+        } else if (addGradeOnOpen) {
+            activeTab = 1
+        }
         window.statusBarColor = if (light) Color.rgb(246,247,252) else Color.rgb(12,13,28)
         window.navigationBarColor = window.statusBarColor
         var flags = window.decorView.systemUiVisibility
@@ -290,6 +295,12 @@ class ElectronicDiaryActivity : Activity() {
         animateIn(greeting, 1)
         animateIn(nav, 2)
         animateIn(scroll, 3)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("diary_active_tab", activeTab)
+        outState.putString("diary_selected_subject", selectedSubject)
+        super.onSaveInstanceState(outState)
     }
 
     private fun section(title: String, subtitle: String? = null) {
