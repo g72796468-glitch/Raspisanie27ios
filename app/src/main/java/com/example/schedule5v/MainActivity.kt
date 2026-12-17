@@ -658,7 +658,7 @@ class MainActivity : Activity() {
                 }
             bottomNav.addView(bottomItem("▦\nРасписание", true) { pageScroll.smoothScrollTo(0, 0) })
             bottomNav.addView(bottomItem("✦\nДЗ") {
-                startActivity(Intent(this@MainActivity, HomeworkActivity::class.java))
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, HomeworkActivity::class.java))
             })
             bottomNav.addView(TextView(this).apply {
                 text = "＋"
@@ -679,7 +679,7 @@ class MainActivity : Activity() {
                 addPressAnimation(this)
             })
             bottomNav.addView(bottomItem("✦\nДневник") {
-                startActivity(Intent(this@MainActivity, ElectronicDiaryActivity::class.java))
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, ElectronicDiaryActivity::class.java))
             })
             screenRoot.addView(bottomNav)
             setContentView(screenRoot)
