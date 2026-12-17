@@ -240,7 +240,9 @@ class ElectronicDiaryActivity : Activity() {
         content?.addView(schedule); animateIn(schedule, 3)
         section("ПОСЛЕДНИЕ ОЦЕНКИ")
         if (all.isEmpty()) emptyState("Пока нет оценок", "Добавляй оценки — здесь появится история и средний балл.")
-        else all.take(4).forEachIndexed { i, grade -> gradeCard(grade, i) }
+        else all.take(4).forEachIndexed { i, grade ->
+            content?.addView(gradeCard(grade, i))
+        }
 
         val dateParser = SimpleDateFormat("yyyyMMdd", Locale.US).apply { isLenient = false }
         val homeworkPattern = Regex("^hw_(\\d{8})_(\\d+)$")
