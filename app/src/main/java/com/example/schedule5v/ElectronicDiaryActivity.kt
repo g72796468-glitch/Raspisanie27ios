@@ -136,7 +136,8 @@ class ElectronicDiaryActivity : Activity() {
             selected.set(year, month, day, 12, 0, 0)
             selected.set(Calendar.MILLISECOND, 0)
             val events = attendanceEvents()
-            events.add(0, AttendanceEvent(System.currentTimeMillis(), type, selected.timeInMillis))
+            val eventId = maxOf(System.currentTimeMillis(), (events.maxOfOrNull { it.id } ?: 0L) + 1L)
+            events.add(0, AttendanceEvent(eventId, type, selected.timeInMillis))
             saveAttendanceEvents(events)
             render()
         }, selected.get(Calendar.YEAR), selected.get(Calendar.MONTH), selected.get(Calendar.DAY_OF_MONTH)).show()
@@ -599,10 +600,10 @@ class ElectronicDiaryActivity : Activity() {
             .setPositiveButton("Сохранить") { _, _ ->
                 val subjectName = subject.selectedItem?.toString().orEmpty()
                 val value = grade.selectedItem?.toString()?.toIntOrNull() ?: 5
-                val updated = grades().apply {
-                    add(0, Grade(System.currentTimeMillis(), subjectName, value, date.timeInMillis, note.text.toString().trim()))
-                }
-                saveGrades(updated)
+                val currentGrades = grades()
+                val gradeId = maxOf(System.currentTimeMillis(), (currentGrades.maxOfOrNull { it.id } ?: 0L) + 1L)
+                currentGrades.add(0, Grade(gradeId, subjectName, value, date.timeInMillis, note.text.toString().trim()))
+                saveGrades(currentGrades)
                 render()
             }.show()
     }
