@@ -38,19 +38,23 @@ object GithubUpdater {
                 val release = JSONObject(response)
                 val tag = release.optString("tag_name")
                 val assets = release.optJSONArray("assets")
-                var apkUrl: String? = null
-                var apkName: String? = null
+                val apkAssets = mutableListOf<Pair<String, String>>()
                 if (assets != null) {
                     for (i in 0 until assets.length()) {
                         val asset = assets.getJSONObject(i)
                         val name = asset.optString("name")
-                        if (name.endsWith(".apk", ignoreCase = true)) {
-                            apkUrl = asset.optString("browser_download_url")
-                            apkName = name
-                            break
+                        val url = asset.optString("browser_download_url")
+                        if (name.endsWith(".apk", ignoreCase = true) && url.startsWith("https://")) {
+                            apkAssets.add(name to url)
                         }
                     }
                 }
+                // Prefer a release APK when a release contains both debug and release builds.
+                val selectedAsset = apkAssets.firstOrNull { it.first.contains("release", ignoreCase = true) }
+                    ?: apkAssets.firstOrNull { it.first.equals("app-release.apk", ignoreCase = true) }
+                    ?: apkAssets.firstOrNull()
+                val apkName = selectedAsset?.first
+                val apkUrl = selectedAsset?.second
                 val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
                 val available = tag.removePrefix("v").removePrefix("V")
                 val newer = compareVersions(available, current) > 0
