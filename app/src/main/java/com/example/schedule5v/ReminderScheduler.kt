@@ -83,17 +83,24 @@ object ReminderScheduler {
                     context, requestCode, intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
-                if (canUseExactAlarms(context)) {
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.timeInMillis, pending)
-                } else {
+                try {
+                    if (canUseExactAlarms(context)) {
+                        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.timeInMillis, pending)
+                    } else {
+                        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.timeInMillis, pending)
+                    }
+                } catch (_: SecurityException) {
+                    // Permission may be revoked between the check and scheduling.
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.timeInMillis, pending)
                 }
             }
         }
     }
 
-    private fun requestCode(date: Calendar, lesson: Int): Int =
-        "${date.get(Calendar.YEAR)}-${date.get(Calendar.DAY_OF_YEAR)}-$lesson".hashCode()
+    private fun requestCode(date: Calendar, lesson: Int): Int {
+        val dateKey = date.get(Calendar.YEAR) * 1000 + date.get(Calendar.DAY_OF_YEAR)
+        return dateKey * 10 + lesson
+    }
 
     private fun pendingIntent(context: Context, date: Calendar, lesson: Int, code: Int): PendingIntent {
         val intent = Intent(context, ReminderReceiver::class.java).apply {
@@ -139,9 +146,21 @@ object ReminderScheduler {
         val lessonNumber = intent.getIntExtra(EXTRA_LESSON, 0)
         val subject = intent.getStringExtra(EXTRA_SUBJECT).orEmpty().ifBlank { "Следующий урок" }
         val room = intent.getStringExtra(EXTRA_ROOM).orEmpty()
+        val dateKey = intent.getIntExtra(EXTRA_DATE, 0)
+        val reminderDate = Calendar.getInstance().apply {
+            if (dateKey > 0) {
+                clear()
+                set(Calendar.YEAR, dateKey / 1000)
+                set(Calendar.DAY_OF_YEAR, dateKey % 1000)
+            }
+        }
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, reminderDate.get(Calendar.DAY_OF_WEEK))
+            putExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE, reminderDate.timeInMillis)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        }
         val openApp = PendingIntent.getActivity(
-            context, 8000 + lessonNumber,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            context, requestCode(reminderDate, lessonNumber), openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val text = buildString {
