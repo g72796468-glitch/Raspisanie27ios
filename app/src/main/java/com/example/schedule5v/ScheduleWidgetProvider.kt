@@ -80,8 +80,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         )
 
         private fun currentSchoolDay(): Int {
-            val dow = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-            return if (dow in SCHOOL_DAYS) dow else Calendar.MONDAY
+            val displayDay = ScheduleData.getDefaultDisplayDay()
+            return if (displayDay in SCHOOL_DAYS) displayDay else Calendar.MONDAY
         }
 
         private fun moveDay(context: Context, direction: Int) {
