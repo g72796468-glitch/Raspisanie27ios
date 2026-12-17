@@ -173,7 +173,7 @@ class ElectronicDiaryActivity : Activity() {
         val back = TextView(this).apply {
             text = "‹"; textSize = 30f; gravity = Gravity.CENTER
             setTextColor(ink); layoutParams = LinearLayout.LayoutParams(dp(36), dp(40))
-            setOnClickListener { finish() }
+            setOnClickListener { UiMotion.close(this@ElectronicDiaryActivity) }
         }
         top.addView(back)
         top.addView(label("Электронный дневник", 18f, ink, true).apply {
@@ -259,7 +259,7 @@ class ElectronicDiaryActivity : Activity() {
             }
         bottomNav.addView(appNavItem("▦\nРасписание") { finish() })
         bottomNav.addView(appNavItem("✦\nДЗ") {
-            startActivity(android.content.Intent(this@ElectronicDiaryActivity, HomeworkActivity::class.java))
+            UiMotion.open(this@ElectronicDiaryActivity, android.content.Intent(this@ElectronicDiaryActivity, HomeworkActivity::class.java))
         })
         bottomNav.addView(TextView(this).apply {
             text = "＋"
