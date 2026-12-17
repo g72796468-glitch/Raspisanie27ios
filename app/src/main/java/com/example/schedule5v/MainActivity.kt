@@ -102,13 +102,20 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         try {
-            selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
-            selectedDate = if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE)) {
-                Calendar.getInstance().apply {
-                    timeInMillis = intent.getLongExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE, System.currentTimeMillis())
+            if (savedInstanceState != null) {
+                selectedDay = savedInstanceState.getInt("selected_day", ScheduleData.getDefaultDisplayDay())
+                selectedDate = Calendar.getInstance().apply {
+                    timeInMillis = savedInstanceState.getLong("selected_date", System.currentTimeMillis())
                 }
             } else {
-                ScheduleData.dateForNextOccurrence(selectedDay)
+                selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
+                selectedDate = if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE)) {
+                    Calendar.getInstance().apply {
+                        timeInMillis = intent.getLongExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE, System.currentTimeMillis())
+                    }
+                } else {
+                    ScheduleData.dateForNextOccurrence(selectedDay)
+                }
             }
 
             val root = LinearLayout(this).apply {
@@ -725,6 +732,12 @@ class MainActivity : Activity() {
             }
             setContentView(fallback)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("selected_day", selectedDay)
+        outState.putLong("selected_date", selectedDate.timeInMillis)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onResume() {
