@@ -238,8 +238,11 @@ class HomeworkActivity : Activity() {
         setContentView(root)
         applySystemBarTheme()
         renderTasks()
+        UiMotion.cascade(root, 25L, 42L)
+        UiMotion.installPressFeedback(root)
         root.alpha = 0f; root.translationY = dp(10).toFloat()
-        root.animate().alpha(1f).translationY(0f).setDuration(380).start()
+        root.animate().alpha(1f).translationY(0f).setDuration(420L)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -377,6 +380,8 @@ class HomeworkActivity : Activity() {
                 true
             }
             target.addView(card)
+            UiMotion.enter(card, (target.childCount * 28L).coerceAtMost(260L), 10, 420L)
+            UiMotion.press(card, prefs.getBoolean(MainActivity.KEY_HAPTICS, true))
         }
     }
 
