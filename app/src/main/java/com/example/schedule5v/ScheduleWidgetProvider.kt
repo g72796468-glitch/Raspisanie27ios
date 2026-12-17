@@ -7,7 +7,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
+import android.os.Build
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -34,7 +34,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_MINUTE_TICK -> refreshAll(context)
+            ACTION_MINUTE_TICK -> {
+                refreshAll(context)
+                scheduleMinuteRefresh(context)
+            }
             ACTION_NEXT_DAY -> {
                 moveDay(context, 1)
                 refreshAll(context)
@@ -102,12 +105,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun scheduleMinuteRefresh(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
             val pendingIntent = minuteTickIntent(context)
-            alarmManager.setInexactRepeating(
-                AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + 60_000L,
-                60_000L,
-                pendingIntent
-            )
+            val triggerAt = System.currentTimeMillis() + 60_000L
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !alarmManager.canScheduleExactAlarms()) {
+                // Inexact fallback avoids a permission crash; Android may delay it in Doze.
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            } else {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+            }
         }
 
         private fun cancelMinuteRefresh(context: Context) {
