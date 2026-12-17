@@ -201,10 +201,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val lessons = ScheduleData.getLessonsForDay(day)
             val departure = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
             val streak = ScheduleData.getStreak(prefs)
-            val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-            val now = Calendar.getInstance().get(Calendar.HOUR_OF_DAY) * 60 +
-                Calendar.getInstance().get(Calendar.MINUTE)
-            val isToday = today == day
+            val nowCalendar = Calendar.getInstance()
+            val now = nowCalendar.get(Calendar.HOUR_OF_DAY) * 60 + nowCalendar.get(Calendar.MINUTE)
+            val isToday = nowCalendar.get(Calendar.YEAR) == date.get(Calendar.YEAR) &&
+                nowCalendar.get(Calendar.DAY_OF_YEAR) == date.get(Calendar.DAY_OF_YEAR)
 
             val active = if (isToday) lessons.firstOrNull { now in it.startMin until it.endMin } else null
             val next = if (isToday) lessons.firstOrNull { it.startMin > now } else lessons.firstOrNull()
