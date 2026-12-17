@@ -636,7 +636,12 @@ class MainActivity : Activity() {
             val bottomNav = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                background = glassBox("#B52D294B", "#D0161830", "#887F78B8", 22)
+                background = if (lightAppTheme) {
+                    glassBox("#E8FFFFFF", "#DDE9ECF7", "#BBD0D5E8", 22)
+                } else {
+                    glassBox("#B52D294B", "#D0161830", "#887F78B8", 22)
+                }
+                elevation = dp(7).toFloat()
                 setPadding(dp(6), dp(5), dp(6), dp(5))
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)).apply {
                     topMargin = dp(4)
@@ -651,7 +656,10 @@ class MainActivity : Activity() {
                     setLineSpacing(0f, 0.92f)
                     setTypeface(typeface, Typeface.BOLD)
                     setTextColor(if (selected) Color.WHITE else if (lightAppTheme) Color.parseColor("#626A84") else Color.parseColor("#C4B5FD"))
-                    background = if (selected) glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 15) else null
+                    background = if (selected) {
+                        if (lightAppTheme) glassBox("#C85F55B8", "#D04B4697", "#BDA59EFF", 15)
+                        else glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 15)
+                    } else null
                     layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                     setOnClickListener { action() }
                     addPressAnimation(this)
