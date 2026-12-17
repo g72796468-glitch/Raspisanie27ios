@@ -47,10 +47,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 refreshAll(context)
             }
             ACTION_TODAY -> {
-                val today = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-                val schoolDay = if (today in SCHOOL_DAYS) today else Calendar.MONDAY
+                val now = Calendar.getInstance()
+                val today = now.get(Calendar.DAY_OF_WEEK)
+                val date = if (today in SCHOOL_DAYS) {
+                    ScheduleData.dateForDay(today, now)
+                } else {
+                    ScheduleData.dateForNextOccurrence(Calendar.MONDAY, now)
+                }
                 context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit().putInt(KEY_WIDGET_DAY, schoolDay).apply()
+                    .edit().putLong(KEY_WIDGET_DATE, date.timeInMillis).apply()
                 refreshAll(context)
             }
             ACTION_CYCLE_DAY -> {
@@ -65,11 +70,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val ACTION_CYCLE_DAY = "com.example.schedule5v.ACTION_CYCLE_DAY"
         const val EXTRA_CYCLE_DAY = "com.example.schedule5v.EXTRA_CYCLE_DAY"
         const val EXTRA_OPEN_DAY = "com.example.schedule5v.EXTRA_OPEN_DAY"
+        const val EXTRA_OPEN_DATE = "com.example.schedule5v.EXTRA_OPEN_DATE"
         const val ACTION_NEXT_DAY = "com.example.schedule5v.WIDGET_NEXT_DAY"
         const val ACTION_PREVIOUS_DAY = "com.example.schedule5v.WIDGET_PREVIOUS_DAY"
         const val ACTION_TODAY = "com.example.schedule5v.WIDGET_TODAY"
         private const val ACTION_MINUTE_TICK = "com.example.schedule5v.WIDGET_MINUTE_TICK"
         private const val KEY_WIDGET_DAY = "widget_selected_day"
+        private const val KEY_WIDGET_DATE = "widget_selected_date"
 
         private val SCHOOL_DAYS = listOf(
             Calendar.MONDAY,
@@ -84,12 +91,29 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             return if (displayDay in SCHOOL_DAYS) displayDay else Calendar.MONDAY
         }
 
+        private fun selectedWidgetDate(prefs: android.content.SharedPreferences): Calendar {
+            val stored = prefs.getLong(KEY_WIDGET_DATE, 0L)
+            if (stored > 0L) {
+                return Calendar.getInstance().apply {
+                    timeInMillis = stored
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }
+            }
+            val legacyDay = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
+            val day = if (legacyDay in SCHOOL_DAYS) legacyDay else currentSchoolDay()
+            return ScheduleData.dateForNextOccurrence(day)
+        }
+
         private fun moveDay(context: Context, direction: Int) {
             val prefs = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-            val current = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
-            val index = SCHOOL_DAYS.indexOf(current).coerceAtLeast(0)
-            val nextIndex = (index + direction + SCHOOL_DAYS.size) % SCHOOL_DAYS.size
-            prefs.edit().putInt(KEY_WIDGET_DAY, SCHOOL_DAYS[nextIndex]).apply()
+            val date = selectedWidgetDate(prefs)
+            do {
+                date.add(Calendar.DAY_OF_MONTH, direction)
+            } while (date.get(Calendar.DAY_OF_WEEK) !in SCHOOL_DAYS)
+            prefs.edit().putLong(KEY_WIDGET_DATE, date.timeInMillis).apply()
         }
 
         private fun minuteTickIntent(context: Context): PendingIntent {
@@ -139,9 +163,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun openAppIntent(context: Context, appWidgetId: Int, day: Int): PendingIntent {
+        private fun openAppIntent(context: Context, appWidgetId: Int, day: Int, dateMillis: Long): PendingIntent {
             val intent = Intent(context, MainActivity::class.java).apply {
                 putExtra(EXTRA_OPEN_DAY, day)
+                putExtra(EXTRA_OPEN_DATE, dateMillis)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
             return PendingIntent.getActivity(
@@ -171,8 +196,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             appWidgetId: Int
         ) {
             val prefs = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-            val storedDay = prefs.getInt(KEY_WIDGET_DAY, currentSchoolDay())
-            val day = if (storedDay in SCHOOL_DAYS) storedDay else Calendar.MONDAY
+            val date = selectedWidgetDate(prefs)
+            val day = date.get(Calendar.DAY_OF_WEEK)
             val lessons = ScheduleData.getLessonsForDay(day)
             val departure = ScheduleData.formatMinutes(ScheduleData.getDepartureMinutes(prefs))
             val streak = ScheduleData.getStreak(prefs)
@@ -220,7 +245,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
-                val hwKey = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+                val hwKey = ScheduleData.homeworkKeyForDate(date, lesson.number)
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
                 val priority = prefs.getInt("${hwKey}_priority", 1)
@@ -245,14 +270,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
-                prefs.getString(ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number), "").orEmpty().isNotBlank()
+                prefs.getString(ScheduleData.homeworkKeyForDate(date, lesson.number), "").orEmpty().isNotBlank()
             }
             val homeworkDone = lessons.count { lesson ->
-                val key = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+                val key = ScheduleData.homeworkKeyForDate(date, lesson.number)
                 prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
             }
             val nextHomework = lessons.mapNotNull { lesson ->
-                val key = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+                val key = ScheduleData.homeworkKeyForDate(date, lesson.number)
                 val body = prefs.getString(key, "").orEmpty().trim()
                 if (body.isNotBlank() && !prefs.getBoolean(key + "_done", false)) lesson to body else null
             }.firstOrNull()
@@ -268,7 +293,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForNextOccurrence(day)}")
+                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
                     1 -> R.drawable.bg_widget_theme_ocean
@@ -337,7 +362,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             val isActiveRow = active?.number == lessonNumber
                             val isNextRow = active == null && next?.number == lessonNumber && isToday
                             val isCompletedRow = isToday && lesson.endMin <= now
-                            val homeworkKey = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
+                            val homeworkKey = ScheduleData.homeworkKeyForDate(date, lesson.number)
                             val isHomeworkDone = prefs.getString(homeworkKey, "").orEmpty().isNotBlank() &&
                                 prefs.getBoolean("${homeworkKey}_done", false)
                             val rowBackground = when {
@@ -380,10 +405,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
                 setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
-                setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day))
-                setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day))
-                setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day))
-                setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day))
+                setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day, date.timeInMillis))
+                setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day, date.timeInMillis))
+                setOnClickPendingIntent(R.id.widget_root, openAppIntent(context, appWidgetId, day, date.timeInMillis))
+                setOnClickPendingIntent(R.id.widget_header, openAppIntent(context, appWidgetId, day, date.timeInMillis))
             }
 
             manager.updateAppWidget(appWidgetId, views)
