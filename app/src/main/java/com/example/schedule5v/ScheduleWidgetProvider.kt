@@ -219,8 +219,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val hwKey = ScheduleData.homeworkKey(day, lesson.number)
                 val hw = prefs.getString(hwKey, "").orEmpty().trim()
                 val done = prefs.getBoolean("${hwKey}_done", false)
+                val priority = prefs.getInt("${hwKey}_priority", 1)
                 val mark = if (!showHomework) "" else when {
                     done -> " ✓"
+                    hw.isNotBlank() && priority == 2 -> " · ДЗ ‼"
                     hw.isNotBlank() -> " · ДЗ"
                     else -> ""
                 }
@@ -245,6 +247,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val key = ScheduleData.homeworkKey(day, lesson.number)
                 prefs.getBoolean("${key}_done", false)
             }
+            val nextHomework = lessons.mapNotNull { lesson ->
+                val key = ScheduleData.homeworkKey(day, lesson.number)
+                val body = prefs.getString(key, "").orEmpty().trim()
+                if (body.isNotBlank() && !prefs.getBoolean(key + "_done", false)) lesson to body else null
+            }.firstOrNull()
 
             val lessonViewIds = intArrayOf(
                 R.id.widget_lesson_1,
@@ -351,8 +358,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextViewText(
                     R.id.widget_footer,
                     if (!showHomework) "✎  Нажми, чтобы открыть приложение"
+                    else if (nextHomework != null) "✎  ${nextHomework.first.subject}: ${nextHomework.second.take(34)}"
                     else if (homeworkTotal == 0) "✎  Нажми, чтобы добавить домашнее задание"
-                    else "✎  Открыть ДЗ  ·  Выполнено: $homeworkDone / $homeworkTotal"
+                    else "✓  Все задания дня выполнены  ·  $homeworkDone / $homeworkTotal"
                 )
 
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
