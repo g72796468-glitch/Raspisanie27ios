@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -147,6 +148,10 @@ class ElectronicDiaryActivity : Activity() {
         window.navigationBarColor = window.statusBarColor
         var flags = window.decorView.systemUiVisibility
         flags = if (light) flags or View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else flags and View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR.inv()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val lightNavigation = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            flags = if (light) flags or lightNavigation else flags and lightNavigation.inv()
+        }
         window.decorView.systemUiVisibility = flags
 
         val root = LinearLayout(this).apply {
@@ -169,7 +174,11 @@ class ElectronicDiaryActivity : Activity() {
             setOnClickListener { finish() }
         }
         top.addView(back)
-        top.addView(label("Электронный дневник", 21f, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("Электронный дневник", 18f, ink, true).apply {
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(label("5В", 13f, accent, true))
         header.addView(top)
         header.addView(label("УЧЁБА · УСПЕВАЕМОСТЬ · ПОСЕЩАЕМОСТЬ", 9f, muted, true).apply {
@@ -225,7 +234,7 @@ class ElectronicDiaryActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll)
         val footer = TextView(this).apply {
-            text = "5В  ·  ЛИЧНЫЙ УЧЕБНЫЙ ПРОСТРАНСТВО"
+            text = "5В  ·  ЛИЧНОЕ УЧЕБНОЕ ПРОСТРАНСТВО"
             gravity = Gravity.CENTER; textSize = 9f; letterSpacing = .08f
             setTextColor(muted); setPadding(0, dp(8), 0, dp(2))
         }
