@@ -1106,7 +1106,8 @@ class MainActivity : Activity() {
     private fun updateBreakBar() {
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
         val cal = Calendar.getInstance()
-        val isToday = cal.get(Calendar.DAY_OF_WEEK) == selectedDay
+        val isToday = cal.get(Calendar.YEAR) == selectedDate.get(Calendar.YEAR) &&
+            cal.get(Calendar.DAY_OF_YEAR) == selectedDate.get(Calendar.DAY_OF_YEAR)
         val now = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
         if (lessons.size < 2 || !isToday) {
             breakStatusTv?.text = if (lessons.size < 2) "☕ Перемены" else "☕ Перемены сегодня"
