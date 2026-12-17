@@ -127,7 +127,7 @@ jobs:
           CURL_EXIT=0
 
           while [ "$ATTEMPT" -le "$MAX_ATTEMPTS" ]; do
-            echo "Gemini review attempt $ATTEMPT/$MAX_ATTEMPTS..."
+            echo "Gemini full-project audit attempt $ATTEMPT/$MAX_ATTEMPTS..."
             if HTTP_CODE=$(curl --silent --show-error \
               --connect-timeout 20 --max-time 180 \
               --output gemini-response.json --write-out "%{http_code}" \
@@ -162,12 +162,46 @@ jobs:
           from pathlib import Path
           try:
               data = json.loads(Path("gemini-response.json").read_text(encoding="utf-8"))
+              error = data.get("error", {})
+              message = error.get("message") or data.get("message") or "No readable error details returned."
+              status = error.get("status", "")
+              print(f"{status}: {message}" if status else message)
+          except Exception:
+              print("Gemini did not return a readable JSON error response.")
+          PY
+          )
+            {
+              echo "## Gemini API request failed"
+              echo ""
+              echo "- HTTP status: $HTTP_CODE"
+              echo "- curl exit code: $CURL_EXIT"
+              echo "- Attempts: $ATTEMPT/$MAX_ATTEMPTS"
+              echo "- API details: $ERROR_MESSAGE"
+              echo ""
+              echo "Check Gemini API quota, key validity, and model access. The API key is never printed."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::Gemini API failed (HTTP $HTTP_CODE): $ERROR_MESSAGE"
+            exit 1
+          fi
+
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path("gemini-response.json").read_text(encoding="utf-8"))
           candidate = data.get("candidates", [{}])[0]
           finish_reason = candidate.get("finishReason", "")
           parts = candidate.get("content", {}).get("parts", [])
           report = "\n".join(p.get("text", "") for p in parts if p.get("text"))
-          required = ["## Итог", "## Критические ошибки", "## Высокие проблемы",
-                      "## Средние замечания", "## Низкие замечания", "## Что обязательно проверить на устройстве"]
+          required = [
+              "## Итог",
+              "## Критические ошибки",
+              "## Высокие проблемы",
+              "## Средние замечания",
+              "## Низкие замечания",
+              "## Что обязательно проверить на устройстве",
+          ]
           missing = [heading for heading in required if heading not in report]
           if not report.strip() or missing or finish_reason == "MAX_TOKENS":
               feedback = data.get("promptFeedback", {})
@@ -178,7 +212,7 @@ jobs:
               )
           Path("gemini-review.md").write_text(report, encoding="utf-8")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
-              f.write("# Gemini code review\n\n" + report + "\n")
+              f.write("# Gemini full Android project audit\n\n" + report + "\n")
           PY
 
       - name: Upload Gemini review
