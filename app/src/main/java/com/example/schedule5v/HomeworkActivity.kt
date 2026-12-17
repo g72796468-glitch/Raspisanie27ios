@@ -104,6 +104,7 @@ class HomeworkActivity : Activity() {
         stats.addView(doneCountView)
         root.addView(stats)
 
+        val statusTabViews = mutableListOf<TextView>()
         val statusTabs = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             background = panel(16)
@@ -111,7 +112,7 @@ class HomeworkActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(-1, dp(44)).apply { topMargin = dp(8) }
         }
         listOf("Активные", "Все", "Готово").forEach { tab ->
-            statusTabs.addView(TextView(this).apply {
+            val tabView = TextView(this).apply {
                 text = tab
                 gravity = Gravity.CENTER
                 textSize = 11f
@@ -125,8 +126,7 @@ class HomeworkActivity : Activity() {
                 setOnClickListener {
                     statusFilter = tab
                     renderTasks()
-                    for (i in 0 until statusTabs.childCount) {
-                        val child = statusTabs.getChildAt(i) as? TextView ?: continue
+                    statusTabViews.forEach { child ->
                         val selected = child.text.toString() == statusFilter
                         child.setTextColor(if (selected) Color.WHITE else muted)
                         child.background = if (selected) GradientDrawable(
@@ -135,7 +135,9 @@ class HomeworkActivity : Activity() {
                         ).apply { cornerRadius = dp(12).toFloat() } else null
                     }
                 }
-            })
+            }
+            statusTabViews.add(tabView)
+            statusTabs.addView(tabView)
         }
         root.addView(statusTabs)
 
