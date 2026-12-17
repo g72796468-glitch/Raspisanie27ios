@@ -434,6 +434,20 @@ class HomeworkActivity : Activity() {
             }
         }
         fillDates()
+        fun existingDateIndex(): Int {
+            val existing = existingDate ?: return -1
+            val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(existing.time)
+            val preferLesson = existingLesson?.takeIf {
+                subjectSpinner.selectedItem?.toString() == it.subject
+            }?.number
+            val exact = dates.indices.firstOrNull { index ->
+                SimpleDateFormat("yyyyMMdd", Locale.US).format(dates[index].time) == stamp &&
+                    (preferLesson == null || lessons[index].number == preferLesson)
+            }
+            return exact ?: dates.indexOfFirst {
+                SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) == stamp
+            }
+        }
         val dateSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
             background = panel(12)
@@ -441,20 +455,14 @@ class HomeworkActivity : Activity() {
         subjectSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
             override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
             override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                val wantedDate = existingDate?.let { SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) }
                 fillDates()
                 dateSpinner.adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item, labels)
-                val matchingDate = wantedDate?.let { stamp ->
-                    dates.indexOfFirst { SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) == stamp }
-                } ?: -1
+                val matchingDate = existingDateIndex()
                 if (matchingDate >= 0) dateSpinner.setSelection(matchingDate)
             }
         }
-        if (existingDate != null) {
-            val existingStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(existingDate.time)
-            val matching = dates.indexOfFirst { SimpleDateFormat("yyyyMMdd", Locale.US).format(it.time) == existingStamp }
-            if (matching >= 0) dateSpinner.setSelection(matching)
-        }
+        val initialDateSelection = existingDateIndex()
+        if (initialDateSelection >= 0) dateSpinner.setSelection(initialDateSelection)
         content.addView(dateSpinner, LinearLayout.LayoutParams(-1, dp(45)).apply { topMargin = dp(7) })
         val prioritySpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@HomeworkActivity, android.R.layout.simple_spinner_dropdown_item,
