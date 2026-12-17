@@ -91,7 +91,7 @@ class HomeworkActivity : Activity() {
             LinearLayout.LayoutParams(0, -2, 1f))
         headerRow.addView(Button(this).apply {
             text = "‹ Назад"; textSize = 11f; setTextColor(white); background = panel(13)
-            setOnClickListener { finish() }
+            setOnClickListener { UiMotion.close(this@HomeworkActivity) }
         })
         header.addView(headerRow)
         header.addView(text("Предметы · ближайшие уроки · выполненные задания", 11f, muted).apply {
@@ -232,7 +232,7 @@ class HomeworkActivity : Activity() {
             setOnClickListener { showAddDialog(null, null, null) }
         })
         nav.addView(navItem("✦\nДневник") {
-            startActivity(Intent(this@HomeworkActivity, ElectronicDiaryActivity::class.java))
+            UiMotion.open(this@HomeworkActivity, Intent(this@HomeworkActivity, ElectronicDiaryActivity::class.java))
         })
         root.addView(nav)
         setContentView(root)
