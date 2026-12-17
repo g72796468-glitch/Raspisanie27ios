@@ -1121,7 +1121,7 @@ class MainActivity : Activity() {
         val homeworkKeys = days.filter { day -> day in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day ->
                 ScheduleData.getLessonsForDay(day).map { lesson ->
-                    ScheduleData.homeworkKey(day, lesson.number)
+                    ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
                 }
             }
         val written = homeworkKeys.count { prefs.getString(it, "").orEmpty().isNotBlank() }
@@ -1142,7 +1142,7 @@ class MainActivity : Activity() {
     ) {
         val schoolLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .flatMap { day -> ScheduleData.getLessonsForDay(day).map { lesson ->
-                ScheduleData.homeworkKey(day, lesson.number)
+                ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
             } }
         val totalLessons = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
             .sumOf { ScheduleData.getLessonsForDay(it).size }
@@ -1232,7 +1232,7 @@ class MainActivity : Activity() {
         motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForDay(selectedDay)}  ·  ТВОЁ РАСПИСАНИЕ"
+        dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForNextOccurrence(selectedDay)}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
@@ -1296,7 +1296,7 @@ class MainActivity : Activity() {
         }
 
         for (lesson in lessons) {
-            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+            val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
             val savedHw = prefs.getString(key, "").orEmpty()
 
             val card = LinearLayout(this).apply {
@@ -1739,7 +1739,7 @@ class MainActivity : Activity() {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, labels)
         }
         val firstEmpty = lessons.indexOfFirst { lesson ->
-            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+            val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
             prefs.getString(key, "").orEmpty().isBlank()
         }
         lessonPicker.setSelection(if (firstEmpty >= 0) firstEmpty else 0)
@@ -1798,7 +1798,7 @@ class MainActivity : Activity() {
                     return@setOnClickListener
                 }
                 val lesson = lessons[lessonPicker.selectedItemPosition.coerceIn(lessons.indices)]
-                val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+                val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
                 prefs.edit().putString(key, task).putBoolean(key + "_done", false).apply()
                 updateHomeworkSummary()
                 refreshStreakAndWidget()
@@ -1812,7 +1812,7 @@ class MainActivity : Activity() {
     private fun showHomeworkSprintDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val pending = ScheduleData.getLessonsForDay(selectedDay).mapNotNull { lesson ->
-            val key = ScheduleData.homeworkKey(selectedDay, lesson.number)
+            val key = ScheduleData.homeworkKeyForNextOccurrence(selectedDay, lesson.number)
             val taskText = prefs.getString(key, "").orEmpty().trim()
             if (taskText.isNotBlank() && !prefs.getBoolean("${key}_done", false)) Triple(lesson, key, taskText) else null
         }
@@ -1958,10 +1958,10 @@ class MainActivity : Activity() {
         val schoolDays = days.filter { it in Calendar.MONDAY..Calendar.FRIDAY }
         val lessons = schoolDays.flatMap { day -> ScheduleData.getLessonsForDay(day).map { day to it } }
         val assigned = lessons.count { (day, lesson) ->
-            prefs.getString(ScheduleData.homeworkKey(day, lesson.number), "").orEmpty().isNotBlank()
+            prefs.getString(ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number), "").orEmpty().isNotBlank()
         }
         val completed = lessons.count { (day, lesson) ->
-            val key = ScheduleData.homeworkKey(day, lesson.number)
+            val key = ScheduleData.homeworkKeyForNextOccurrence(day, lesson.number)
             prefs.getString(key, "").orEmpty().isNotBlank() && prefs.getBoolean("${key}_done", false)
         }
         val pending = (assigned - completed).coerceAtLeast(0)
