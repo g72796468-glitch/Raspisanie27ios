@@ -55,13 +55,7 @@ class ElectronicDiaryActivity : Activity() {
             if (bold) setTypeface(typeface, Typeface.BOLD)
         }
     private fun animateIn(view: View, index: Int = 0) {
-        view.alpha = 0f
-        view.translationY = dp(18).toFloat()
-        view.scaleX = .97f
-        view.scaleY = .97f
-        view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
-            .setStartDelay((index * 55L).coerceAtMost(330L))
-            .setDuration(460L).setInterpolator(DecelerateInterpolator()).start()
+        UiMotion.enter(view, (index * 52L).coerceAtMost(330L), 18, 500L)
     }
     private fun grades(): MutableList<Grade> {
         val raw = prefs.getString("diary_grades_v1", "[]") ?: "[]"
@@ -296,6 +290,7 @@ class ElectronicDiaryActivity : Activity() {
         animateIn(greeting, 1)
         animateIn(nav, 2)
         animateIn(scroll, 3)
+        UiMotion.installPressFeedback(root)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -326,12 +321,18 @@ class ElectronicDiaryActivity : Activity() {
     }
     private fun render() {
         val target = content ?: return
+        target.animate().cancel()
         target.removeAllViews()
         when (activeTab) {
             0 -> renderOverview()
             1 -> renderGrades()
             else -> renderAttendance()
         }
+        target.alpha = 0f
+        target.translationY = dp(9).toFloat()
+        target.animate().alpha(1f).translationY(0f).setDuration(360L)
+            .setInterpolator(DecelerateInterpolator()).start()
+        UiMotion.installPressFeedback(target)
     }
     private fun renderOverview() {
         val all = grades()
