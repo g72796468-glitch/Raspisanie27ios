@@ -30,6 +30,7 @@ class ElectronicDiaryActivity : Activity() {
     private val accent get() = if (light) Color.rgb(94, 77, 180) else Color.rgb(196, 181, 253)
     private val dateFmt = SimpleDateFormat("d MMMM yyyy", Locale("ru"))
     private data class Grade(val id: Long, val subject: String, val value: Int, val date: Long, val note: String)
+    private data class AttendanceEvent(val id: Long, val type: String, val date: Long)
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
     private fun panel(radius: Int = 20, strong: Boolean = false) = GradientDrawable(
@@ -104,6 +105,41 @@ class ElectronicDiaryActivity : Activity() {
     }.distinct().sorted()
     private fun average(items: List<Grade>): String =
         if (items.isEmpty()) "—" else String.format(Locale.US, "%.2f", items.map { it.value }.average())
+
+    private fun attendanceEvents(): MutableList<AttendanceEvent> {
+        val raw = prefs.getString("diary_attendance_v1", "[]") ?: "[]"
+        val array = runCatching { JSONArray(raw) }.getOrElse { JSONArray() }
+        val events = mutableListOf<AttendanceEvent>()
+        for (i in 0 until array.length()) {
+            val item = array.optJSONObject(i) ?: continue
+            val type = item.optString("type")
+            val date = item.optLong("date")
+            if (type in listOf("absent", "late") && date > 0L) {
+                events.add(AttendanceEvent(item.optLong("id"), type, date))
+            }
+        }
+        return events.sortedByDescending { it.date }.toMutableList()
+    }
+
+    private fun saveAttendanceEvents(events: List<AttendanceEvent>) {
+        val array = JSONArray()
+        events.forEach { event ->
+            array.put(JSONObject().put("id", event.id).put("type", event.type).put("date", event.date))
+        }
+        prefs.edit().putString("diary_attendance_v1", array.toString()).apply()
+    }
+
+    private fun addAttendanceEvent(type: String) {
+        val selected = Calendar.getInstance()
+        DatePickerDialog(this, { _, year, month, day ->
+            selected.set(year, month, day, 12, 0, 0)
+            selected.set(Calendar.MILLISECOND, 0)
+            val events = attendanceEvents()
+            events.add(0, AttendanceEvent(System.currentTimeMillis(), type, selected.timeInMillis))
+            saveAttendanceEvents(events)
+            render()
+        }, selected.get(Calendar.YEAR), selected.get(Calendar.MONTH), selected.get(Calendar.DAY_OF_MONTH)).show()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -393,8 +429,11 @@ class ElectronicDiaryActivity : Activity() {
         return card
     }
     private fun renderAttendance() {
-        val absent = prefs.getInt("diary_absent_count", 0)
-        val late = prefs.getInt("diary_late_count", 0)
+        val events = attendanceEvents()
+        val legacyAbsent = prefs.getInt("diary_absent_count", 0)
+        val legacyLate = prefs.getInt("diary_late_count", 0)
+        val absent = legacyAbsent + events.count { it.type == "absent" }
+        val late = legacyLate + events.count { it.type == "late" }
         section("ПОСЕЩАЕМОСТЬ", "Личный учёт пропусков и опозданий")
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         content?.addView(row)
@@ -409,19 +448,51 @@ class ElectronicDiaryActivity : Activity() {
             row.addView(card)
         }
         section("ОТМЕТИТЬ СОБЫТИЕ")
-        listOf("＋  Добавить пропуск" to "diary_absent_count", "＋  Добавить опоздание" to "diary_late_count").forEach { pair ->
+        listOf("＋  Добавить пропуск" to "absent", "＋  Добавить опоздание" to "late").forEach { pair ->
             val button = TextView(this).apply {
                 text = pair.first; gravity = Gravity.CENTER; background = panel(16); setTextColor(ink)
                 setPadding(dp(12), dp(14), dp(12), dp(14))
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
-                setOnClickListener {
-                    prefs.edit().putInt(pair.second, prefs.getInt(pair.second, 0) + 1).apply()
-                    render()
-                }
+                setOnClickListener { addAttendanceEvent(pair.second) }
             }
             content?.addView(button); animateIn(button)
         }
-        content?.addView(label("Это личный счётчик. Он не отправляет сведения в школу и не синхронизируется с Госуслугами.", 10f, muted).apply {
+        section("ИСТОРИЯ ОТМЕТОК", "Новые записи сохраняются с датой")
+        if (events.isEmpty()) {
+            emptyState("Пока нет записей", "Добавь пропуск или опоздание — запись появится здесь с выбранной датой.")
+        } else {
+            events.take(20).forEachIndexed { index, event ->
+                val isAbsent = event.type == "absent"
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = panel(15)
+                    setPadding(dp(12), dp(11), dp(12), dp(11))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
+                }
+                card.addView(label(if (isAbsent) "⚠  Пропуск" else "◷  Опоздание", 12f, ink, true),
+                    LinearLayout.LayoutParams(0, -2, 1f))
+                val date = Calendar.getInstance().apply { timeInMillis = event.date }
+                card.addView(label(dateFmt.format(date.time), 10f, muted))
+                card.setOnClickListener {
+                    AlertDialog.Builder(this).setTitle(if (isAbsent) "Пропуск" else "Опоздание")
+                        .setMessage(dateFmt.format(date.time) + "\nУдалить эту отметку?")
+                        .setNegativeButton("Оставить", null)
+                        .setPositiveButton("Удалить") { _, _ ->
+                            saveAttendanceEvents(attendanceEvents().filterNot { it.id == event.id })
+                            render()
+                        }.show()
+                }
+                content?.addView(card)
+                animateIn(card, index)
+            }
+        }
+        if (legacyAbsent > 0 || legacyLate > 0) {
+            content?.addView(label("Ранее сохранённые счётчики оставлены без изменения; у новых отметок есть отдельная история дат.", 10f, muted).apply {
+                background = panel(15); setPadding(dp(12), dp(12), dp(12), dp(12))
+            })
+        }
+        content?.addView(label("Это личный учёт. Данные не отправляются в школу и не синхронизируются с Госуслугами.", 10f, muted).apply {
             background = panel(15); setPadding(dp(12), dp(12), dp(12), dp(12))
         })
     }
