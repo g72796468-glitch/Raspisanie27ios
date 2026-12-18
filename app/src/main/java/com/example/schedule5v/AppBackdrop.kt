@@ -18,7 +18,10 @@ object AppBackdrop {
             val bitmap = context.contentResolver.openInputStream(android.net.Uri.parse(rawUri))
                 ?.use { BitmapFactory.decodeStream(it) } ?: return fallback
             val photo = BitmapDrawable(context.resources, bitmap).apply { gravity = Gravity.FILL }
-            val scrim = ColorDrawable(if (light) 0x55FFFFFF else 0x99070A18.toInt())
+            val dim = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                .getInt(MainActivity.KEY_WALLPAPER_DIM, 60).coerceIn(30, 100)
+            val alpha = (dim * 255 / 100) shl 24
+            val scrim = ColorDrawable(if (light) alpha or 0x00FFFFFF else alpha or 0x00070A18)
             LayerDrawable(arrayOf(photo, scrim))
         } catch (_: Exception) {
             context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).edit()
