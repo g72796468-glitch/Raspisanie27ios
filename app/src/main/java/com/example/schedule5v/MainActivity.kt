@@ -720,7 +720,7 @@ class MainActivity : Activity() {
             setContentView(screenRoot)
             applySystemBarTheme()
             applyThemeToViewTree(root)
-            startAmbientAnimation(root)
+            startAmbientAnimation(screenRoot)
             avatarView?.let { startAvatarPulse(it) }
             root.alpha = 0f
             root.translationY = dp(10).toFloat()
@@ -1061,17 +1061,14 @@ class MainActivity : Activity() {
         ambientAnimator?.cancel()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val theme = prefs.getInt(KEY_APP_THEME, 0)
-        if (!animationsEnabled()) {
-            view.background = AuroraDrawable(theme)
-            return
-        }
-        val aurora = AuroraDrawable(theme)
-        view.background = aurora
+        val backdrop = CinematicBackdropDrawable(theme == 7)
+        view.background = backdrop
+        if (!animationsEnabled()) return
         ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 14_000L
+            duration = 16_000L
             repeatCount = ValueAnimator.INFINITE
             repeatMode = ValueAnimator.REVERSE
-            addUpdateListener { animation -> aurora.setPhase(animation.animatedValue as Float) }
+            addUpdateListener { animation -> backdrop.setPhase(animation.animatedValue as Float) }
             start()
         }
     }
