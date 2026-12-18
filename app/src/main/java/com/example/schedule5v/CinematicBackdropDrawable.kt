@@ -20,6 +20,12 @@ class CinematicBackdropDrawable(
 ) : Drawable() {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var drawableAlpha = 255
+    private var phase = 0.5f
+
+    fun setPhase(value: Float) {
+        phase = value.coerceIn(0f, 1f)
+        invalidateSelf()
+    }
 
     override fun draw(canvas: Canvas) {
         val b = bounds
@@ -49,7 +55,7 @@ class CinematicBackdropDrawable(
         // Distant sunset disc and atmospheric halo.
         val sunX = w * 0.78f
         val sunY = h * 0.34f
-        val sunR = w * 0.19f
+        val sunR = w * (0.184f + 0.012f * phase)
         glowPaint.shader = RadialGradient(
             sunX, sunY, sunR * 1.65f,
             intArrayOf(0x44FFB48C, 0x22F18AA7, 0x00000000),
