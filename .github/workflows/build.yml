@@ -61,12 +61,13 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
 
       - name: Publish direct APK downloads
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/e-diary-glass-motion'
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/5v-cinematic-overhaul'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: 5v-latest
+          target_commitish: ${{ github.sha }}
           name: 5В — последняя сборка
-          body: Автоматическая тестовая сборка 5В. APK можно скачать отдельно, без ZIP-архива.
+          body: Прямая загрузка APK для Android. Выбирай release APK для обычной установки; ZIP не нужен.
           prerelease: true
           make_latest: false
           overwrite_files: true
