@@ -324,7 +324,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             // Three useful layouts: tiny widgets prioritize the next lessons, medium widgets
             // keep the live status plus four rows, and tall widgets show the complete dashboard.
             val compactWidget = availableHeight in 1..299
-            val mediumWidget = availableHeight in 300..379
+            // The full dashboard needs room for its fixed header, hero, footer and
+            // action row in addition to seven 26dp lesson rows. Keep medium mode
+            // until the launcher reports enough height, otherwise the last rows clip.
+            val mediumWidget = availableHeight in 300..409
             val visibleLessonCount = when {
                 compactWidget -> 2
                 mediumWidget -> 4
