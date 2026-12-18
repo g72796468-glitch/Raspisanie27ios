@@ -39,15 +39,15 @@ class CinematicBackdropDrawable(
         val top = if (light) Color.rgb(225, 231, 248) else Color.rgb(7, 9, 22)
         val middle = if (light) Color.rgb(222, 214, 242) else Color.rgb(42, 24, 67)
         val bottom = if (light) Color.rgb(238, 230, 239) else Color.rgb(12, 14, 30)
-        paint.shader = LinearGradient(0f, 0f, w * 0.22f, h, top, middle, bottom, Shader.TileMode.CLAMP)
+        paint.shader = LinearGradient(0f, 0f, w * 0.22f, h, intArrayOf(top, middle, bottom), floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
         canvas.drawRect(0f, 0f, w, h, paint)
         paint.shader = null
 
         val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         glowPaint.shader = RadialGradient(
             w * 0.78f, h * 0.19f, max(w, h) * 0.62f,
-            if (light) intArrayOf(0x66F4A8B8, 0x22A78BCE, 0x00000000)
-            else intArrayOf(0x88F06B83.toInt(), 0x446F4AB4, 0x00000000),
+            if (light) intArrayOf(0x66F4A8B8.toInt(), 0x22A78BCE.toInt(), 0x00000000.toInt())
+            else intArrayOf(0x88F06B83.toInt(), 0x446F4AB4.toInt(), 0x00000000.toInt()),
             floatArrayOf(0f, 0.48f, 1f), Shader.TileMode.CLAMP
         )
         canvas.drawRect(0f, 0f, w, h, glowPaint)
@@ -58,17 +58,17 @@ class CinematicBackdropDrawable(
         val sunR = w * (0.184f + 0.012f * phase)
         glowPaint.shader = RadialGradient(
             sunX, sunY, sunR * 1.65f,
-            intArrayOf(0x44FFB48C, 0x22F18AA7, 0x00000000),
+            intArrayOf(0x44FFB48C.toInt(), 0x22F18AA7.toInt(), 0x00000000.toInt()),
             floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP
         )
         canvas.drawCircle(sunX, sunY, sunR * 1.65f, glowPaint)
-        paint.color = if (light) 0x33FFFFFF else 0x22FFC0A6
+        paint.color = if (light) 0x33FFFFFF.toInt() else 0x22FFC0A6.toInt()
         canvas.drawCircle(sunX, sunY, sunR, paint)
 
         val horizon = h * 0.61f
         // Layered city silhouettes.
-        drawSkyline(canvas, w, h, horizon + h * 0.035f, 0.72f, if (light) 0x1C4E4C73 else 0x663B285D)
-        drawSkyline(canvas, w, h, horizon + h * 0.105f, 1f, if (light) 0x28504A70 else 0x99402B5C)
+        drawSkyline(canvas, w, h, horizon + h * 0.035f, 0.72f, if (light) 0x1C4E4C73.toInt() else 0x663B285D.toInt())
+        drawSkyline(canvas, w, h, horizon + h * 0.105f, 1f, if (light) 0x28504A70.toInt() else 0x99402B5C.toInt())
 
         // Perspective road / light trails create a subtle open-world depth cue.
         val road = Path().apply {
@@ -79,29 +79,29 @@ class CinematicBackdropDrawable(
             close()
         }
         paint.shader = LinearGradient(0f, horizon, 0f, h,
-            if (light) 0x1AFFFFFF else 0x553B2D68,
-            if (light) 0x08FFFFFF else 0x663C234E,
+            if (light) 0x1AFFFFFF.toInt() else 0x553B2D68.toInt(),
+            if (light) 0x08FFFFFF.toInt() else 0x663C234E.toInt(),
             Shader.TileMode.CLAMP)
         canvas.drawPath(road, paint)
         paint.shader = null
 
         val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (light) 0x228A75B5 else 0x668D79E8
+            color = if (light) 0x228A75B5.toInt() else 0x668D79E8.toInt()
             strokeWidth = max(1f, w * 0.0015f)
             style = Paint.Style.STROKE
         }
         canvas.drawLine(w * 0.53f, horizon + h * 0.17f, w * 0.50f, h, linePaint)
-        linePaint.color = if (light) 0x22D18E9B else 0x557A6DE0
+        linePaint.color = if (light) 0x22D18E9B.toInt() else 0x557A6DE0.toInt()
         canvas.drawLine(w * 0.59f, horizon + h * 0.17f, w * 0.82f, h, linePaint)
         canvas.drawLine(w * 0.48f, horizon + h * 0.17f, w * 0.20f, h, linePaint)
 
         // Fine horizon lines and restrained neon accents.
         val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (light) 0x337F6DAE else 0x668E72F0
+            color = if (light) 0x337F6DAE.toInt() else 0x668E72F0.toInt()
             strokeWidth = max(1f, w * 0.002f)
         }
         canvas.drawLine(0f, horizon + h * 0.12f, w, horizon + h * 0.12f, accent)
-        accent.color = if (light) 0x22E28BAA else 0x557A5DE0
+        accent.color = if (light) 0x22E28BAA.toInt() else 0x557A5DE0.toInt()
         canvas.drawLine(w * 0.06f, horizon + h * 0.18f, w * 0.37f, horizon + h * 0.18f, accent)
 
         canvas.restoreToCount(save)
@@ -129,7 +129,7 @@ class CinematicBackdropDrawable(
         }
         // Sparse window glints, deliberately low contrast behind app content.
         val window = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (light) 0x22FFFFFF else 0x44E9B5FF
+            color = if (light) 0x22FFFFFF.toInt() else 0x44E9B5FF.toInt()
         }
         for (i in 0..28) {
             val x = width * ((i * 37 % 97) / 100f)
