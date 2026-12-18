@@ -1590,7 +1590,7 @@ class MainActivity : Activity() {
                     else (subjectAccent and 0x33FFFFFF))
                 setStroke(dp(1), if (isActiveLesson) Color.parseColor("#D6B6A0FF")
                     else if (isFinishedLesson) Color.parseColor("#887DE5B6")
-                    else (subjectAccent and 0x99FFFFFF))
+                    else (subjectAccent and 0x99FFFFFF.toInt()))
             }
             card.addView(TextView(this).apply {
                 text = lessonState
