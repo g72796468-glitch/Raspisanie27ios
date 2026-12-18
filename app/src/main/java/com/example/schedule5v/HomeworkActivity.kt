@@ -23,6 +23,9 @@ class HomeworkActivity : Activity() {
     private var query = ""
     private var filter = "Все предметы"
     private var statusFilter = "Активные"
+    private var dueFilter = "Все сроки"
+    private var progressView: ProgressBar? = null
+    private var progressLabel: TextView? = null
     private var activeHomeworkInput: EditText? = null
     private var pendingCountView: TextView? = null
     private var doneCountView: TextView? = null
@@ -73,6 +76,7 @@ class HomeworkActivity : Activity() {
             statusFilter = savedInstanceState.getString("homework_status_filter", "Активные") ?: "Активные"
             filter = savedInstanceState.getString("homework_subject_filter", "Все предметы") ?: "Все предметы"
             query = savedInstanceState.getString("homework_query", "").orEmpty()
+            dueFilter = savedInstanceState.getString("homework_due_filter", "Все сроки") ?: "Все сроки"
         }
         ScheduleData.migrateLegacyHomework(prefs)
         val root = LinearLayout(this).apply {
@@ -108,6 +112,21 @@ class HomeworkActivity : Activity() {
         stats.addView(pendingCountView, LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(doneCountView)
         root.addView(stats)
+        val progressRow = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = panel(13)
+            setPadding(dp(11), dp(7), dp(11), dp(7))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
+        }
+        progressLabel = text("Прогресс выполнения · 0%", 10f, muted, true)
+        progressRow.addView(progressLabel)
+        progressView = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(if (lightTheme) Color.parseColor("#6B59C7") else Color.parseColor("#B9A5FF"))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(if (lightTheme) Color.parseColor("#E2E5F0") else Color.parseColor("#493F68"))
+        }
+        progressRow.addView(progressView, LinearLayout.LayoutParams(-1, dp(5)).apply { topMargin = dp(6) })
+        root.addView(progressRow)
 
         val statusTabViews = mutableListOf<TextView>()
         val statusTabs = LinearLayout(this).apply {
@@ -145,6 +164,39 @@ class HomeworkActivity : Activity() {
             statusTabs.addView(tabView)
         }
         root.addView(statusTabs)
+
+        val dueTabViews = mutableListOf<TextView>()
+        val dueTabs = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = panel(15)
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            layoutParams = LinearLayout.LayoutParams(-1, dp(40)).apply { topMargin = dp(7) }
+        }
+        listOf("Все сроки", "Сегодня", "7 дней", "Просрочено").forEach { tab ->
+            val tabView = TextView(this).apply {
+                text = tab; gravity = Gravity.CENTER; textSize = 9f
+                setTypeface(typeface, Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                fun paint() {
+                    val selected = dueFilter == tab
+                    setTextColor(if (selected) Color.WHITE else muted)
+                    background = if (selected) GradientDrawable(
+                        GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))
+                    ).apply { cornerRadius = dp(11).toFloat() } else null
+                }
+                paint()
+                setOnClickListener {
+                    dueFilter = tab
+                    dueTabViews.forEach { it.setTextColor(if (it.text == dueFilter) Color.WHITE else muted); it.background =
+                        if (it.text == dueFilter) GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                            intArrayOf(Color.parseColor("#805BEA"), Color.parseColor("#B05BCE"))).apply { cornerRadius = dp(11).toFloat() } else null }
+                    renderTasks()
+                }
+            }
+            dueTabViews.add(tabView); dueTabs.addView(tabView)
+        }
+        root.addView(dueTabs)
 
         val homeworkActions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -249,6 +301,7 @@ class HomeworkActivity : Activity() {
         outState.putString("homework_status_filter", statusFilter)
         outState.putString("homework_subject_filter", filter)
         outState.putString("homework_query", query)
+        outState.putString("homework_due_filter", dueFilter)
         super.onSaveInstanceState(outState)
     }
 
@@ -287,17 +340,40 @@ class HomeworkActivity : Activity() {
         renderTasks()
     }
 
+    private fun startOfDay(source: Calendar): Calendar = (source.clone() as Calendar).apply {
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+
+    private fun isSameDay(first: Calendar, second: Calendar): Boolean =
+        first.get(Calendar.YEAR) == second.get(Calendar.YEAR) &&
+            first.get(Calendar.DAY_OF_YEAR) == second.get(Calendar.DAY_OF_YEAR)
+
     private fun renderTasks() {
         val target = list ?: return
         val allTasks = tasks()
-        pendingCountView?.text = "📚 Осталось: " + allTasks.count { !it.done }
-        doneCountView?.text = "✓ Готово: " + allTasks.count { it.done }
+        val pending = allTasks.count { !it.done }
+        val completed = allTasks.count { it.done }
+        val progress = if (allTasks.isEmpty()) 0 else (completed * 100 / allTasks.size)
+        pendingCountView?.text = "📚 Осталось: $pending"
+        doneCountView?.text = "✓ Готово: $completed"
+        progressLabel?.text = "Прогресс выполнения · $progress%"
+        progressView?.setProgress(progress, true)
         target.removeAllViews()
         val hideCompleted = prefs.getBoolean(MainActivity.KEY_HOMEWORK_HIDE_DONE, false)
         val filtered = allTasks.filter {
             (statusFilter == "Все" || (statusFilter == "Активные" && !it.done) || (statusFilter == "Готово" && it.done)) &&
                 (statusFilter == "Готово" || !hideCompleted || !it.done) &&
                 (filter == "Все предметы" || it.lesson.subject == filter) &&
+                when (dueFilter) {
+                    "Сегодня" -> isSameDay(it.date, Calendar.getInstance())
+                    "7 дней" -> {
+                        val today = startOfDay(Calendar.getInstance())
+                        val end = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, 7) }
+                        !it.date.before(today) && it.date.before(end)
+                    }
+                    "Просрочено" -> it.date.before(startOfDay(Calendar.getInstance())) && !it.done
+                    else -> true
+                } &&
                 (query.isBlank() || it.body.contains(query, true) || it.lesson.subject.contains(query, true))
         }
         if (filtered.isEmpty()) {
