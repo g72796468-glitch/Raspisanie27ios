@@ -36,26 +36,59 @@ object ScheduleData {
         return result
     }
 
+    /** Resolve a weekday to its next occurrence, including today when it matches. */
+    fun dateForNextOccurrence(dayOfWeek: Int, reference: Calendar = Calendar.getInstance()): Calendar {
+        val result = (reference.clone() as Calendar)
+        val currentOffset = (result.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val targetOffset = (dayOfWeek + 5) % 7
+        val daysAhead = (targetOffset - currentOffset + 7) % 7
+        result.add(Calendar.DAY_OF_MONTH, daysAhead)
+        result.set(Calendar.HOUR_OF_DAY, 0)
+        result.set(Calendar.MINUTE, 0)
+        result.set(Calendar.SECOND, 0)
+        result.set(Calendar.MILLISECOND, 0)
+        return result
+    }
+
     fun homeworkKey(dayOfWeek: Int, lessonNumber: Int, reference: Calendar = Calendar.getInstance()): String {
         val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(dateForDay(dayOfWeek, reference).time)
         return "${KEY_HW_PREFIX}${stamp}_${lessonNumber}"
     }
 
+    fun homeworkKeyForDate(date: Calendar, lessonNumber: Int): String {
+        val stamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(date.time)
+        return "${KEY_HW_PREFIX}${stamp}_${lessonNumber}"
+    }
+
+    fun homeworkKeyForNextOccurrence(
+        dayOfWeek: Int,
+        lessonNumber: Int,
+        reference: Calendar = Calendar.getInstance()
+    ): String = homeworkKeyForDate(dateForNextOccurrence(dayOfWeek, reference), lessonNumber)
+
+    fun dateLabelForDate(date: Calendar): String =
+        SimpleDateFormat("d MMM", Locale("ru")).format(date.time)
+
     fun dateLabelForDay(dayOfWeek: Int, reference: Calendar = Calendar.getInstance()): String {
-        return SimpleDateFormat("d MMM", Locale("ru")).format(dateForDay(dayOfWeek, reference).time)
+        return dateLabelForDate(dateForDay(dayOfWeek, reference))
+    }
+
+    fun dateLabelForNextOccurrence(dayOfWeek: Int, reference: Calendar = Calendar.getInstance()): String {
+        return dateLabelForDate(dateForNextOccurrence(dayOfWeek, reference))
     }
 
     /**
-     * Copy old weekday-based homework to this week's matching date once.
+     * Copy old weekday-based homework into the week of the next displayed school day.
      * Legacy entries are intentionally retained so this migration never deletes user data.
      */
     fun migrateLegacyHomework(prefs: SharedPreferences) {
         if (prefs.getBoolean(KEY_HW_DATE_MIGRATED, false)) return
         val editor = prefs.edit()
+        val weekReference = dateForNextOccurrence(getDefaultDisplayDay())
         for (day in Calendar.MONDAY..Calendar.FRIDAY) {
             for (lesson in getLessonsForDay(day)) {
                 val legacyKey = "${KEY_HW_PREFIX}${day}_${lesson.number}"
-                val newKey = homeworkKey(day, lesson.number)
+                val newKey = homeworkKey(day, lesson.number, weekReference)
                 val oldText = prefs.getString(legacyKey, "").orEmpty()
                 val oldDone = prefs.getBoolean("${legacyKey}_done", false)
                 val oldExpanded = prefs.getBoolean("${legacyKey}_expanded", false)
@@ -69,14 +102,14 @@ object ScheduleData {
         editor.putBoolean(KEY_HW_DATE_MIGRATED, true).apply()
     }
 
+    /** Stable day identifier based on the calendar's local date, independent of UTC offset and DST. */
+    fun localDayKey(calendar: Calendar): Long {
+        return calendar.get(Calendar.YEAR).toLong() * 1_000L +
+            calendar.get(Calendar.DAY_OF_YEAR).toLong()
+    }
+
     private fun todayDayKey(): Long {
-        val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        return cal.timeInMillis / 86_400_000L
+        return localDayKey(Calendar.getInstance())
     }
 
     fun getStreak(prefs: SharedPreferences): Int {

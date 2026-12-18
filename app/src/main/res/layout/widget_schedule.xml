@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp"
+    android:padding="7dp"
     android:background="@drawable/bg_widget_ios27_glass">
 
     <LinearLayout
@@ -79,7 +79,7 @@
         <TextView
             android:id="@+id/widget_hw_count"
             android:layout_width="0dp"
-            android:layout_height="28dp"
+            android:layout_height="24dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -119,6 +119,17 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/widget_day_progress_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:text="ПРОГРЕСС ДНЯ · 0/7 УРОКОВ"
+        android:textColor="#CDBFFF"
+        android:textSize="9sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
     <ProgressBar
         android:id="@+id/widget_progress"
         style="?android:attr/progressBarStyleHorizontal"
@@ -142,14 +153,14 @@
         <TextView
             android:id="@+id/widget_lesson_1"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="10dp"
             android:paddingEnd="9dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -157,14 +168,14 @@
         <TextView
             android:id="@+id/widget_lesson_2"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -172,14 +183,14 @@
         <TextView
             android:id="@+id/widget_lesson_3"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -187,14 +198,14 @@
         <TextView
             android:id="@+id/widget_lesson_4"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -202,14 +213,14 @@
         <TextView
             android:id="@+id/widget_lesson_5"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -217,14 +228,14 @@
         <TextView
             android:id="@+id/widget_lesson_6"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -232,14 +243,14 @@
         <TextView
             android:id="@+id/widget_lesson_7"
             android:layout_width="match_parent"
-            android:layout_height="21dp"
-            android:layout_marginBottom="2dp"
+            android:layout_height="19dp"
+            android:layout_marginBottom="1dp"
             android:gravity="center_vertical"
             android:paddingStart="9dp"
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -272,7 +283,7 @@
         <TextView
             android:id="@+id/widget_today"
             android:layout_width="0dp"
-            android:layout_height="30dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:gravity="center"
             android:text="Сегодня"
@@ -284,7 +295,7 @@
         <TextView
             android:id="@+id/widget_focus"
             android:layout_width="0dp"
-            android:layout_height="30dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"
@@ -297,7 +308,7 @@
         <TextView
             android:id="@+id/widget_open"
             android:layout_width="0dp"
-            android:layout_height="30dp"
+            android:layout_height="28dp"
             android:layout_weight="1"
             android:layout_marginStart="6dp"
             android:gravity="center"

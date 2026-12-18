@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +39,9 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/schedule5v.jks" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace
 
@@ -54,3 +59,17 @@ jobs:
         with:
           name: schedule-5v-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish direct APK downloads
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feature/e-diary-glass-motion'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 5v-latest
+          name: 5В — последняя сборка
+          body: Автоматическая тестовая сборка 5В. APK можно скачать отдельно, без ZIP-архива.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
