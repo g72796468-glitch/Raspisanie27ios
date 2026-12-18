@@ -2732,12 +2732,48 @@ class MainActivity : Activity() {
         wallpaperDim.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 wallpaperDimLabel.text = "Затемнение фото: ${progress + 30}%"
+                val overlay = wallpaperPreviewOverlay
+                overlay?.background = ColorDrawable((progress + 30) * 255 / 100 shl 24 or 0x00070A18)
             }
             override fun onStartTrackingTouch(seekBar: SeekBar?) {}
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         })
         content.addView(wallpaperDimLabel)
         content.addView(wallpaperDim)
+        val wallpaperPreview = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(116)).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(8)
+            }
+            background = glassBox("#663C3475", "#990C1023", "#887F78B8", 18)
+            clipToOutline = true
+        }
+        val wallpaperPreviewImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            val savedWallpaper = prefs.getString(KEY_CUSTOM_WALLPAPER, null)
+            if (!savedWallpaper.isNullOrBlank()) {
+                try { setImageURI(Uri.parse(savedWallpaper)) } catch (_: Exception) {}
+            } else {
+                setImageDrawable(GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.rgb(85, 66, 145), Color.rgb(19, 25, 52), Color.rgb(14, 17, 32))
+                ))
+            }
+        }
+        wallpaperPreview.addView(wallpaperPreviewImage, FrameLayout.LayoutParams(-1, -1))
+        val wallpaperPreviewOverlay = View(this).apply {
+            background = ColorDrawable((wallpaperDim.progress + 30) * 255 / 100 shl 24 or 0x00070A18)
+        }
+        wallpaperPreview.addView(wallpaperPreviewOverlay, FrameLayout.LayoutParams(-1, -1))
+        wallpaperPreview.addView(TextView(this).apply {
+            text = "5В  ·  ПРЕДПРОСМОТР\\nСледующий урок  ·  08:00"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setShadowLayer(8f, 0f, 2f, Color.BLACK)
+        }, FrameLayout.LayoutParams(-1, -1))
+        content.addView(wallpaperPreview)
         content.addView(Button(this).apply {
             text = "↺  Вернуть стандартный фон"
             setOnClickListener {
