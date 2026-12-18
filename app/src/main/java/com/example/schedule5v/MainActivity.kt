@@ -1463,13 +1463,8 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(16) }
             }
-            val subjectAccents = listOf(
-                "#A78BFA", "#60A5FA", "#34D399", "#FBBF24",
-                "#F472B6", "#22D3EE", "#FB923C", "#818CF8"
-            )
-            val subjectAccent = Color.parseColor(
-                subjectAccents[Math.floorMod(lesson.subject.hashCode(), subjectAccents.size)]
-            )
+            val lightCardTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
+            val subjectAccent = LessonCardVisuals.subjectAccent(lesson.subject, lightCardTheme)
             val topAccent = View(this).apply {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.LEFT_RIGHT,
@@ -1556,50 +1551,73 @@ class MainActivity : Activity() {
                 else -> (((now - lesson.startMin).toFloat() /
                     (lesson.endMin - lesson.startMin).coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
             }
-            val isActiveLesson = isToday && now in lesson.startMin until lesson.endMin
-            val isFinishedLesson = isToday && now >= lesson.endMin
+            val cardState = LessonCardVisuals.state(isToday, now, lesson)
+            val isActiveLesson = cardState == LessonCardVisuals.State.ACTIVE
+            val isFinishedLesson = cardState == LessonCardVisuals.State.COMPLETED
+            val nextLessonNumber = if (isToday) {
+                ScheduleData.getLessonsForDay(selectedDay)
+                    .filter { it.startMin > now }
+                    .minByOrNull { it.startMin }?.number
+            } else null
+            val isNextLesson = !isActiveLesson && !isFinishedLesson && nextLessonNumber == lesson.number
             val lessonState = when {
                 isActiveLesson -> "●  СЕЙЧАС  ·  осталось ${formatRemaining(lesson.endMin - now)}"
-                isFinishedLesson -> "✓  ЗАВЕРШЁН"
-                isToday -> "◷  НАЧНЁТСЯ ЧЕРЕЗ ${formatRemaining(lesson.startMin - now)}"
+                isFinishedLesson -> "✓  ГОТОВО"
+                isNextLesson -> "↗  СЛЕДУЮЩИЙ  ·  через ${formatRemaining((lesson.startMin - now).coerceAtLeast(0))}"
+                isToday -> "◷  ПОЗЖЕ СЕГОДНЯ"
                 else -> "✦  В РАСПИСАНИИ"
             }
             val accentTop = when {
                 isActiveLesson -> "#F04D3F86"
+                isNextLesson -> "#C8325E78"
                 isFinishedLesson -> "#B52B6657"
                 else -> "#C5323159"
             }
             val accentBottom = when {
                 isActiveLesson -> "#F0161734"
+                isNextLesson -> "#D0102630"
                 isFinishedLesson -> "#D10D201F"
                 else -> "#ED101426"
             }
             val accentStroke = when {
                 isActiveLesson -> "#D6B6A0FF"
+                isNextLesson -> "#9988D9EE"
                 isFinishedLesson -> "#887DE5B6"
                 else -> "#777F72B8"
             }
-            card.background = glassBox(accentTop, accentBottom, accentStroke, 26)
-            card.elevation = dp(if (isActiveLesson) 9 else 4).toFloat()
+            val cardSurface = glassBox(accentTop, accentBottom, accentStroke, 26)
+            val sideAccent = GradientDrawable().apply {
+                setColor(subjectAccent)
+                cornerRadius = dp(3).toFloat()
+            }
+            card.background = LayerDrawable(arrayOf(cardSurface, sideAccent)).apply {
+                setLayerInset(1, 0, dp(12), dp(0), dp(12))
+            }
+            card.elevation = dp(if (isActiveLesson) 9 else if (isNextLesson) 7 else 4).toFloat()
             lessonNumber.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(if (isActiveLesson) Color.parseColor("#765B48B8")
+                    else if (isNextLesson) Color.parseColor("#354D7180")
                     else if (isFinishedLesson) Color.parseColor("#453D8B68")
                     else (subjectAccent and 0x33FFFFFF))
                 setStroke(dp(1), if (isActiveLesson) Color.parseColor("#D6B6A0FF")
+                    else if (isNextLesson) Color.parseColor("#9988D9EE")
                     else if (isFinishedLesson) Color.parseColor("#887DE5B6")
                     else (subjectAccent and 0x99FFFFFF.toInt()))
             }
             card.addView(TextView(this).apply {
                 text = lessonState
-                setTextColor(Color.parseColor(if (isActiveLesson) "#E5D9FF" else if (isFinishedLesson) "#9AE6C2" else "#B9B0D5"))
+                setTextColor(Color.parseColor(
+                    if (isActiveLesson) "#E5D9FF" else if (isNextLesson) "#A9E9F7"
+                    else if (isFinishedLesson) "#9AE6C2" else "#B9B0D5"
+                ))
                 textSize = 10f
                 letterSpacing = 0.035f
                 setTypeface(typeface, Typeface.BOLD)
                 background = glassBox(
-                    if (isActiveLesson) "#8D684EC8" else if (isFinishedLesson) "#653A8968" else "#662A2948",
-                    if (isActiveLesson) "#753B2D76" else if (isFinishedLesson) "#4B244B3D" else "#55191A30",
-                    if (isActiveLesson) "#B9B0A0FF" else if (isFinishedLesson) "#777DE5B6" else "#555E5687",
+                    if (isActiveLesson) "#8D684EC8" else if (isNextLesson) "#5A416F82" else if (isFinishedLesson) "#653A8968" else "#662A2948",
+                    if (isActiveLesson) "#753B2D76" else if (isNextLesson) "#4B263D4A" else if (isFinishedLesson) "#4B244B3D" else "#55191A30",
+                    if (isActiveLesson) "#B9B0A0FF" else if (isNextLesson) "#9988D9EE" else if (isFinishedLesson) "#777DE5B6" else "#555E5687",
                     12
                 )
                 setPadding(dp(10), dp(7), dp(10), dp(7))
