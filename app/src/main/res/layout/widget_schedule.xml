@@ -119,6 +119,17 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/widget_day_progress_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:text="ПРОГРЕСС ДНЯ · 0/7 УРОКОВ"
+        android:textColor="#CDBFFF"
+        android:textSize="9sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+
     <ProgressBar
         android:id="@+id/widget_progress"
         style="?android:attr/progressBarStyleHorizontal"
@@ -149,7 +160,7 @@
             android:paddingEnd="9dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -164,7 +175,7 @@
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -179,7 +190,7 @@
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -194,7 +205,7 @@
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -209,7 +220,7 @@
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -224,7 +235,7 @@
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
@@ -239,7 +250,7 @@
             android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
