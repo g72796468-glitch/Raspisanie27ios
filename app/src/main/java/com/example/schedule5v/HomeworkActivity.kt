@@ -22,7 +22,7 @@ class HomeworkActivity : Activity() {
     private var list: LinearLayout? = null
     private var query = ""
     private var filter = "Все предметы"
-    private var statusFilter = "Активные"
+    private var statusFilter = "Все"
     private var dueFilter = "Все сроки"
     private var progressView: ProgressBar? = null
     private var progressLabel: TextView? = null
@@ -73,7 +73,7 @@ class HomeworkActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (savedInstanceState != null) {
-            statusFilter = savedInstanceState.getString("homework_status_filter", "Активные") ?: "Активные"
+            statusFilter = savedInstanceState.getString("homework_status_filter", "Все") ?: "Все"
             filter = savedInstanceState.getString("homework_subject_filter", "Все предметы") ?: "Все предметы"
             query = savedInstanceState.getString("homework_query", "").orEmpty()
             dueFilter = savedInstanceState.getString("homework_due_filter", "Все сроки") ?: "Все сроки"
