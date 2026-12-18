@@ -68,6 +68,7 @@ class MainActivity : Activity() {
     private var dashboardProgressBar: ProgressBar? = null
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
+    private var heroPulseActive = false
     private var heroStatusCardView: View? = null
     private var avatarView: ImageView? = null
     private var avatarPulseAnimator: ValueAnimator? = null
@@ -850,6 +851,8 @@ class MainActivity : Activity() {
         ambientAnimator = null
         heroPulseAnimator?.cancel()
         heroPulseAnimator = null
+        heroPulseActive = false
+        heroStatusCardView?.apply { scaleX = 1f; scaleY = 1f }
         avatarPulseAnimator?.cancel()
         avatarPulseAnimator = null
         stopCardMotionAnimations()
@@ -1209,9 +1212,47 @@ class MainActivity : Activity() {
 
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
+        updateHeroVisualState(statusText)
         animateProgress(timelineProgressBar, progressPercent)
         updateBreakBar()
         updateNextLessonCard()
+    }
+
+    private fun updateHeroVisualState(status: String) {
+        val active = status.startsWith("📘 Идёт")
+        val onBreak = status.startsWith("☕ Перемена")
+        val finished = status.startsWith("✅")
+        val leaving = status.startsWith("↗")
+        val card = heroStatusCardView ?: return
+
+        val colors = when {
+            active -> Triple("#C94D3E86", "#E0141734", "#D6B6A0FF")
+            onBreak -> Triple("#B83C5675", "#D0101B30", "#9988D9EE")
+            finished -> Triple("#A52B6657", "#D10D201F", "#887DE5B6")
+            leaving -> Triple("#A84A477A", "#C0161B34", "#99B9A7FF")
+            else -> Triple("#A83A326D", "#C00C1023", "#99A99BFF")
+        }
+        card.background = glassBox(colors.first, colors.second, colors.third, 28)
+        card.elevation = dp(if (active) 11 else if (onBreak) 9 else 7).toFloat()
+
+        val progressColor = when {
+            active -> "#C4A7FF"
+            onBreak -> "#7DD3FC"
+            finished -> "#34D399"
+            else -> "#9B8CFF"
+        }
+        timelineProgressBar?.progressTintList =
+            android.content.res.ColorStateList.valueOf(Color.parseColor(progressColor))
+
+        if (active && !heroPulseActive) {
+            heroPulseActive = true
+            startHeroPulse(card)
+        } else if (!active && heroPulseActive) {
+            heroPulseActive = false
+            heroPulseAnimator?.cancel()
+            heroPulseAnimator = null
+            card.animate().scaleX(1f).scaleY(1f).setDuration(220L).start()
+        }
     }
 
     private fun updateNextLessonCard() {
