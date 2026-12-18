@@ -259,18 +259,24 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     else -> ""
                 }
                 val compactSubject = when {
-                    lesson.subject.contains("труд", ignoreCase = true) -> "Технология"
+                    lesson.subject.contains("классный час", ignoreCase = true) -> "Кл. час"
+                    lesson.subject.contains("труд", ignoreCase = true) -> "Технол."
                     lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
-                    lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
+                    lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометр."
                     lesson.subject.contains("англий", ignoreCase = true) -> "Англ."
                     lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
                     lesson.subject.contains("литератур", ignoreCase = true) -> "Лит-ра"
                     lesson.subject.contains("информат", ignoreCase = true) -> "Инфо"
                     lesson.subject.contains("математ", ignoreCase = true) -> "Матем."
+                    lesson.subject.contains("географ", ignoreCase = true) -> "Геогр."
                     else -> lesson.subject
                 }
-                "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
-                    (if (showRooms && lesson.roomOrNote.isNotBlank()) " · ${lesson.roomOrNote}" else "") + mark
+                val compactRoom = lesson.roomOrNote
+                    .replace("каб.", "", ignoreCase = true)
+                    .replace(", ", "/")
+                    .replace(" ", "")
+                "${lesson.number} · ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
+                    (if (showRooms && compactRoom.isNotBlank()) " · $compactRoom" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
                 prefs.getString(ScheduleData.homeworkKeyForDate(date, lesson.number), "").orEmpty().isNotBlank()
