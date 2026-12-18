@@ -69,6 +69,7 @@ jobs:
           body: Автоматическая тестовая сборка 5В. APK можно скачать отдельно, без ZIP-архива.
           prerelease: true
           make_latest: false
+          overwrite_files: true
           files: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/debug/*.apk
