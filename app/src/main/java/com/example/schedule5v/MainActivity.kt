@@ -12,6 +12,11 @@ import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.graphics.Color
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.LayerDrawable
 import java.text.SimpleDateFormat
 import java.util.Locale
 import android.graphics.Typeface
@@ -650,7 +655,7 @@ class MainActivity : Activity() {
             val lightAppTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val screenRoot = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = CinematicBackdropDrawable(lightAppTheme)
+                background = createAppBackdrop(lightAppTheme)
             }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
@@ -766,6 +771,21 @@ class MainActivity : Activity() {
                 setPadding(48, 96, 48, 48)
             }
             setContentView(fallback)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_WALLPAPER && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_CUSTOM_WALLPAPER, uri.toString()).apply()
+                recreate()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось сохранить доступ к фото", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -1453,6 +1473,8 @@ class MainActivity : Activity() {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
                 background = glassBox("#D934315D", "#F20C1022", "#887F72B8", 24)
+                clipToOutline = true
+                clipChildren = true
                 elevation = dp(7).toFloat()
                 val compact = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                     .getBoolean(KEY_COMPACT, false)
@@ -1505,6 +1527,8 @@ class MainActivity : Activity() {
             }
             lessonTitleColumn.addView(TextView(this).apply {
                 text = "${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}"
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(Color.parseColor("#F7F4FF"))
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
@@ -1529,6 +1553,9 @@ class MainActivity : Activity() {
                     .getBoolean(KEY_APP_ROOMS, true)) {
                 lessonHeader.addView(TextView(this).apply {
                     text = lesson.roomOrNote
+                    maxLines = 1
+                    maxWidth = dp(76)
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER
                     setTextColor(Color.parseColor("#C4B5FD"))
                     textSize = 10f
@@ -2616,6 +2643,24 @@ class MainActivity : Activity() {
         })
 
         section("ВНЕШНИЙ ВИД")
+        content.addView(Button(this).apply {
+            text = "▧  Выбрать фото для фона"
+            setOnClickListener {
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                startActivityForResult(pick, REQUEST_WALLPAPER)
+            }
+        })
+        content.addView(Button(this).apply {
+            text = "↺  Вернуть стандартный фон"
+            setOnClickListener {
+                prefs.edit().remove(KEY_CUSTOM_WALLPAPER).apply()
+                recreate()
+            }
+        })
         val appThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
             setSelection(prefs.getInt(KEY_APP_THEME, 0).coerceIn(0, appThemes.lastIndex))
@@ -2783,6 +2828,8 @@ class MainActivity : Activity() {
 
     companion object {
         const val EXTRA_START_FOCUS = "com.example.schedule5v.EXTRA_START_FOCUS"
+        const val REQUEST_WALLPAPER = 6402
+        const val KEY_CUSTOM_WALLPAPER = "settings_custom_wallpaper_uri"
         const val KEY_APP_THEME = "settings_app_theme"
         const val KEY_WIDGET_THEME = "settings_widget_theme"
         const val KEY_ANIMATIONS = "settings_animations"
@@ -2796,6 +2843,28 @@ class MainActivity : Activity() {
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+    }
+
+    private fun createAppBackdrop(light: Boolean): Drawable {
+        val rawUri = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_CUSTOM_WALLPAPER, null)
+        if (!rawUri.isNullOrBlank()) {
+            try {
+                val uri = Uri.parse(rawUri)
+                val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                if (bitmap != null) {
+                    val photo = BitmapDrawable(resources, bitmap).apply {
+                        gravity = android.view.Gravity.FILL
+                    }
+                    val scrim = ColorDrawable(if (light) 0x55FFFFFF else 0x99070A18.toInt())
+                    return LayerDrawable(arrayOf(photo, scrim))
+                }
+            } catch (_: Exception) {
+                getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .remove(KEY_CUSTOM_WALLPAPER).apply()
+            }
+        }
+        return CinematicBackdropDrawable(light)
     }
 
     private fun applySystemBarTheme() {
