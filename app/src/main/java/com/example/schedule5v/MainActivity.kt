@@ -570,6 +570,7 @@ class MainActivity : Activity() {
             studyActions.addView(quickAction("＋ Добавить ДЗ", ::showQuickHomeworkDialog))
             studyActions.addView(quickAction("⚡ Список ДЗ", ::showHomeworkSprintDialog))
             studyActions.addView(quickAction("📚 ГДЗ", ::showGdzDialog))
+            studyActions.addView(quickAction("🗓 Контрольные") { startActivity(Intent(this, TestsPlannerActivity::class.java)) })
             root.addView(studyActions)
             animateEntrance(studyActions, 420L, 8)
 
