@@ -2988,7 +2988,25 @@ class MainActivity : Activity() {
         if (!rawUri.isNullOrBlank()) {
             try {
                 val uri = Uri.parse(rawUri)
-                val bitmap = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                // Decode large camera photos at a screen-friendly size to avoid OOM
+                // and handle both app-private file:// images and document-provider URIs.
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                if (uri.scheme == "file") {
+                    BitmapFactory.decodeFile(uri.path, bounds)
+                } else {
+                    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                }
+                val sample = run {
+                    var value = 1
+                    while (bounds.outWidth / value > 2048 || bounds.outHeight / value > 2048) value *= 2
+                    value.coerceAtLeast(1)
+                }
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                val bitmap = if (uri.scheme == "file") {
+                    BitmapFactory.decodeFile(uri.path, options)
+                } else {
+                    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                }
                 if (bitmap != null) {
                     val photo = BitmapDrawable(resources, bitmap).apply {
                         gravity = android.view.Gravity.FILL
