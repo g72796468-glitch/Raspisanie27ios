@@ -321,14 +321,21 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            val compactWidget = availableHeight in 1..249
-            val visibleLessonCount = if (compactWidget) 2 else 7
+            // Three useful layouts: tiny widgets prioritize the next lessons, medium widgets
+            // keep the live status plus four rows, and tall widgets show the complete dashboard.
+            val compactWidget = availableHeight in 1..299
+            val mediumWidget = availableHeight in 300..379
+            val visibleLessonCount = when {
+                compactWidget -> 2
+                mediumWidget -> 4
+                else -> 7
+            }
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_stats_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_footer, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_actions_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_footer, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_hero, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
