@@ -1530,7 +1530,9 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(5) }
             })
-            lessonHeader.addView(lessonNumber)
+            if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SHOW_LESSON_NUMBERS, true)) {
+                lessonHeader.addView(lessonNumber)
+            }
             lessonHeader.addView(lessonTitleColumn)
             if (lesson.roomOrNote.isNotBlank() && getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                     .getBoolean(KEY_APP_ROOMS, true)) {
@@ -1609,6 +1611,7 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(9) }
             })
+            if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SHOW_LESSON_PROGRESS, true)) {
             val progressCaption = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -1653,6 +1656,7 @@ class MainActivity : Activity() {
                     interpolator = android.view.animation.DecelerateInterpolator()
                     start()
                 }
+            }
             }
 
             val expandedInitially = prefs.getBoolean("${key}_expanded", true)
@@ -2701,6 +2705,8 @@ class MainActivity : Activity() {
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
+        val showLessonNumbers = settingSwitch("Показывать номера уроков", KEY_SHOW_LESSON_NUMBERS, true)
+        val showLessonProgress = settingSwitch("Показывать шкалу прогресса урока", KEY_SHOW_LESSON_PROGRESS, true)
         applyThemeToViewTree(content)
         val settingsDialog = AlertDialog.Builder(this)
             .setTitle("⚙  Настройки Schedule 5В")
@@ -2710,6 +2716,7 @@ class MainActivity : Activity() {
                 prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
                     .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
+                    .remove(KEY_SHOW_LESSON_NUMBERS).remove(KEY_SHOW_LESSON_PROGRESS)
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
@@ -2727,6 +2734,8 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_NUMBERS, showLessonNumbers.isChecked)
+                    .putBoolean(KEY_SHOW_LESSON_PROGRESS, showLessonProgress.isChecked)
                     .putBoolean(KEY_HOMEWORK_HIDE_DONE, hideCompletedHomework.isChecked)
                     .putBoolean(KEY_HOMEWORK_CONFIRM_DELETE, confirmHomeworkDelete.isChecked)
                     .putBoolean(KEY_HOMEWORK_SHOW_TIME, showHomeworkLessonTime.isChecked)
@@ -2759,6 +2768,8 @@ class MainActivity : Activity() {
         const val KEY_HAPTICS = "settings_haptics"
         const val KEY_COMPACT = "settings_compact"
         const val KEY_APP_ROOMS = "settings_app_rooms"
+        const val KEY_SHOW_LESSON_NUMBERS = "settings_show_lesson_numbers"
+        const val KEY_SHOW_LESSON_PROGRESS = "settings_show_lesson_progress"
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
