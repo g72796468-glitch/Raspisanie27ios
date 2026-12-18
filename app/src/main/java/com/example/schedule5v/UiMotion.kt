@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.Interpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.CompoundButton
 import android.widget.EditText
@@ -18,6 +19,10 @@ import android.widget.Spinner
  * Animations are skipped when the system has disabled animator animations.
  */
 object UiMotion {
+    private val spring = Interpolator { t ->
+        (1.0 - kotlin.math.exp(-7.2 * t) * kotlin.math.cos(10.5 * t)).toFloat()
+    }
+
     fun open(activity: Activity, intent: Intent) {
         activity.startActivity(intent)
         activity.overridePendingTransition(R.anim.screen_enter, R.anim.screen_exit)
@@ -53,7 +58,7 @@ object UiMotion {
             .scaleY(1f)
             .setStartDelay(delayMs.coerceAtMost(360L))
             .setDuration(durationMs)
-            .setInterpolator(OvershootInterpolator(0.42f))
+            .setInterpolator(spring)
             .start()
     }
 
@@ -81,7 +86,7 @@ object UiMotion {
                     }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_OUTSIDE -> {
                         target.animate().scaleX(1f).scaleY(1f)
-                            .setDuration(260L).setInterpolator(OvershootInterpolator(1.05f)).start()
+                            .setDuration(360L).setInterpolator(spring).start()
                     }
                 }
             }
