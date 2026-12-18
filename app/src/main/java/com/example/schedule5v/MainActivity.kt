@@ -16,7 +16,6 @@ import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.LayerDrawable
 import java.text.SimpleDateFormat
 import java.util.Locale
 import android.graphics.Typeface
@@ -774,20 +773,7 @@ class MainActivity : Activity() {
         }
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_WALLPAPER && resultCode == RESULT_OK) {
-            val uri = data?.data ?: return
-            try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit().putString(KEY_CUSTOM_WALLPAPER, uri.toString()).apply()
-                recreate()
-            } catch (_: Exception) {
-                Toast.makeText(this, "Не удалось сохранить доступ к фото", Toast.LENGTH_LONG).show()
-            }
-        }
-    }
+
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("selected_day", selectedDay)
@@ -831,6 +817,18 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_WALLPAPER && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_CUSTOM_WALLPAPER, uri.toString()).apply()
+                recreate()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось сохранить доступ к фото", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (requestCode == 702 && resultCode == Activity.RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (spoken.isNotBlank()) {
