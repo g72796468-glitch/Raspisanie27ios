@@ -113,7 +113,7 @@ class CinematicBackdropDrawable(
             0.00f to 0.16f, 0.07f to 0.24f, 0.15f to 0.13f, 0.22f to 0.31f,
             0.31f to 0.20f, 0.40f to 0.28f, 0.51f to 0.17f, 0.60f to 0.27f,
             0.71f to 0.19f, 0.80f to 0.29f, 0.91f to 0.16f
-        }
+        )
         buildings.forEachIndexed { index, pair ->
             val x = width * pair.first
             val bw = width * (0.055f + (index % 3) * 0.012f)
