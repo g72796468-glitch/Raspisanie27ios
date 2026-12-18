@@ -210,7 +210,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val next = if (isToday) lessons.firstOrNull { it.startMin > now } else lessons.firstOrNull()
             val status: String
             val statusTime: String
-            val progress: Int
+            var progress: Int
 
             when {
                 lessons.isEmpty() -> {
@@ -241,6 +241,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
             }
 
+            val dayProgress = WidgetDayProgress.calculate(lessons, now, isToday)
+            progress = dayProgress.percent
+
             val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 7)
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
@@ -259,11 +262,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     lesson.subject.contains("труд", ignoreCase = true) -> "Технология"
                     lesson.subject.contains("физкультур", ignoreCase = true) -> "Физ-ра"
                     lesson.subject.contains("наг. геометр", ignoreCase = true) -> "Геометрия"
-                    lesson.subject.contains("англий", ignoreCase = true) -> "Англ. язык"
+                    lesson.subject.contains("англий", ignoreCase = true) -> "Англ."
                     lesson.subject.contains("русский", ignoreCase = true) -> "Русский"
-                    lesson.subject.contains("литератур", ignoreCase = true) -> "Литература"
-                    lesson.subject.contains("информат", ignoreCase = true) -> "Информатика"
-                    lesson.subject.contains("математ", ignoreCase = true) -> "Математика"
+                    lesson.subject.contains("литератур", ignoreCase = true) -> "Лит-ра"
+                    lesson.subject.contains("информат", ignoreCase = true) -> "Инфо"
+                    lesson.subject.contains("математ", ignoreCase = true) -> "Матем."
                     else -> lesson.subject
                 }
                 "${lesson.number}  ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
@@ -343,6 +346,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 }
                 setTextViewText(R.id.widget_status, status)
                 setTextViewText(R.id.widget_status_time, statusTime)
+                setTextViewText(
+                    R.id.widget_day_progress_label,
+                    if (lessons.isEmpty()) "ПРОГРЕСС ДНЯ · СВОБОДНЫЙ ДЕНЬ"
+                    else "ПРОГРЕСС ДНЯ · ${dayProgress.completedLessons}/${lessons.size} УРОКОВ"
+                )
+                setTextColor(R.id.widget_day_progress_label, accent)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = lessonRows.getOrNull(index)
