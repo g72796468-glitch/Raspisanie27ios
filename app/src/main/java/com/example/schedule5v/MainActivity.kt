@@ -1456,8 +1456,8 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#D92A2850", "#F20C1022", "#667C72D6", 26)
-                elevation = dp(4).toFloat()
+                background = glassBox("#D934315D", "#F20C1022", "#887F72B8", 24)
+                elevation = dp(7).toFloat()
                 val compact = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                     .getBoolean(KEY_COMPACT, false)
                 setPadding(dp(if (compact) 12 else 17), dp(if (compact) 12 else 17),
@@ -1465,8 +1465,26 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(13) }
+                ).apply { bottomMargin = dp(16) }
             }
+            val subjectAccents = listOf(
+                "#A78BFA", "#60A5FA", "#34D399", "#FBBF24",
+                "#F472B6", "#22D3EE", "#FB923C", "#818CF8"
+            )
+            val subjectAccent = Color.parseColor(
+                subjectAccents[Math.floorMod(lesson.subject.hashCode(), subjectAccents.size)]
+            )
+            val topAccent = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(subjectAccent, Color.TRANSPARENT, Color.TRANSPARENT)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(3)
+                ).apply { bottomMargin = dp(13) }
+                contentDescription = "Цветовой акцент предмета"
+            }
+            card.addView(topAccent)
 
             val lessonHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1501,10 +1519,16 @@ class MainActivity : Activity() {
                 setTypeface(typeface, Typeface.BOLD)
             })
             lessonTitleColumn.addView(TextView(this).apply {
-                text = lesson.timeLabel
-                setTextColor(Color.parseColor("#A6A0BC"))
-                textSize = 11f
-                setPadding(0, dp(3), 0, 0)
+                text = "◷  ${lesson.timeLabel}"
+                setTextColor(Color.parseColor("#D4C9F5"))
+                textSize = 10f
+                letterSpacing = 0.025f
+                setTypeface(typeface, Typeface.BOLD)
+                background = glassBox("#553C3475", "#5517132D", "#557F78B8", 9)
+                setPadding(dp(8), dp(5), dp(8), dp(5))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(5) }
             })
             lessonHeader.addView(lessonNumber)
             lessonHeader.addView(lessonTitleColumn)
@@ -1561,8 +1585,12 @@ class MainActivity : Activity() {
             card.elevation = dp(if (isActiveLesson) 9 else 4).toFloat()
             lessonNumber.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(Color.parseColor(if (isActiveLesson) "#805C4BC0" else if (isFinishedLesson) "#503D8B68" else "#CC2A2448"))
-                setStroke(dp(1), Color.parseColor(if (isActiveLesson) "#D6B6A0FF" else if (isFinishedLesson) "#887DE5B6" else "#667E70B8"))
+                setColor(if (isActiveLesson) Color.parseColor("#765B48B8")
+                    else if (isFinishedLesson) Color.parseColor("#453D8B68")
+                    else (subjectAccent and 0x33FFFFFF))
+                setStroke(dp(1), if (isActiveLesson) Color.parseColor("#D6B6A0FF")
+                    else if (isFinishedLesson) Color.parseColor("#887DE5B6")
+                    else (subjectAccent and 0x99FFFFFF))
             }
             card.addView(TextView(this).apply {
                 text = lessonState
