@@ -356,7 +356,9 @@ class HomeworkActivity : Activity() {
         val progress = if (allTasks.isEmpty()) 0 else (completed * 100 / allTasks.size)
         pendingCountView?.text = "📚 Осталось: $pending"
         doneCountView?.text = "✓ Готово: $completed"
-        progressLabel?.text = "Прогресс выполнения · $progress%"
+        val overdueCount = allTasks.count { !it.done && it.date.before(startOfDay(Calendar.getInstance())) }
+        val importantCount = allTasks.count { !it.done && it.priority == 2 }
+        progressLabel?.text = "Прогресс · $progress%   ·   Просрочено: $overdueCount   ·   Важно: $importantCount"
         progressView?.setProgress(progress, true)
         target.removeAllViews()
         val hideCompleted = prefs.getBoolean(MainActivity.KEY_HOMEWORK_HIDE_DONE, false)
@@ -418,10 +420,25 @@ class HomeworkActivity : Activity() {
                 1 -> purple
                 else -> muted
             }
-            row.addView(text(priorityLabel, 8f, priorityColor, true).apply {
-                setPadding(dp(6), dp(4), dp(6), dp(4))
+            val priorityBadge = text(priorityLabel, 8f, priorityColor, true).apply {
+                setPadding(dp(8), dp(5), dp(8), dp(5))
                 background = panel(9)
-            })
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Приоритет $priorityLabel. Нажми, чтобы изменить"
+                setOnClickListener {
+                    val nextPriority = (task.priority + 1) % 3
+                    prefs.edit().putInt(task.key + "_priority", nextPriority).apply()
+                    animate().cancel()
+                    animate().scaleX(0.9f).scaleY(0.9f).setDuration(90L).withEndAction {
+                        renderTasks()
+                    }.start()
+                    Toast.makeText(this@HomeworkActivity,
+                        "Приоритет: " + when (nextPriority) { 2 -> "Важно"; 1 -> "Обычное"; else -> "Не срочно" },
+                        Toast.LENGTH_SHORT).show()
+                }
+            }
+            row.addView(priorityBadge)
             card.addView(row)
             if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) {
                 card.addView(text("Срок · ${dateFormat.format(task.date.time)}  ·  ${task.lesson.timeLabel}", 9f, muted).apply {
@@ -434,8 +451,13 @@ class HomeworkActivity : Activity() {
                 linksClickable = true
                 buttonTintList = android.content.res.ColorStateList.valueOf(purple)
                 isChecked = task.done; setPadding(0, dp(5), 0, 0)
-                setOnCheckedChangeListener { _, checked ->
+                setOnCheckedChangeListener { button, checked ->
                     prefs.edit().putBoolean(task.key + "_done", checked).apply()
+                    if (checked) {
+                        button.animate().scaleX(1.04f).scaleY(1.04f).setDuration(110L).withEndAction {
+                            button.animate().scaleX(1f).scaleY(1f).setDuration(150L).start()
+                        }.start()
+                    }
                     ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
                     renderTasks()
                 }
