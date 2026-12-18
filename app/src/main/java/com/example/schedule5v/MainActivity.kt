@@ -1652,13 +1652,22 @@ class MainActivity : Activity() {
                 else -> "#777F72B8"
             }
             val cardSurface = glassBox(accentTop, accentBottom, accentStroke, 26)
-            val sideAccent = GradientDrawable().apply {
-                setColor(subjectAccent)
-                cornerRadius = dp(3).toFloat()
+            // Keep the glass surface intact; render the subject accent as a narrow bar
+            // inside the lesson header instead of a full-width LayerDrawable overlay.
+            card.background = cardSurface
+            val subjectAccentBar = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(subjectAccent, Color.TRANSPARENT)
+                ).apply {
+                    cornerRadius = dp(3).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(3), dp(38)).apply {
+                    marginEnd = dp(9)
+                }
+                contentDescription = "Цветовой акцент предмета"
             }
-            card.background = LayerDrawable(arrayOf(cardSurface, sideAccent)).apply {
-                setLayerInset(1, 0, dp(12), dp(0), dp(12))
-            }
+            lessonHeader.addView(subjectAccentBar, 0)
             card.elevation = dp(if (isActiveLesson) 9 else if (isNextLesson) 7 else 4).toFloat()
             lessonNumber.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
