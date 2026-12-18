@@ -26,6 +26,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Button
 import android.widget.CheckBox
@@ -173,27 +174,54 @@ class MainActivity : Activity() {
                 setPadding(dp(2), 0, 0, dp(8))
             }
             header.addView(eyebrow)
+            val avatarFrame = FrameLayout(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#E4C8FF"), Color.parseColor("#8066E8"), Color.parseColor("#4C3C9C"))
+                ).apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke(dp(1), Color.parseColor("#E6D8FF"))
+                }
+                elevation = dp(8).toFloat()
+                layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)).apply {
+                    marginEnd = dp(11)
+                }
+                setPadding(dp(3), dp(3), dp(3), dp(3))
+                clipToOutline = true
+            }
             avatarView = ImageView(this).apply {
                 setImageResource(R.drawable.schedule_avatar)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(Color.parseColor("#342A5D"))
-                    setStroke(dp(1), Color.parseColor("#B99BFF"))
+                    setStroke(dp(1), Color.parseColor("#E6D8FF"))
                 }
                 clipToOutline = true
-                contentDescription = "Аватар Schedule 5V"
+                contentDescription = "Открыть профиль 5В"
                 elevation = dp(5).toFloat()
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                    marginEnd = dp(10)
-                }
-                setOnClickListener {
-                    Toast.makeText(this@MainActivity, "Schedule 5V · твой школьный помощник", Toast.LENGTH_SHORT).show()
-                }
+                layoutParams = FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER)
+                setOnClickListener { showProfileDialog() }
                 addPressAnimation(this)
             }
-            topRow.addView(avatarView)
-            topRow.addView(titleTv)
+            avatarFrame.addView(avatarView)
+            val titleColumn = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            titleColumn.addView(titleTv)
+            titleColumn.addView(TextView(this).apply {
+                text = "ТВОЙ ШКОЛЬНЫЙ ЦЕНТР  ·  5В"
+                setTextColor(Color.parseColor("#B9A8EA"))
+                textSize = 8f
+                letterSpacing = 0.095f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, dp(3), 0, 0)
+                maxLines = 1
+            })
+            topRow.addView(avatarFrame)
+            topRow.addView(titleColumn)
             topRow.addView(departureBtn)
             val settingsButton = TextView(this).apply {
                 text = "⚙"
@@ -922,6 +950,88 @@ class MainActivity : Activity() {
             }
             start()
         }
+    }
+
+    private fun showProfileDialog() {
+        val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = glassBox("#D63B326D", "#F00D1022", "#99B9A7FF", 26)
+            setPadding(dp(20), dp(22), dp(20), dp(18))
+        }
+        val portrait = ImageView(this).apply {
+            setImageResource(R.drawable.schedule_avatar)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#342A5D"))
+                setStroke(dp(2), Color.parseColor("#DCCBFF"))
+            }
+            clipToOutline = true
+            elevation = dp(8).toFloat()
+            layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)).apply {
+                bottomMargin = dp(12)
+            }
+        }
+        panel.addView(portrait)
+        panel.addView(TextView(this).apply {
+            text = "ТВОЙ ПРОФИЛЬ"
+            setTextColor(Color.parseColor("#F7F4FF"))
+            textSize = 17f
+            letterSpacing = 0.06f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        })
+        panel.addView(TextView(this).apply {
+            text = "5В  ·  ТВОЙ ШКОЛЬНЫЙ ЦЕНТР"
+            setTextColor(Color.parseColor("#C4B5FD"))
+            textSize = 10f
+            letterSpacing = 0.08f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(0, dp(5), 0, dp(16))
+        })
+        val streak = ScheduleData.getStreak(prefs)
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = glassBox("#773C3470", "#6617132D", "#667F72B8", 18)
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+        }
+        stats.addView(TextView(this).apply {
+            text = "🔥  $streak\nДНЕЙ ПОДРЯД"
+            setTextColor(Color.parseColor("#FDE68A"))
+            textSize = 12f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        stats.addView(TextView(this).apply {
+            text = "📚\nРАСПИСАНИЕ"
+            setTextColor(Color.parseColor("#DDD6FE"))
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        stats.addView(TextView(this).apply {
+            text = "✦\nENGLISH"
+            setTextColor(Color.parseColor("#DDD6FE"))
+            textSize = 11f
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        panel.addView(stats)
+        panel.addView(TextView(this).apply {
+            text = "Расписание, домашние задания, дневник и английский — всё в одном месте."
+            setTextColor(Color.parseColor("#D8D1EA"))
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(14), dp(4), 0)
+        })
+        AlertDialog.Builder(this)
+            .setView(panel)
+            .setPositiveButton("Готово", null)
+            .show()
     }
 
     private fun startAvatarPulse(view: View) {
