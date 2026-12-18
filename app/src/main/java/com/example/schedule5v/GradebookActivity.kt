@@ -72,6 +72,7 @@ class GradebookActivity : Activity() {
         val scroll=ScrollView(this)
         list=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}; scroll.addView(list)
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        root.background = AppBackdrop.create(this, light, root.background)
         setContentView(root); render()
         root.alpha=0f; root.translationY=dp(14).toFloat()
         root.animate().alpha(1f).translationY(0f).setDuration(420).setInterpolator(DecelerateInterpolator()).start()
