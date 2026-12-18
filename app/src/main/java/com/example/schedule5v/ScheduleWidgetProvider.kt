@@ -387,8 +387,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.widget_day_progress_label, accent)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
-                    val rowText = lessonRows.getOrNull(index)
-                        ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                    val rowText = if (index >= visibleLessonCount) null else {
+                        lessonRows.getOrNull(index)
+                            ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                    }
                     if (rowText == null) {
                         setViewVisibility(viewId, android.view.View.GONE)
                     } else {
