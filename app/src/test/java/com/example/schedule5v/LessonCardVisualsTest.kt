@@ -28,10 +28,7 @@ class LessonCardVisualsTest {
         assertEquals(0xFF77D8F2.toInt(), LessonCardVisuals.subjectAccent("Английский язык", false))
         assertEquals(0xFFFF9EAE.toInt(), LessonCardVisuals.subjectAccent("Русский язык", false))
         assertEquals(0xFF63D6B2.toInt(), LessonCardVisuals.subjectAccent("География", false))
-        assertEquals(
-            LessonCardVisuals.subjectAccent("Неизвестный предмет", false),
-            LessonCardVisuals.subjectAccent("Неизвестный предмет", false)
-        )
+        assertEquals(0xFFA99BCB.toInt(), LessonCardVisuals.subjectAccent("Неизвестный предмет", false))
     }
 
     @Test
