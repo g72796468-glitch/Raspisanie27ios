@@ -330,6 +330,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_footer, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_actions_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_hero, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
