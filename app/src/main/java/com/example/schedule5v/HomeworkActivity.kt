@@ -440,6 +440,33 @@ class HomeworkActivity : Activity() {
                 }
             }
             row.addView(priorityBadge)
+            val deleteTask = {
+                val remove = {
+                    prefs.edit().remove(task.key).remove(task.key + "_done")
+                        .remove(task.key + "_priority").apply()
+                    ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
+                    renderTasks()
+                    Toast.makeText(this@HomeworkActivity, "Задание удалено", Toast.LENGTH_SHORT).show()
+                }
+                if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
+                    AlertDialog.Builder(this@HomeworkActivity).setTitle("Удалить задание?")
+                        .setMessage(task.lesson.subject + " · " + task.body)
+                        .setNegativeButton("Отмена", null)
+                        .setPositiveButton("Удалить") { _, _ -> remove() }.show()
+                } else remove()
+            }
+            row.addView(TextView(this).apply {
+                text = "✕"
+                gravity = Gravity.CENTER
+                textSize = 14f
+                setTextColor(if (lightTheme) Color.parseColor("#B23D54") else Color.parseColor("#FF9AAB"))
+                background = panel(9)
+                contentDescription = "Удалить задание"
+                isFocusable = true
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                layoutParams = LinearLayout.LayoutParams(-2, dp(32)).apply { marginStart = dp(7) }
+                setOnClickListener { deleteTask() }
+            })
             card.addView(row)
             if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_SHOW_TIME, true)) {
                 card.addView(text("Срок · ${dateFormat.format(task.date.time)}  ·  ${task.lesson.timeLabel}", 9f, muted).apply {
@@ -465,17 +492,7 @@ class HomeworkActivity : Activity() {
             })
             card.setOnClickListener { showAddDialog(task.date, task.lesson, task.body) }
             card.setOnLongClickListener {
-                val remove = {
-                    prefs.edit().remove(task.key).remove(task.key + "_done").remove(task.key + "_priority").apply()
-                    ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
-                    renderTasks(); Toast.makeText(this, "Задание удалено", Toast.LENGTH_SHORT).show()
-                }
-                if (prefs.getBoolean(MainActivity.KEY_HOMEWORK_CONFIRM_DELETE, true)) {
-                    AlertDialog.Builder(this).setTitle("Удалить задание?")
-                        .setMessage(task.lesson.subject + " · " + task.body)
-                        .setNegativeButton("Отмена", null)
-                        .setPositiveButton("Удалить") { _, _ -> remove() }.show()
-                } else remove()
+                deleteTask()
                 true
             }
             target.addView(card)
