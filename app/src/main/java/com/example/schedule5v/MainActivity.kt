@@ -475,6 +475,13 @@ class MainActivity : Activity() {
             }
             dashboardHeader.addView(dashboardProgressTv)
             dashboard.addView(dashboardHeader)
+            dashboard.addView(TextView(this).apply {
+                text = "Выполнено среди всех записанных домашних заданий"
+                setTextColor(Color.parseColor("#AFA7C9"))
+                textSize = 9f
+                setPadding(0, dp(3), 0, 0)
+                maxLines = 1
+            })
 
             val dashboardMetrics = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -1362,7 +1369,7 @@ class MainActivity : Activity() {
         val percent = if (written == 0) 0 else (completed * 100 / written)
         dashboardLessonsTv?.text = totalLessons.toString()
         dashboardHomeworkTv?.text = pending.toString()
-        dashboardProgressTv?.text = "$percent%"
+        dashboardProgressTv?.text = if (written == 0) "—" else "$percent%"
         dashboardProgressBar?.let { bar ->
             android.animation.ObjectAnimator.ofInt(bar, "progress", bar.progress, percent).apply {
                 duration = 650L
