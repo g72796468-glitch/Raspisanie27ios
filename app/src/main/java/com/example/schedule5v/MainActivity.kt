@@ -834,12 +834,18 @@ class MainActivity : Activity() {
         if (requestCode == REQUEST_WALLPAPER && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try {
-                contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                // Copy the chosen image into app-private storage. Some gallery providers
+                // return temporary/non-persistable URIs, which otherwise break after restart.
+                val wallpaperFile = java.io.File(filesDir, "custom_wallpaper_image")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    java.io.FileOutputStream(wallpaperFile).use { output -> input.copyTo(output) }
+                } ?: throw IllegalStateException("Не удалось открыть выбранное фото")
+                val savedUri = Uri.fromFile(wallpaperFile)
                 getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit().putString(KEY_CUSTOM_WALLPAPER, uri.toString()).apply()
+                    .edit().putString(KEY_CUSTOM_WALLPAPER, savedUri.toString()).apply()
                 recreate()
             } catch (_: Exception) {
-                Toast.makeText(this, "Не удалось сохранить доступ к фото", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Не удалось сохранить фото. Попробуй выбрать другое изображение.", Toast.LENGTH_LONG).show()
             }
             return
         }
