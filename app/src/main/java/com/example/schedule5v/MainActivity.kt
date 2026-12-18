@@ -2580,6 +2580,15 @@ class MainActivity : Activity() {
             }
         })
 
+        section("ПЛАНИРОВАНИЕ")
+        content.addView(Button(this).apply {
+            text = "📚  Контрольные и важные даты"
+            textSize = 14f
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, TestsPlannerActivity::class.java))
+            }
+        })
+
         section("ОБНОВЛЕНИЯ")
         content.addView(Button(this).apply {
             text = "↻  Проверить обновления"
