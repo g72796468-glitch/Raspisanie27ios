@@ -102,14 +102,14 @@ object ScheduleData {
         editor.putBoolean(KEY_HW_DATE_MIGRATED, true).apply()
     }
 
+    /** Stable day identifier based on the calendar's local date, independent of UTC offset and DST. */
+    fun localDayKey(calendar: Calendar): Long {
+        return calendar.get(Calendar.YEAR).toLong() * 1_000L +
+            calendar.get(Calendar.DAY_OF_YEAR).toLong()
+    }
+
     private fun todayDayKey(): Long {
-        val cal = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        return cal.timeInMillis / 86_400_000L
+        return localDayKey(Calendar.getInstance())
     }
 
     fun getStreak(prefs: SharedPreferences): Int {
