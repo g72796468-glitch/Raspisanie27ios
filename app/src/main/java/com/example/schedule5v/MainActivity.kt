@@ -340,7 +340,8 @@ class MainActivity : Activity() {
             timelineStatusTv = TextView(this).apply {
                 text = "✦  СЕЙЧАС"
                 setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 13f
+                textSize = 14f
+                letterSpacing = 0.015f
                 setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -349,8 +350,10 @@ class MainActivity : Activity() {
             timelineRemainingTv = TextView(this).apply {
                 text = ""
                 setTextColor(Color.parseColor("#C4B5FD"))
-                textSize = 12f
+                textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(9), dp(5), dp(9), dp(5))
+                background = glassBox("#553C3470", "#44201B3C", "#667F72B8", 12)
             }
 
             heroTop.addView(timelineStatusTv)
@@ -367,8 +370,8 @@ class MainActivity : Activity() {
                 progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(8)
-                ).apply { topMargin = dp(11) }
+                    dp(9)
+                ).apply { topMargin = dp(13) }
             }
             heroStatusCard.addView(timelineProgressBar)
 
@@ -405,8 +408,8 @@ class MainActivity : Activity() {
                 progress = 0
                 progressDrawable = progressDrawable("#A78BFA", "#35304F", 6)
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(5)
-                ).apply { topMargin = dp(7) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
+                ).apply { topMargin = dp(8) }
             }
             heroStatusCard.addView(breakProgressBar)
 
