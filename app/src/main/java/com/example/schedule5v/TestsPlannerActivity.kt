@@ -96,6 +96,8 @@ class TestsPlannerActivity : Activity() {
         list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(list)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val appLight = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE).getInt(MainActivity.KEY_APP_THEME, 0) == 7
+        root.background = AppBackdrop.create(this, appLight, root.background)
         setContentView(root)
     }
 

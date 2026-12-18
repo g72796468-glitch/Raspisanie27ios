@@ -280,6 +280,7 @@ class ElectronicDiaryActivity : Activity() {
         })
         bottomNav.addView(appNavItem("✦\nДневник", true) { })
         root.addView(bottomNav)
+        root.background = AppBackdrop.create(this, light, root.background)
         setContentView(root)
         render()
         if (addGradeOnOpen) {

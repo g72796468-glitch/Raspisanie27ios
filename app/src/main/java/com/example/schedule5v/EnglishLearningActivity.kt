@@ -102,6 +102,8 @@ class EnglishLearningActivity : Activity() {
         body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(12), 0, dp(16)) }
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val appLight = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE).getInt(MainActivity.KEY_APP_THEME, 0) == 7
+        root.background = AppBackdrop.create(this, appLight, root.background)
         setContentView(root)
         when (tab) {
             "grammar" -> grammar()
