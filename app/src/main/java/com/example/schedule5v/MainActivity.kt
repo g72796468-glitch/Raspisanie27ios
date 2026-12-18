@@ -1471,6 +1471,29 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(9) }
             })
+            val progressCaption = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(6) }
+            }
+            progressCaption.addView(TextView(this).apply {
+                text = if (isActiveLesson) "ПРОГРЕСС УРОКА" else if (isFinishedLesson) "УРОК ЗАВЕРШЁН" else "ДО НАЧАЛА УРОКА"
+                setTextColor(Color.parseColor("#AFA6CB"))
+                textSize = 9f
+                letterSpacing = 0.08f
+                setTypeface(typeface, Typeface.BOLD)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            progressCaption.addView(TextView(this).apply {
+                text = "$lessonProgress%"
+                setTextColor(Color.parseColor(if (lessonProgress == 100) "#86EFAC" else "#D8CCFF"))
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                contentDescription = "Прогресс урока: $lessonProgress процентов"
+            })
+            card.addView(progressCaption)
+
             val lessonProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = 0
@@ -1481,8 +1504,9 @@ class MainActivity : Activity() {
                     Color.parseColor("#3D3858")
                 )
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
-                ).apply { bottomMargin = dp(10) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(7)
+                ).apply { bottomMargin = dp(12) }
+                contentDescription = "Шкала прогресса урока: $lessonProgress процентов"
             }
             card.addView(lessonProgressBar)
             lessonProgressBar.post {
