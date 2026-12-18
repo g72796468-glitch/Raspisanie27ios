@@ -2806,7 +2806,8 @@ class MainActivity : Activity() {
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
-                    .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
+                    .remove(ReminderScheduler.KEY_BYPASS_DND)
+                    .remove(KEY_CUSTOM_WALLPAPER).apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
