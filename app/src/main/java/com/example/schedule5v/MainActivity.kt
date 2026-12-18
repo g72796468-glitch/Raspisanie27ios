@@ -43,6 +43,7 @@ import android.widget.Toast
 import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.Switch
+import android.widget.SeekBar
 import java.util.Calendar
 
 class MainActivity : Activity() {
@@ -2652,6 +2653,25 @@ class MainActivity : Activity() {
                 startActivityForResult(pick, REQUEST_WALLPAPER)
             }
         })
+        val wallpaperDim = SeekBar(this).apply {
+            max = 70
+            progress = (prefs.getInt(KEY_WALLPAPER_DIM, 60) - 30).coerceIn(0, 70)
+        }
+        val wallpaperDimLabel = TextView(this).apply {
+            text = "Затемнение фото: ${wallpaperDim.progress + 30}%"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(5), 0, dp(2))
+        }
+        wallpaperDim.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                wallpaperDimLabel.text = "Затемнение фото: ${progress + 30}%"
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        content.addView(wallpaperDimLabel)
+        content.addView(wallpaperDim)
         content.addView(Button(this).apply {
             text = "↺  Вернуть стандартный фон"
             setOnClickListener {
@@ -2779,7 +2799,7 @@ class MainActivity : Activity() {
             .setView(ScrollView(this).apply { addView(content) })
             .setNegativeButton("Отмена", null)
             .setNeutralButton("Сбросить") { _, _ ->
-                prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
+                prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME).remove(KEY_WALLPAPER_DIM)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
                     .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
                     .remove(KEY_SHOW_LESSON_NUMBERS).remove(KEY_SHOW_LESSON_PROGRESS)
@@ -2794,6 +2814,7 @@ class MainActivity : Activity() {
                 prefs.edit()
                     .putInt(KEY_APP_THEME, appThemeSpinner.selectedItemPosition)
                     .putInt(KEY_WIDGET_THEME, widgetThemeSpinner.selectedItemPosition)
+                    .putInt(KEY_WALLPAPER_DIM, wallpaperDim.progress + 30)
                     .putBoolean(KEY_ANIMATIONS, animations.isChecked)
                     .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
@@ -2828,6 +2849,7 @@ class MainActivity : Activity() {
         const val EXTRA_START_FOCUS = "com.example.schedule5v.EXTRA_START_FOCUS"
         const val REQUEST_WALLPAPER = 6402
         const val KEY_CUSTOM_WALLPAPER = "settings_custom_wallpaper_uri"
+        const val KEY_WALLPAPER_DIM = "settings_wallpaper_dim"
         const val KEY_APP_THEME = "settings_app_theme"
         const val KEY_WIDGET_THEME = "settings_widget_theme"
         const val KEY_ANIMATIONS = "settings_animations"
@@ -2854,7 +2876,9 @@ class MainActivity : Activity() {
                     val photo = BitmapDrawable(resources, bitmap).apply {
                         gravity = android.view.Gravity.FILL
                     }
-                    val scrim = ColorDrawable(if (light) 0x55FFFFFF else 0x99070A18.toInt())
+                    val dim = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_WALLPAPER_DIM, 60).coerceIn(30, 100)
+                    val alpha = (dim * 255 / 100) shl 24
+                    val scrim = ColorDrawable(if (light) alpha or 0x00FFFFFF else alpha or 0x00070A18)
                     return LayerDrawable(arrayOf(photo, scrim))
                 }
             } catch (_: Exception) {
