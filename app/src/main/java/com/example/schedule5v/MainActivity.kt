@@ -418,14 +418,16 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#C4B5FD"))
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
-                letterSpacing = 0.08f
-                setPadding(0, dp(12), 0, 0)
+                letterSpacing = 0.10f
+                setPadding(0, dp(14), 0, dp(7))
             }
             nextLessonInfoTv = TextView(this).apply {
                 text = "Загружаем расписание..."
-                setTextColor(Color.parseColor("#EAE5FF"))
-                textSize = 13f
-                setPadding(0, dp(3), 0, 0)
+                setTextColor(Color.parseColor("#F4F0FF"))
+                textSize = 14f
+                setLineSpacing(dp(3).toFloat(), 1.02f)
+                background = glassBox("#663E356F", "#55201C3B", "#667F72B8", 15)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
                 maxLines = 2
             }
             heroStatusCard.addView(nextLessonTitleTv)
