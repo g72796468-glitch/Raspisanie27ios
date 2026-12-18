@@ -1464,6 +1464,7 @@ class MainActivity : Activity() {
             return
         }
 
+        val compactCards = prefs.getBoolean(KEY_COMPACT, false)
         for (lesson in lessons) {
             val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
             val savedHw = prefs.getString(key, "").orEmpty()
@@ -1475,14 +1476,12 @@ class MainActivity : Activity() {
                 clipToOutline = true
                 clipChildren = true
                 elevation = dp(7).toFloat()
-                val compact = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .getBoolean(KEY_COMPACT, false)
-                setPadding(dp(if (compact) 12 else 17), dp(if (compact) 12 else 17),
-                    dp(if (compact) 12 else 17), dp(if (compact) 12 else 17))
+                setPadding(dp(if (compactCards) 12 else 17), dp(if (compactCards) 12 else 17),
+                    dp(if (compactCards) 12 else 17), dp(if (compactCards) 12 else 17))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(16) }
+                ).apply { bottomMargin = dp(if (compactCards) 10 else 16) }
             }
             val lightCardTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val subjectAccent = LessonCardVisuals.subjectAccent(lesson.subject, lightCardTheme)
@@ -1492,8 +1491,8 @@ class MainActivity : Activity() {
                     intArrayOf(subjectAccent, Color.TRANSPARENT, Color.TRANSPARENT)
                 )
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(3)
-                ).apply { bottomMargin = dp(13) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(if (compactCards) 2 else 3)
+                ).apply { bottomMargin = dp(if (compactCards) 8 else 13) }
                 contentDescription = "Цветовой акцент предмета"
             }
             card.addView(topAccent)
@@ -1503,7 +1502,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
+                ).apply { bottomMargin = dp(if (compactCards) 7 else 10) }
             }
             val lessonNumber = TextView(this).apply {
                 text = lesson.number.toString().padStart(2, '0')
@@ -1649,7 +1648,7 @@ class MainActivity : Activity() {
                 setPadding(dp(10), dp(7), dp(10), dp(7))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(9) }
+                ).apply { bottomMargin = dp(if (compactCards) 6 else 9) }
             })
             if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SHOW_LESSON_PROGRESS, true)) {
             val progressCaption = LinearLayout(this).apply {
@@ -1657,7 +1656,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(6) }
+                ).apply { bottomMargin = dp(if (compactCards) 4 else 6) }
             }
             progressCaption.addView(TextView(this).apply {
                 text = if (isActiveLesson) "ПРОГРЕСС УРОКА" else if (isFinishedLesson) "УРОК ЗАВЕРШЁН" else "ДО НАЧАЛА УРОКА"
@@ -1685,8 +1684,8 @@ class MainActivity : Activity() {
                     Color.parseColor("#3D3858")
                 )
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(7)
-                ).apply { bottomMargin = dp(12) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(if (compactCards) 5 else 7)
+                ).apply { bottomMargin = dp(if (compactCards) 8 else 12) }
                 contentDescription = "Шкала прогресса урока: $lessonProgress процентов"
             }
             card.addView(lessonProgressBar)
@@ -1704,7 +1703,7 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (expandedInitially) View.VISIBLE else View.GONE
                 alpha = if (expandedInitially) 1f else 0f
-                setPadding(0, dp(10), 0, 0)
+                setPadding(0, dp(if (compactCards) 7 else 10), 0, 0)
             }
             val homeworkHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
