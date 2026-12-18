@@ -2604,11 +2604,16 @@ class MainActivity : Activity() {
         fun section(title: String) {
             content.addView(TextView(this).apply {
                 text = title
-                textSize = 11f
-                letterSpacing = 0.08f
+                textSize = 10.5f
+                letterSpacing = 0.11f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(themedTextColor(Color.parseColor("#BBAAFF")) )
-                setPadding(0, dp(12), 0, dp(5))
+                setTextColor(themedTextColor(Color.parseColor("#D4C7FF")))
+                setPadding(dp(11), dp(8), dp(11), dp(8))
+                background = glassBox("#553F347B", "#44231E45", "#557F78B8", 12)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(13)
+                    bottomMargin = dp(7)
+                }
             })
         }
         section("ОБУЧЕНИЕ")
@@ -2710,7 +2715,13 @@ class MainActivity : Activity() {
                 textSize = 13f
                 setTextColor(Color.WHITE)
                 isChecked = prefs.getBoolean(key, default)
-                setPadding(0, dp(7), 0, dp(7))
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(54)
+                setPadding(dp(12), dp(9), dp(10), dp(9))
+                background = glassBox("#55342D63", "#66302A50", "#557F78B8", 15)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(7)
+                }
                 content.addView(this)
                 // Changes are staged in the dialog and written only after the user taps "Сохранить".
                 // This keeps "Отмена" truly non-destructive.
