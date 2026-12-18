@@ -322,13 +322,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             val compactWidget = availableHeight in 1..249
-            val visibleLessonCount = if (compactWidget) 3 else 7
+            val visibleLessonCount = if (compactWidget) 2 else 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_stats_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_footer, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_actions_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
