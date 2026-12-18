@@ -15,8 +15,21 @@ object AppBackdrop {
             .getString(MainActivity.KEY_CUSTOM_WALLPAPER, null)
         if (rawUri.isNullOrBlank()) return fallback
         return try {
-            val bitmap = context.contentResolver.openInputStream(android.net.Uri.parse(rawUri))
-                ?.use { BitmapFactory.decodeStream(it) } ?: return fallback
+            val uri = android.net.Uri.parse(rawUri)
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            if (uri.scheme == "file") {
+                BitmapFactory.decodeFile(uri.path, bounds)
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            }
+            var sample = 1
+            while (bounds.outWidth / sample > 2048 || bounds.outHeight / sample > 2048) sample *= 2
+            val options = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
+            val bitmap = if (uri.scheme == "file") {
+                BitmapFactory.decodeFile(uri.path, options)
+            } else {
+                context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            } ?: return fallback
             val photo = BitmapDrawable(context.resources, bitmap).apply { gravity = Gravity.FILL }
             val dim = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                 .getInt(MainActivity.KEY_WALLPAPER_DIM, 60).coerceIn(30, 100)
