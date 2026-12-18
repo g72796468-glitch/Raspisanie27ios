@@ -2405,6 +2405,15 @@ class MainActivity : Activity() {
                 setPadding(0, dp(12), 0, dp(5))
             })
         }
+        section("ОБУЧЕНИЕ")
+        content.addView(Button(this).apply {
+            text = "✦  English Learning · Учить английский"
+            textSize = 14f
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, EnglishLearningActivity::class.java))
+            }
+        })
+
         section("ОБНОВЛЕНИЯ")
         content.addView(Button(this).apply {
             text = "↻  Проверить обновления"
