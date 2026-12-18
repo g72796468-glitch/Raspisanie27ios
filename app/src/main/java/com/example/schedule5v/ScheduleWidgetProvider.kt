@@ -275,7 +275,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     .replace("каб.", "", ignoreCase = true)
                     .replace(", ", "/")
                     .replace(" ", "")
-                "${lesson.number} · ${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
+                val visual = WidgetLessonVisuals.resolve(lesson, active?.number, next?.number, isToday, now)
+                val badgePrefix = when (visual.state) {
+                    WidgetLessonVisuals.State.ACTIVE -> "● СЕЙЧАС · "
+                    WidgetLessonVisuals.State.NEXT -> "◆ СЛЕДУЮЩИЙ · "
+                    WidgetLessonVisuals.State.DONE -> "✓ ГОТОВО · "
+                    WidgetLessonVisuals.State.UPCOMING -> ""
+                }
+                "${lesson.number} · $badgePrefix${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
                     (if (showRooms && compactRoom.isNotBlank()) " · $compactRoom" else "") + mark
             }
             val homeworkTotal = lessons.count { lesson ->
@@ -399,11 +406,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                 else -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
                             }
                             setInt(viewId, "setBackgroundResource", rowBackground)
-                            setTextColor(viewId, when {
-                                isActiveRow -> if (widgetTheme == 7) 0xFF5744A8.toInt() else if (widgetTheme >= 4) 0xFFFFFFFF.toInt() else accent
-                                isNextRow -> accent
-                                isCompletedRow -> if (widgetTheme == 7) 0xFF748176.toInt() else 0xFFAAA4C1.toInt()
-                                else -> if (widgetTheme == 7) 0xFF34384D.toInt() else 0xFFD8D3EA.toInt()
+                            val subjectAccent = WidgetLessonVisuals.subjectAccent(lesson.subject, widgetTheme == 7)
+                            val visual = WidgetLessonVisuals.resolve(lesson, active?.number, next?.number, isToday, now)
+                            setTextColor(viewId, when (visual.state) {
+                                WidgetLessonVisuals.State.ACTIVE -> if (widgetTheme >= 4 && widgetTheme != 7) 0xFFFFFFFF.toInt() else subjectAccent
+                                WidgetLessonVisuals.State.NEXT -> subjectAccent
+                                WidgetLessonVisuals.State.DONE -> if (widgetTheme == 7) 0xFF748176.toInt() else 0xFFAAA4C1.toInt()
+                                WidgetLessonVisuals.State.UPCOMING -> subjectAccent
                             })
                         }
                     }
