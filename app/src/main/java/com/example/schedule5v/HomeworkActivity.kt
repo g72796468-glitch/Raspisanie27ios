@@ -287,6 +287,7 @@ class HomeworkActivity : Activity() {
             UiMotion.open(this@HomeworkActivity, Intent(this@HomeworkActivity, ElectronicDiaryActivity::class.java))
         })
         root.addView(nav)
+        root.background = AppBackdrop.create(this, lightTheme, root.background)
         setContentView(root)
         applySystemBarTheme()
         renderTasks()
