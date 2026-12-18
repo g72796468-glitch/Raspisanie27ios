@@ -121,7 +121,7 @@ class MainActivity : Activity() {
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+                background = null // Let the fixed cinematic backdrop show through the scrolling content.
                 setPadding(dp(14), dp(22), dp(14), dp(14))
             }
 
@@ -650,9 +650,7 @@ class MainActivity : Activity() {
             val lightAppTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val screenRoot = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    if (lightAppTheme) intArrayOf(Color.parseColor("#F6F7FC"), Color.parseColor("#EBEEF9"), Color.parseColor("#FAFBFE"))
-                    else intArrayOf(Color.parseColor("#090A14"), Color.parseColor("#17132B"), Color.parseColor("#0B1020")))
+                background = CinematicBackdropDrawable(lightAppTheme)
             }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
