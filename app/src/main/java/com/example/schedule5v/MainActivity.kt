@@ -2729,6 +2729,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE)
             setPadding(0, dp(5), 0, dp(2))
         }
+        var wallpaperPreviewOverlay: View? = null
         wallpaperDim.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 wallpaperDimLabel.text = "Затемнение фото: ${progress + 30}%"
@@ -2761,10 +2762,11 @@ class MainActivity : Activity() {
             }
         }
         wallpaperPreview.addView(wallpaperPreviewImage, FrameLayout.LayoutParams(-1, -1))
-        val wallpaperPreviewOverlay = View(this).apply {
+        val previewOverlay = View(this).apply {
             background = ColorDrawable((wallpaperDim.progress + 30) * 255 / 100 shl 24 or 0x00070A18)
         }
-        wallpaperPreview.addView(wallpaperPreviewOverlay, FrameLayout.LayoutParams(-1, -1))
+        wallpaperPreviewOverlay = previewOverlay
+        wallpaperPreview.addView(previewOverlay, FrameLayout.LayoutParams(-1, -1))
         wallpaperPreview.addView(TextView(this).apply {
             text = "5В  ·  ПРЕДПРОСМОТР\\nСледующий урок  ·  08:00"
             textSize = 14f
