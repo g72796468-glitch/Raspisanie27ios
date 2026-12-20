@@ -115,6 +115,7 @@ class ClassHubActivity : Activity() {
                 val data = JSONObject().put("email", e).put("password", p)
                 val response = call("/_api/auth/login_with_password", "POST", superJson(data))
                 saveAuth(response)
+                response
             }) { loadClass() }
         }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(14) })
         target.addView(button("Создать аккаунт",) {
@@ -128,6 +129,7 @@ class ClassHubActivity : Activity() {
                 val data = JSONObject().put("email", e).put("password", p).put("displayName", n)
                 val response = call("/_api/auth/register_with_password", "POST", superJson(data))
                 saveAuth(response)
+                response
             }) { loadClass() }
         }, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(9) })
         target.addView(label("Пароль хранится на сервере в защищённом виде. Не используй пароль от других важных аккаунтов.", 11f, Color.LTGRAY).apply {
