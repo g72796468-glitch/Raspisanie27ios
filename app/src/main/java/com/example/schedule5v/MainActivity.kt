@@ -916,14 +916,21 @@ class MainActivity : Activity() {
 
     private fun animateEntrance(view: View, delay: Long = 0L, distanceDp: Int = 14) {
         view.animate().cancel()
+        if (!animationsEnabled()) {
+            view.alpha = 1f
+            view.translationY = 0f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            return
+        }
         view.alpha = 0f
-        view.translationY = dp(distanceDp).toFloat()
-        view.scaleX = 0.92f
-        view.scaleY = 0.92f
+        view.translationY = dp(distanceDp.coerceIn(6, 22)).toFloat()
+        view.scaleX = 0.965f
+        view.scaleY = 0.965f
         view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
             .setStartDelay(delay)
-            .setDuration(720L)
-            .setInterpolator(android.view.animation.OvershootInterpolator(0.95f))
+            .setDuration(FiveVDesign.CARD_ENTER_MS)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.38f))
             .start()
     }
 
@@ -936,12 +943,19 @@ class MainActivity : Activity() {
                     if (target.isHapticFeedbackEnabled) {
                         target.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
-                    target.animate().scaleX(0.985f).scaleY(0.985f).setDuration(100L)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                    if (animationsEnabled()) {
+                        target.animate().scaleX(0.985f).scaleY(0.985f).setDuration(100L)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                    }
                 }
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                    target.animate().scaleX(1f).scaleY(1f).setDuration(280L)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(1.15f)).start()
+                    if (animationsEnabled()) {
+                        target.animate().scaleX(1f).scaleY(1f).setDuration(260L)
+                            .setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
+                    } else {
+                        target.scaleX = 1f
+                        target.scaleY = 1f
+                    }
                 }
             }
             false
