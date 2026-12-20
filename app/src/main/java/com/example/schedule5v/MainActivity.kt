@@ -2774,7 +2774,7 @@ class MainActivity : Activity() {
         wallpaperPreviewOverlay = previewOverlay
         wallpaperPreview.addView(previewOverlay, FrameLayout.LayoutParams(-1, -1))
         wallpaperPreview.addView(TextView(this).apply {
-            text = "5В  ·  ПРЕДПРОСМОТР\\nСледующий урок  ·  08:00"
+            text = "5В  ·  ПРЕДПРОСМОТР\nСледующий урок  ·  08:00"
             textSize = 14f
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
