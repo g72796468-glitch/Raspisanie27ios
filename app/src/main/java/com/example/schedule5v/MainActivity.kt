@@ -218,7 +218,7 @@ class MainActivity : Activity() {
             }
             titleColumn.addView(titleTv)
             titleColumn.addView(TextView(this).apply {
-                text = "ТВОЙ ШКОЛЬНЫЙ ЦЕНТР  ·  5В"
+                text = "ЭЛЕКТРОННЫЙ ДНЕВНИК  ·  5В"
                 setTextColor(Color.parseColor("#B9A8EA"))
                 textSize = 8f
                 letterSpacing = 0.095f
