@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group android:scaleX="0.78" android:scaleY="0.78" android:pivotX="54" android:pivotY="54">
+    <group android:scaleX="0.72" android:scaleY="0.72" android:pivotX="54" android:pivotY="54">
     <path
         android:fillColor="#17132B"
         android:strokeColor="#806F9EFF"
@@ -13,9 +13,23 @@
     <path
         android:fillColor="#30245A"
         android:pathData="M19,15 L89,15 Q93,15 93,19 L93,42 L15,42 L15,19 Q15,15 19,15 Z" />
+    <!-- Graduation cap: kept compact inside Android adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#171326"
+        android:strokeColor="#D8C8FF"
+        android:strokeWidth="1.6"
+        android:pathData="M25,34 L54,24 L83,34 L54,45 Z" />
+    <path
+        android:fillColor="#40316F"
+        android:strokeColor="#A98AFF"
+        android:strokeWidth="1"
+        android:pathData="M35,38 L54,45 L73,38 L72,47 Q54,55 36,47 Z" />
+    <path
+        android:fillColor="#D8C8FF"
+        android:pathData="M80,35 L83,36 L81,48 L78,48 Z" />
     <path
         android:fillColor="#B69CFF"
-        android:pathData="M31,7 L37,7 L37,24 L31,24 Z M71,7 L77,7 L77,24 L71,24 Z" />
+        android:pathData="M77,47 Q80,44 83,48 L84,54 Q81,57 78,54 Z" />
     <path
         android:fillColor="#E9E2FF"
         android:pathData="M27,51 L57,51 L57,59 L35,59 L35,66 Q56,64 56,78 Q56,91 39,91 Q30,91 24,86 L29,78 Q33,83 39,83 Q47,83 47,77 Q47,70 27,74 Z" />
