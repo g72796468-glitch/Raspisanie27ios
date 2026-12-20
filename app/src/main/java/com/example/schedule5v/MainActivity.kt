@@ -1557,7 +1557,11 @@ class MainActivity : Activity() {
         val compactCards = prefs.getBoolean(KEY_COMPACT, false)
         for (lesson in lessons) {
             val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
+            // Read the date-specific assignment first; fall back to the original
+            // weekday key so older saved homework remains visible after migration.
+            val legacyHomeworkKey = "${ScheduleData.KEY_HW_PREFIX}${selectedDay}_${lesson.number}"
             val savedHw = prefs.getString(key, "").orEmpty()
+                .ifBlank { prefs.getString(legacyHomeworkKey, "").orEmpty() }
 
             val card = LinearLayout(this).apply {
                 tag = lesson.subject
@@ -1653,6 +1657,24 @@ class MainActivity : Activity() {
                 })
             }
             card.addView(lessonHeader)
+
+            // Put the actual assignment immediately under the subject/time header,
+            // not inside the expandable editor area, so it is always visible on the lesson card.
+            val homeworkPreview = TextView(this).apply {
+                text = savedHw
+                visibility = if (savedHw.isNotBlank()) View.VISIBLE else View.GONE
+                setTextColor(Color.parseColor("#F0EAFE"))
+                textSize = 13f
+                maxLines = 5
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = glassBox("#66332D59", "#66100F20", "#557F72B8", 14)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+            }
+            if (savedHw.isNotBlank()) card.addView(homeworkPreview)
+
 
             // Live progress for each lesson: updates whenever the screen refreshes.
             val clock = Calendar.getInstance()
@@ -1831,22 +1853,6 @@ class MainActivity : Activity() {
             homeworkHeader.addView(homeworkHint)
             homeworkHeader.addView(expandIcon)
             card.addView(homeworkHeader)
-
-            // Keep the saved assignment visible on the lesson card even when its editor is collapsed.
-            val homeworkPreview = TextView(this).apply {
-                text = savedHw
-                visibility = if (savedHw.isNotBlank()) View.VISIBLE else View.GONE
-                setTextColor(Color.parseColor("#F0EAFE"))
-                textSize = 12f
-                maxLines = 3
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setPadding(dp(12), dp(8), dp(12), dp(8))
-                background = glassBox("#66332D59", "#66100F20", "#557F72B8", 14)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) }
-            }
-            card.addView(homeworkPreview)
 
             val input = EditText(this).apply {
                 hint = "Домашнее задание..."
