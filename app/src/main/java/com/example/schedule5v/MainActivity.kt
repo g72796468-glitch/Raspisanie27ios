@@ -145,7 +145,7 @@ class MainActivity : Activity() {
 
             val titleTv = TextView(this).apply {
                 text = "Расписание"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 18f
                 maxLines = 1
                 isSingleLine = true
@@ -261,7 +261,7 @@ class MainActivity : Activity() {
 
             dayTitleTv = TextView(this).apply {
                 text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЙ ПЛАН"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -293,7 +293,7 @@ class MainActivity : Activity() {
             departureInput = EditText(this).apply {
                 hint = "ЧЧ:ММ (07:40)"
                 setText(depText)
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 setHintTextColor(Color.parseColor("#8B849F"))
                 textSize = 13f
                 background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 16)
@@ -305,7 +305,7 @@ class MainActivity : Activity() {
 
             val saveDepBtn = Button(this).apply {
                 text = "OK"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 background = glassBox("#D36BDE", "#6546A4", "#D8CCFF", 16)
@@ -339,7 +339,7 @@ class MainActivity : Activity() {
 
             timelineStatusTv = TextView(this).apply {
                 text = "✦  СЕЙЧАС"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 14f
                 letterSpacing = 0.015f
                 setTypeface(typeface, Typeface.BOLD)
@@ -349,7 +349,7 @@ class MainActivity : Activity() {
 
             timelineRemainingTv = TextView(this).apply {
                 text = ""
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
                 setPadding(dp(9), dp(5), dp(9), dp(5))
@@ -367,7 +367,7 @@ class MainActivity : Activity() {
             ).apply {
                 max = 100
                 progress = 0
-                progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
+                progressDrawable = progressDrawable(FiveVDesign.ACCENT, "#35304F", 8)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     dp(9)
@@ -389,14 +389,14 @@ class MainActivity : Activity() {
             }
             breakStatusTv = TextView(this).apply {
                 text = "☕ Перемена"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
             breakRemainingTv = TextView(this).apply {
                 text = "По расписанию"
-                setTextColor(Color.parseColor("#B9A7FF"))
+                setTextColor(Color.parseColor(FiveVDesign.ACCENT_SOFT))
                 textSize = 11f
             }
             breakRow.addView(breakStatusTv)
@@ -415,7 +415,7 @@ class MainActivity : Activity() {
 
             nextLessonTitleTv = TextView(this).apply {
                 text = "СЛЕДУЮЩЕЕ СОБЫТИЕ  ·  ДАЛЬШЕ"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
                 letterSpacing = 0.10f
@@ -474,7 +474,7 @@ class MainActivity : Activity() {
             })
             dashboardProgressTv = TextView(this).apply {
                 text = "0%"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 15f
                 setTypeface(typeface, Typeface.BOLD)
             }
@@ -522,7 +522,7 @@ class MainActivity : Activity() {
                 return value
             }
             dashboardLessonsTv = metricTile("УРОКОВ", "#F0EAFE") {}
-            dashboardHomeworkTv = metricTile("АКТИВНЫХ ДЗ", "#C4B5FD") {}
+            dashboardHomeworkTv = metricTile("АКТИВНЫХ ДЗ", FiveVDesign.TEXT_SECONDARY) {}
             dashboard.addView(dashboardMetrics)
 
             dashboardProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -700,7 +700,7 @@ class MainActivity : Activity() {
                     includeFontPadding = false
                     setLineSpacing(0f, 0.92f)
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (selected) Color.WHITE else if (lightAppTheme) Color.parseColor("#626A84") else Color.parseColor("#C4B5FD"))
+                    setTextColor(if (selected) Color.WHITE else if (lightAppTheme) Color.parseColor("#626A84") else Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                     background = if (selected) {
                         if (lightAppTheme) glassBox("#C85F55B8", "#D04B4697", "#BDA59EFF", 15)
                         else glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 15)
@@ -1028,7 +1028,7 @@ class MainActivity : Activity() {
         panel.addView(portrait)
         panel.addView(TextView(this).apply {
             text = "ТВОЙ ПРОФИЛЬ"
-            setTextColor(Color.parseColor("#F7F4FF"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
             textSize = 17f
             letterSpacing = 0.06f
             setTypeface(typeface, Typeface.BOLD)
@@ -1036,7 +1036,7 @@ class MainActivity : Activity() {
         })
         panel.addView(TextView(this).apply {
             text = "5В  ·  ТВОЙ ШКОЛЬНЫЙ ЦЕНТР"
-            setTextColor(Color.parseColor("#C4B5FD"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
             textSize = 10f
             letterSpacing = 0.08f
             setTypeface(typeface, Typeface.BOLD)
@@ -1268,8 +1268,8 @@ class MainActivity : Activity() {
         val progressColor = when {
             active -> "#C4A7FF"
             onBreak -> "#7DD3FC"
-            finished -> "#34D399"
-            else -> "#9B8CFF"
+            finished -> FiveVDesign.SUCCESS
+            else -> FiveVDesign.ACCENT
         }
         timelineProgressBar?.progressTintList =
             android.content.res.ColorStateList.valueOf(Color.parseColor(progressColor))
@@ -1341,7 +1341,7 @@ class MainActivity : Activity() {
             breakStatusTv?.text = "✨ Перемены закончились"
             breakRemainingTv?.text = "До завтра"
             animateProgress(breakProgressBar, 100)
-            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(FiveVDesign.SUCCESS))
         }
     }
 
@@ -1485,7 +1485,7 @@ class MainActivity : Activity() {
             }
             weekendCard.addView(TextView(this).apply {
                 text = "☀ Выходной · ${ScheduleData.dayFullName(selectedDay)}"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
             })
@@ -1598,7 +1598,7 @@ class MainActivity : Activity() {
                 text = "${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}"
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 14f
                 setTypeface(typeface, Typeface.BOLD)
             })
@@ -1626,7 +1626,7 @@ class MainActivity : Activity() {
                     maxWidth = dp(76)
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER
-                    setTextColor(Color.parseColor("#C4B5FD"))
+                    setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                     textSize = 10f
                     setTypeface(typeface, Typeface.BOLD)
                     background = glassBox("#A52C2348", "#A51A1730", "#557E70B8", 9)
@@ -1758,7 +1758,7 @@ class MainActivity : Activity() {
                 max = 100
                 progress = 0
                 progressTintList = android.content.res.ColorStateList.valueOf(
-                    Color.parseColor(if (lessonProgress == 100) "#34D399" else "#9B8CFF")
+                    Color.parseColor(if (lessonProgress == 100) FiveVDesign.SUCCESS else FiveVDesign.ACCENT)
                 )
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
                     Color.parseColor("#3D3858")
@@ -1806,7 +1806,7 @@ class MainActivity : Activity() {
                 text = "⌄"
                 rotation = if (expandedInitially) 180f else 0f
                 textSize = 19f
-                setTextColor(Color.parseColor("#B9A7FF"))
+                setTextColor(Color.parseColor(FiveVDesign.ACCENT_SOFT))
             }
             homeworkHeader.addView(homeworkHint)
             homeworkHeader.addView(expandIcon)
@@ -1845,7 +1845,7 @@ class MainActivity : Activity() {
                 isChecked = prefs.getBoolean(doneKey, false)
                 setTextColor(Color.parseColor("#A7F3D0"))
                 textSize = 12f
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(FiveVDesign.SUCCESS))
                 setPadding(0, dp(4), 0, 0)
                 setOnCheckedChangeListener { buttonView, checked ->
                     buttonView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -1928,15 +1928,15 @@ class MainActivity : Activity() {
 
             val revealDelay = (lesson.number - 1) * 115L
             card.alpha = 0f
-            card.scaleX = 0.90f
-            card.scaleY = 0.90f
-            card.translationY = dp(34).toFloat()
-            card.rotationX = 5f
+            card.scaleX = 0.965f
+            card.scaleY = 0.965f
+            card.translationY = dp(18).toFloat()
+            card.rotationX = 0f
             card.animate().alpha(1f).scaleX(1f).scaleY(1f)
                 .translationY(0f).rotationX(0f)
                 .setStartDelay(revealDelay)
-                .setDuration(880L)
-                .setInterpolator(android.view.animation.OvershootInterpolator(0.92f))
+                .setDuration(FiveVDesign.CARD_ENTER_MS)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.38f))
                 .start()
 
             motionTargets.add(card to false)
@@ -2124,7 +2124,7 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             addView(TextView(this@MainActivity).apply {
                 text = "День: " + ScheduleData.dayFullName(selectedDay)
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 12f
                 setPadding(0, 0, 0, dp(7))
             })
@@ -2190,7 +2190,7 @@ class MainActivity : Activity() {
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 textSize = 12f
                 setTextColor(Color.parseColor("#F0EAFE"))
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9B8CFF"))
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(FiveVDesign.ACCENT))
                 setPadding(0, dp(7), 0, dp(7))
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean("${key}_done", checked).apply()
@@ -2327,14 +2327,14 @@ class MainActivity : Activity() {
         }
         val headline = TextView(this).apply {
             text = "ТВОЙ УЧЕБНЫЙ ПРОГРЕСС"
-            setTextColor(Color.parseColor("#B9A7FF"))
+            setTextColor(Color.parseColor(FiveVDesign.ACCENT_SOFT))
             textSize = 10f
             letterSpacing = 0.12f
             setTypeface(typeface, Typeface.BOLD)
         }
         val score = TextView(this).apply {
             text = "$completed / $assigned выполнено"
-            setTextColor(Color.parseColor("#F7F4FF"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
             textSize = 23f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(7), 0, dp(3))
@@ -2342,7 +2342,7 @@ class MainActivity : Activity() {
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             this.progress = percent
-            progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
+            progressDrawable = progressDrawable(FiveVDesign.ACCENT, "#35304F", 8)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply {
                 topMargin = dp(7)
             }
@@ -2381,7 +2381,7 @@ class MainActivity : Activity() {
         val timeLabel = TextView(this).apply {
             text = String.format("%02d:00", focusMinutes)
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#F7F4FF"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
             textSize = 42f
             setTypeface(typeface, Typeface.BOLD)
             letterSpacing = 0.04f
@@ -2390,7 +2390,7 @@ class MainActivity : Activity() {
         val hint = TextView(this).apply {
             text = "Один предмет. $focusMinutes минут без отвлечений."
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#C4B5FD"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
             textSize = 12f
             setPadding(dp(8), 0, dp(8), dp(16))
         }
@@ -2677,8 +2677,8 @@ class MainActivity : Activity() {
         return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(themedColor(top), themedColor(bottom))).apply {
             shape = GradientDrawable.RECTANGLE
-            setStroke(dp(1), themedColor(stroke))
-            cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(FiveVDesign.BORDER_WIDTH_DP), themedColor(stroke))
+            cornerRadius = dp(FiveVDesign.cardRadius(radiusDp)).toFloat()
         }
     }
 
