@@ -226,7 +226,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(3), 0, 0)
                 maxLines = 1
             })
-            topRow.addView(avatarFrame)
+            if (prefs.getBoolean(KEY_SHOW_HEADER_AVATAR, true)) topRow.addView(avatarFrame)
             topRow.addView(titleColumn)
             topRow.addView(departureBtn)
             val settingsButton = TextView(this).apply {
@@ -2906,6 +2906,7 @@ class MainActivity : Activity() {
 
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
+        val showHeaderAvatar = settingSwitch("Показывать аватарку в шапке приложения", KEY_SHOW_HEADER_AVATAR, true)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
         val showLessonNumbers = settingSwitch("Показывать номера уроков", KEY_SHOW_LESSON_NUMBERS, true)
         val showLessonProgress = settingSwitch("Показывать шкалу прогресса урока", KEY_SHOW_LESSON_PROGRESS, true)
@@ -2923,7 +2924,7 @@ class MainActivity : Activity() {
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
                     .remove(ReminderScheduler.KEY_BYPASS_DND)
-                    .remove(KEY_CUSTOM_WALLPAPER).apply()
+                    .remove(KEY_CUSTOM_WALLPAPER).remove(KEY_SHOW_HEADER_AVATAR).apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
@@ -2937,6 +2938,7 @@ class MainActivity : Activity() {
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
+                    .putBoolean(KEY_SHOW_HEADER_AVATAR, showHeaderAvatar.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
                     .putBoolean(KEY_SHOW_LESSON_NUMBERS, showLessonNumbers.isChecked)
                     .putBoolean(KEY_SHOW_LESSON_PROGRESS, showLessonProgress.isChecked)
@@ -2966,6 +2968,7 @@ class MainActivity : Activity() {
         const val EXTRA_START_FOCUS = "com.example.schedule5v.EXTRA_START_FOCUS"
         const val REQUEST_WALLPAPER = 6402
         const val KEY_CUSTOM_WALLPAPER = "settings_custom_wallpaper_uri"
+        const val KEY_SHOW_HEADER_AVATAR = "settings_show_header_avatar"
         const val KEY_WALLPAPER_DIM = "settings_wallpaper_dim"
         const val KEY_APP_THEME = "settings_app_theme"
         const val KEY_WIDGET_THEME = "settings_widget_theme"
