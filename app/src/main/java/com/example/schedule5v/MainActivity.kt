@@ -837,9 +837,21 @@ class MainActivity : Activity() {
                 // Copy the chosen image into app-private storage. Some gallery providers
                 // return temporary/non-persistable URIs, which otherwise break after restart.
                 val wallpaperFile = java.io.File(filesDir, "custom_wallpaper_image")
+                val tempFile = java.io.File(filesDir, "custom_wallpaper_image.tmp")
                 contentResolver.openInputStream(uri)?.use { input ->
-                    java.io.FileOutputStream(wallpaperFile).use { output -> input.copyTo(output) }
+                    java.io.FileOutputStream(tempFile).use { output -> input.copyTo(output); output.fd.sync() }
                 } ?: throw IllegalStateException("Не удалось открыть выбранное фото")
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(tempFile.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    tempFile.delete()
+                    throw IllegalStateException("Выбранный файл не является изображением")
+                }
+                if (wallpaperFile.exists()) wallpaperFile.delete()
+                if (!tempFile.renameTo(wallpaperFile)) {
+                    tempFile.delete()
+                    throw IllegalStateException("Не удалось сохранить изображение")
+                }
                 val savedUri = Uri.fromFile(wallpaperFile)
                 getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                     .edit().putString(KEY_CUSTOM_WALLPAPER, savedUri.toString()).apply()
@@ -1800,6 +1812,22 @@ class MainActivity : Activity() {
             homeworkHeader.addView(expandIcon)
             card.addView(homeworkHeader)
 
+            // Keep the saved assignment visible on the lesson card even when its editor is collapsed.
+            val homeworkPreview = TextView(this).apply {
+                text = savedHw
+                visibility = if (savedHw.isNotBlank()) View.VISIBLE else View.GONE
+                setTextColor(Color.parseColor("#F0EAFE"))
+                textSize = 12f
+                maxLines = 3
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = glassBox("#66332D59", "#66100F20", "#557F72B8", 14)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            card.addView(homeworkPreview)
+
             val input = EditText(this).apply {
                 hint = "Домашнее задание..."
                 setText(savedHw)
@@ -1856,9 +1884,12 @@ class MainActivity : Activity() {
                     marginEnd = dp(4)
                 }
                 setOnClickListener {
-                    prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    val body = input.text.toString().trim()
+                    prefs.edit().putString(key, body).apply()
+                    homeworkPreview.text = body
+                    homeworkPreview.visibility = if (body.isBlank()) View.GONE else View.VISIBLE
                     updateHomeworkSummary()
-                    homeworkHint.text = if (homeworkDone.isChecked) "✓ Домашка выполнена" else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                    homeworkHint.text = if (homeworkDone.isChecked) "✓ Домашка выполнена" else if (body.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                     refreshStreakAndWidget()
                     Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
                 }
@@ -1870,11 +1901,14 @@ class MainActivity : Activity() {
 
             input.addTextChangedListener(object : android.text.TextWatcher {
                 private val autosave = Runnable {
-                    prefs.edit().putString(key, input.text.toString()).apply()
+                    val body = input.text.toString()
+                    prefs.edit().putString(key, body).apply()
+                    homeworkPreview.text = body
+                    homeworkPreview.visibility = if (body.isBlank()) View.GONE else View.VISIBLE
                     updateHomeworkSummary()
                     refreshStreakAndWidget()
                     if (!homeworkDone.isChecked) homeworkHint.text =
-                        if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                        if (body.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                 }
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
