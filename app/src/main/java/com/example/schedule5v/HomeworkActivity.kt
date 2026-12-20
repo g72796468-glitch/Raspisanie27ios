@@ -217,6 +217,17 @@ class HomeworkActivity : Activity() {
         })
         root.addView(homeworkActions)
 
+        root.addView(Button(this).apply {
+            text = "🌐  Общая домашка класса 5В"
+            textSize = 12f
+            setTextColor(white)
+            background = panel(15)
+            layoutParams = LinearLayout.LayoutParams(-1, dp(46)).apply { topMargin = dp(7) }
+            setOnClickListener {
+                UiMotion.open(this@HomeworkActivity, Intent(this@HomeworkActivity, ClassHubActivity::class.java))
+            }
+        })
+
         val subjects = allSubjects()
         val subjectOptions = listOf("Все предметы") + subjects
         val spinner = Spinner(this).apply {
