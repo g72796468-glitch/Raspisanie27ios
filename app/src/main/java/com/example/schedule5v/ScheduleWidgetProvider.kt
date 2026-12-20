@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
 import android.widget.RemoteViews
 import java.util.Calendar
 
@@ -20,6 +21,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
     ) {
         scheduleMinuteRefresh(context)
         appWidgetIds.forEach { updateSingleWidget(context, appWidgetManager, it) }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateSingleWidget(context, appWidgetManager, appWidgetId)
     }
 
     override fun onEnabled(context: Context) {
@@ -308,7 +319,28 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_7
             )
 
+            val options = manager.getAppWidgetOptions(appWidgetId)
+            val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            // Three useful layouts: tiny widgets prioritize the next lessons, medium widgets
+            // keep the live status plus four rows, and tall widgets show the complete dashboard.
+            val compactWidget = availableHeight in 1..299
+            // The full dashboard needs room for its fixed header, hero, footer and
+            // action row in addition to seven 26dp lesson rows. Keep medium mode
+            // until the launcher reports enough height, otherwise the last rows clip.
+            val mediumWidget = availableHeight in 300..409
+            val visibleLessonCount = when {
+                compactWidget -> 2
+                mediumWidget -> 4
+                else -> 7
+            }
+
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
+                setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_stats_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_footer, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_hero, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
@@ -367,8 +399,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.widget_day_progress_label, accent)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
                 lessonViewIds.forEachIndexed { index, viewId ->
-                    val rowText = lessonRows.getOrNull(index)
-                        ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                    val rowText = if (index >= visibleLessonCount) null else {
+                        lessonRows.getOrNull(index)
+                            ?: if (lessons.isEmpty() && index == 0) "На этот день уроков нет." else null
+                    }
                     if (rowText == null) {
                         setViewVisibility(viewId, android.view.View.GONE)
                     } else {

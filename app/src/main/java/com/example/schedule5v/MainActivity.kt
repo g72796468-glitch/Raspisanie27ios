@@ -12,6 +12,10 @@ import android.content.Context
 import android.content.Intent
 import android.speech.RecognizerIntent
 import android.graphics.Color
+import android.graphics.BitmapFactory
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import java.text.SimpleDateFormat
 import java.util.Locale
 import android.graphics.Typeface
@@ -39,6 +43,7 @@ import android.widget.Toast
 import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.Switch
+import android.widget.SeekBar
 import java.util.Calendar
 
 class MainActivity : Activity() {
@@ -63,6 +68,7 @@ class MainActivity : Activity() {
     private var dashboardProgressBar: ProgressBar? = null
     private var ambientAnimator: ValueAnimator? = null
     private var heroPulseAnimator: ValueAnimator? = null
+    private var heroPulseActive = false
     private var heroStatusCardView: View? = null
     private var avatarView: ImageView? = null
     private var avatarPulseAnimator: ValueAnimator? = null
@@ -139,7 +145,7 @@ class MainActivity : Activity() {
 
             val titleTv = TextView(this).apply {
                 text = "Расписание"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 18f
                 maxLines = 1
                 isSingleLine = true
@@ -212,7 +218,7 @@ class MainActivity : Activity() {
             }
             titleColumn.addView(titleTv)
             titleColumn.addView(TextView(this).apply {
-                text = "ТВОЙ ШКОЛЬНЫЙ ЦЕНТР  ·  5В"
+                text = "ЭЛЕКТРОННЫЙ ДНЕВНИК  ·  5В"
                 setTextColor(Color.parseColor("#B9A8EA"))
                 textSize = 8f
                 letterSpacing = 0.095f
@@ -220,7 +226,7 @@ class MainActivity : Activity() {
                 setPadding(0, dp(3), 0, 0)
                 maxLines = 1
             })
-            topRow.addView(avatarFrame)
+            if (prefs.getBoolean(KEY_SHOW_HEADER_AVATAR, true)) topRow.addView(avatarFrame)
             topRow.addView(titleColumn)
             topRow.addView(departureBtn)
             val settingsButton = TextView(this).apply {
@@ -255,7 +261,7 @@ class MainActivity : Activity() {
 
             dayTitleTv = TextView(this).apply {
                 text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ТВОЙ ПЛАН"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -287,7 +293,7 @@ class MainActivity : Activity() {
             departureInput = EditText(this).apply {
                 hint = "ЧЧ:ММ (07:40)"
                 setText(depText)
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 setHintTextColor(Color.parseColor("#8B849F"))
                 textSize = 13f
                 background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 16)
@@ -299,7 +305,7 @@ class MainActivity : Activity() {
 
             val saveDepBtn = Button(this).apply {
                 text = "OK"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 background = glassBox("#D36BDE", "#6546A4", "#D8CCFF", 16)
@@ -333,8 +339,9 @@ class MainActivity : Activity() {
 
             timelineStatusTv = TextView(this).apply {
                 text = "✦  СЕЙЧАС"
-                setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 13f
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
+                textSize = 14f
+                letterSpacing = 0.015f
                 setTypeface(typeface, Typeface.BOLD)
                 maxLines = 1
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -342,9 +349,11 @@ class MainActivity : Activity() {
 
             timelineRemainingTv = TextView(this).apply {
                 text = ""
-                setTextColor(Color.parseColor("#C4B5FD"))
-                textSize = 12f
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
+                textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(9), dp(5), dp(9), dp(5))
+                background = glassBox("#553C3470", "#44201B3C", "#667F72B8", 12)
             }
 
             heroTop.addView(timelineStatusTv)
@@ -358,11 +367,11 @@ class MainActivity : Activity() {
             ).apply {
                 max = 100
                 progress = 0
-                progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
+                progressDrawable = progressDrawable(FiveVDesign.ACCENT, "#35304F", 8)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
-                    dp(8)
-                ).apply { topMargin = dp(11) }
+                    dp(9)
+                ).apply { topMargin = dp(13) }
             }
             heroStatusCard.addView(timelineProgressBar)
 
@@ -380,14 +389,14 @@ class MainActivity : Activity() {
             }
             breakStatusTv = TextView(this).apply {
                 text = "☕ Перемена"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 12f
                 setTypeface(typeface, Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
             breakRemainingTv = TextView(this).apply {
                 text = "По расписанию"
-                setTextColor(Color.parseColor("#B9A7FF"))
+                setTextColor(Color.parseColor(FiveVDesign.ACCENT_SOFT))
                 textSize = 11f
             }
             breakRow.addView(breakStatusTv)
@@ -399,24 +408,26 @@ class MainActivity : Activity() {
                 progress = 0
                 progressDrawable = progressDrawable("#A78BFA", "#35304F", 6)
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(5)
-                ).apply { topMargin = dp(7) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(6)
+                ).apply { topMargin = dp(8) }
             }
             heroStatusCard.addView(breakProgressBar)
 
             nextLessonTitleTv = TextView(this).apply {
                 text = "СЛЕДУЮЩЕЕ СОБЫТИЕ  ·  ДАЛЬШЕ"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 10f
                 setTypeface(typeface, Typeface.BOLD)
-                letterSpacing = 0.08f
-                setPadding(0, dp(12), 0, 0)
+                letterSpacing = 0.10f
+                setPadding(0, dp(14), 0, dp(7))
             }
             nextLessonInfoTv = TextView(this).apply {
                 text = "Загружаем расписание..."
-                setTextColor(Color.parseColor("#EAE5FF"))
-                textSize = 13f
-                setPadding(0, dp(3), 0, 0)
+                setTextColor(Color.parseColor("#F4F0FF"))
+                textSize = 14f
+                setLineSpacing(dp(3).toFloat(), 1.02f)
+                background = glassBox("#663E356F", "#55201C3B", "#667F72B8", 15)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
                 maxLines = 2
             }
             heroStatusCard.addView(nextLessonTitleTv)
@@ -463,12 +474,19 @@ class MainActivity : Activity() {
             })
             dashboardProgressTv = TextView(this).apply {
                 text = "0%"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 15f
                 setTypeface(typeface, Typeface.BOLD)
             }
             dashboardHeader.addView(dashboardProgressTv)
             dashboard.addView(dashboardHeader)
+            dashboard.addView(TextView(this).apply {
+                text = "Выполнено среди всех записанных домашних заданий"
+                setTextColor(Color.parseColor("#AFA7C9"))
+                textSize = 9f
+                setPadding(0, dp(3), 0, 0)
+                maxLines = 1
+            })
 
             val dashboardMetrics = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -504,7 +522,7 @@ class MainActivity : Activity() {
                 return value
             }
             dashboardLessonsTv = metricTile("УРОКОВ", "#F0EAFE") {}
-            dashboardHomeworkTv = metricTile("АКТИВНЫХ ДЗ", "#C4B5FD") {}
+            dashboardHomeworkTv = metricTile("АКТИВНЫХ ДЗ", FiveVDesign.TEXT_SECONDARY) {}
             dashboard.addView(dashboardMetrics)
 
             dashboardProgressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -650,7 +668,7 @@ class MainActivity : Activity() {
             val lightAppTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val screenRoot = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
-                background = CinematicBackdropDrawable(lightAppTheme)
+                background = createAppBackdrop(lightAppTheme)
             }
             val pageScroll = ScrollView(this).apply {
                 isFillViewport = true
@@ -682,7 +700,7 @@ class MainActivity : Activity() {
                     includeFontPadding = false
                     setLineSpacing(0f, 0.92f)
                     setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(if (selected) Color.WHITE else if (lightAppTheme) Color.parseColor("#626A84") else Color.parseColor("#C4B5FD"))
+                    setTextColor(if (selected) Color.WHITE else if (lightAppTheme) Color.parseColor("#626A84") else Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                     background = if (selected) {
                         if (lightAppTheme) glassBox("#C85F55B8", "#D04B4697", "#BDA59EFF", 15)
                         else glassBox("#B83B397A", "#C0161C36", "#88C4B5FF", 15)
@@ -769,6 +787,8 @@ class MainActivity : Activity() {
         }
     }
 
+
+
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("selected_day", selectedDay)
         outState.putLong("selected_date", selectedDate.timeInMillis)
@@ -811,6 +831,36 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_WALLPAPER && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                // Copy the chosen image into app-private storage. Some gallery providers
+                // return temporary/non-persistable URIs, which otherwise break after restart.
+                val wallpaperFile = java.io.File(filesDir, "custom_wallpaper_image")
+                val tempFile = java.io.File(filesDir, "custom_wallpaper_image.tmp")
+                contentResolver.openInputStream(uri)?.use { input ->
+                    java.io.FileOutputStream(tempFile).use { output -> input.copyTo(output); output.fd.sync() }
+                } ?: throw IllegalStateException("Не удалось открыть выбранное фото")
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(tempFile.absolutePath, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+                    tempFile.delete()
+                    throw IllegalStateException("Выбранный файл не является изображением")
+                }
+                if (wallpaperFile.exists()) wallpaperFile.delete()
+                if (!tempFile.renameTo(wallpaperFile)) {
+                    tempFile.delete()
+                    throw IllegalStateException("Не удалось сохранить изображение")
+                }
+                val savedUri = Uri.fromFile(wallpaperFile)
+                getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+                    .edit().putString(KEY_CUSTOM_WALLPAPER, savedUri.toString()).apply()
+                recreate()
+            } catch (_: Exception) {
+                Toast.makeText(this, "Не удалось сохранить фото. Попробуй выбрать другое изображение.", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
         if (requestCode == 702 && resultCode == Activity.RESULT_OK) {
             val spoken = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (spoken.isNotBlank()) {
@@ -831,6 +881,8 @@ class MainActivity : Activity() {
         ambientAnimator = null
         heroPulseAnimator?.cancel()
         heroPulseAnimator = null
+        heroPulseActive = false
+        heroStatusCardView?.apply { scaleX = 1f; scaleY = 1f }
         avatarPulseAnimator?.cancel()
         avatarPulseAnimator = null
         stopCardMotionAnimations()
@@ -864,14 +916,21 @@ class MainActivity : Activity() {
 
     private fun animateEntrance(view: View, delay: Long = 0L, distanceDp: Int = 14) {
         view.animate().cancel()
+        if (!animationsEnabled()) {
+            view.alpha = 1f
+            view.translationY = 0f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            return
+        }
         view.alpha = 0f
-        view.translationY = dp(distanceDp).toFloat()
-        view.scaleX = 0.92f
-        view.scaleY = 0.92f
+        view.translationY = dp(distanceDp.coerceIn(6, 22)).toFloat()
+        view.scaleX = 0.965f
+        view.scaleY = 0.965f
         view.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
             .setStartDelay(delay)
-            .setDuration(720L)
-            .setInterpolator(android.view.animation.OvershootInterpolator(0.95f))
+            .setDuration(FiveVDesign.CARD_ENTER_MS)
+            .setInterpolator(android.view.animation.OvershootInterpolator(0.38f))
             .start()
     }
 
@@ -884,12 +943,19 @@ class MainActivity : Activity() {
                     if (target.isHapticFeedbackEnabled) {
                         target.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
-                    target.animate().scaleX(0.985f).scaleY(0.985f).setDuration(100L)
-                        .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                    if (animationsEnabled()) {
+                        target.animate().scaleX(0.985f).scaleY(0.985f).setDuration(100L)
+                            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+                    }
                 }
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                    target.animate().scaleX(1f).scaleY(1f).setDuration(280L)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(1.15f)).start()
+                    if (animationsEnabled()) {
+                        target.animate().scaleX(1f).scaleY(1f).setDuration(260L)
+                            .setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
+                    } else {
+                        target.scaleX = 1f
+                        target.scaleY = 1f
+                    }
                 }
             }
             false
@@ -976,7 +1042,7 @@ class MainActivity : Activity() {
         panel.addView(portrait)
         panel.addView(TextView(this).apply {
             text = "ТВОЙ ПРОФИЛЬ"
-            setTextColor(Color.parseColor("#F7F4FF"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
             textSize = 17f
             letterSpacing = 0.06f
             setTypeface(typeface, Typeface.BOLD)
@@ -984,7 +1050,7 @@ class MainActivity : Activity() {
         })
         panel.addView(TextView(this).apply {
             text = "5В  ·  ТВОЙ ШКОЛЬНЫЙ ЦЕНТР"
-            setTextColor(Color.parseColor("#C4B5FD"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
             textSize = 10f
             letterSpacing = 0.08f
             setTypeface(typeface, Typeface.BOLD)
@@ -1190,9 +1256,47 @@ class MainActivity : Activity() {
 
         timelineStatusTv?.text = statusText
         timelineRemainingTv?.text = remainingText
+        updateHeroVisualState(statusText)
         animateProgress(timelineProgressBar, progressPercent)
         updateBreakBar()
         updateNextLessonCard()
+    }
+
+    private fun updateHeroVisualState(status: String) {
+        val active = status.startsWith("📘 Идёт")
+        val onBreak = status.startsWith("☕ Перемена")
+        val finished = status.startsWith("✅")
+        val leaving = status.startsWith("↗")
+        val card = heroStatusCardView ?: return
+
+        val colors = when {
+            active -> Triple("#C94D3E86", "#E0141734", "#D6B6A0FF")
+            onBreak -> Triple("#B83C5675", "#D0101B30", "#9988D9EE")
+            finished -> Triple("#A52B6657", "#D10D201F", "#887DE5B6")
+            leaving -> Triple("#A84A477A", "#C0161B34", "#99B9A7FF")
+            else -> Triple("#A83A326D", "#C00C1023", "#99A99BFF")
+        }
+        card.background = glassBox(colors.first, colors.second, colors.third, 28)
+        card.elevation = dp(if (active) 11 else if (onBreak) 9 else 7).toFloat()
+
+        val progressColor = when {
+            active -> "#C4A7FF"
+            onBreak -> "#7DD3FC"
+            finished -> FiveVDesign.SUCCESS
+            else -> FiveVDesign.ACCENT
+        }
+        timelineProgressBar?.progressTintList =
+            android.content.res.ColorStateList.valueOf(Color.parseColor(progressColor))
+
+        if (active && !heroPulseActive) {
+            heroPulseActive = true
+            startHeroPulse(card)
+        } else if (!active && heroPulseActive) {
+            heroPulseActive = false
+            heroPulseAnimator?.cancel()
+            heroPulseAnimator = null
+            card.animate().scaleX(1f).scaleY(1f).setDuration(220L).start()
+        }
     }
 
     private fun updateNextLessonCard() {
@@ -1251,7 +1355,7 @@ class MainActivity : Activity() {
             breakStatusTv?.text = "✨ Перемены закончились"
             breakRemainingTv?.text = "До завтра"
             animateProgress(breakProgressBar, 100)
-            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+            breakProgressBar?.progressTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(FiveVDesign.SUCCESS))
         }
     }
 
@@ -1302,7 +1406,7 @@ class MainActivity : Activity() {
         val percent = if (written == 0) 0 else (completed * 100 / written)
         dashboardLessonsTv?.text = totalLessons.toString()
         dashboardHomeworkTv?.text = pending.toString()
-        dashboardProgressTv?.text = "$percent%"
+        dashboardProgressTv?.text = if (written == 0) "—" else "$percent%"
         dashboardProgressBar?.let { bar ->
             android.animation.ObjectAnimator.ofInt(bar, "progress", bar.progress, percent).apply {
                 duration = 650L
@@ -1395,7 +1499,7 @@ class MainActivity : Activity() {
             }
             weekendCard.addView(TextView(this).apply {
                 text = "☀ Выходной · ${ScheduleData.dayFullName(selectedDay)}"
-                setTextColor(Color.parseColor("#F7F4FF"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
                 textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
             })
@@ -1413,9 +1517,10 @@ class MainActivity : Activity() {
                 setText(savedNote)
                 setTextColor(Color.parseColor("#E8E3F8"))
                 setHintTextColor(Color.parseColor("#8B849F"))
-                textSize = 13f
+                textSize = 14f
                 background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 18)
-                setPadding(dp(12), dp(9), dp(12), dp(9))
+                minHeight = dp(48)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
             }
             weekendCard.addView(noteInput)
 
@@ -1445,6 +1550,7 @@ class MainActivity : Activity() {
             return
         }
 
+        val compactCards = prefs.getBoolean(KEY_COMPACT, false)
         for (lesson in lessons) {
             val key = ScheduleData.homeworkKeyForDate(selectedDate, lesson.number)
             val savedHw = prefs.getString(key, "").orEmpty()
@@ -1452,16 +1558,16 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#D934315D", "#F20C1022", "#887F72B8", 24)
+                background = glassBox("#E63A345F", "#F20C1022", "#997F72B8", 24)
+                clipToOutline = true
+                clipChildren = true
                 elevation = dp(7).toFloat()
-                val compact = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .getBoolean(KEY_COMPACT, false)
-                setPadding(dp(if (compact) 12 else 17), dp(if (compact) 12 else 17),
-                    dp(if (compact) 12 else 17), dp(if (compact) 12 else 17))
+                setPadding(dp(if (compactCards) 12 else 16), dp(if (compactCards) 12 else 16),
+                    dp(if (compactCards) 12 else 16), dp(if (compactCards) 12 else 16))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(16) }
+                ).apply { bottomMargin = dp(if (compactCards) 10 else 13) }
             }
             val lightCardTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val subjectAccent = LessonCardVisuals.subjectAccent(lesson.subject, lightCardTheme)
@@ -1471,8 +1577,8 @@ class MainActivity : Activity() {
                     intArrayOf(subjectAccent, Color.TRANSPARENT, Color.TRANSPARENT)
                 )
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(3)
-                ).apply { bottomMargin = dp(13) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(if (compactCards) 2 else 3)
+                ).apply { bottomMargin = dp(if (compactCards) 8 else 13) }
                 contentDescription = "Цветовой акцент предмета"
             }
             card.addView(topAccent)
@@ -1482,7 +1588,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(10) }
+                ).apply { bottomMargin = dp(if (compactCards) 7 else 10) }
             }
             val lessonNumber = TextView(this).apply {
                 text = lesson.number.toString().padStart(2, '0')
@@ -1495,7 +1601,7 @@ class MainActivity : Activity() {
                     setColor(Color.parseColor("#CC2A2448"))
                     setStroke(dp(1), Color.parseColor("#667E70B8"))
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
                     marginEnd = dp(10)
                 }
             }
@@ -1505,8 +1611,10 @@ class MainActivity : Activity() {
             }
             lessonTitleColumn.addView(TextView(this).apply {
                 text = "${ScheduleData.subjectEmoji(lesson.subject)} ${lesson.subject}"
-                setTextColor(Color.parseColor("#F7F4FF"))
-                textSize = 14f
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
+                textSize = 15f
                 setTypeface(typeface, Typeface.BOLD)
             })
             lessonTitleColumn.addView(TextView(this).apply {
@@ -1529,8 +1637,11 @@ class MainActivity : Activity() {
                     .getBoolean(KEY_APP_ROOMS, true)) {
                 lessonHeader.addView(TextView(this).apply {
                     text = lesson.roomOrNote
+                    maxLines = 1
+                    maxWidth = dp(88)
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER
-                    setTextColor(Color.parseColor("#C4B5FD"))
+                    setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                     textSize = 10f
                     setTypeface(typeface, Typeface.BOLD)
                     background = glassBox("#A52C2348", "#A51A1730", "#557E70B8", 9)
@@ -1586,13 +1697,22 @@ class MainActivity : Activity() {
                 else -> "#777F72B8"
             }
             val cardSurface = glassBox(accentTop, accentBottom, accentStroke, 26)
-            val sideAccent = GradientDrawable().apply {
-                setColor(subjectAccent)
-                cornerRadius = dp(3).toFloat()
+            // Keep the glass surface intact; render the subject accent as a narrow bar
+            // inside the lesson header instead of a full-width LayerDrawable overlay.
+            card.background = cardSurface
+            val subjectAccentBar = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(subjectAccent, Color.TRANSPARENT)
+                ).apply {
+                    cornerRadius = dp(3).toFloat()
+                }
+                layoutParams = LinearLayout.LayoutParams(dp(3), dp(38)).apply {
+                    marginEnd = dp(9)
+                }
+                contentDescription = "Цветовой акцент предмета"
             }
-            card.background = LayerDrawable(arrayOf(cardSurface, sideAccent)).apply {
-                setLayerInset(1, 0, dp(12), dp(0), dp(12))
-            }
+            lessonHeader.addView(subjectAccentBar, 0)
             card.elevation = dp(if (isActiveLesson) 9 else if (isNextLesson) 7 else 4).toFloat()
             lessonNumber.background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -1623,7 +1743,7 @@ class MainActivity : Activity() {
                 setPadding(dp(10), dp(7), dp(10), dp(7))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(9) }
+                ).apply { bottomMargin = dp(if (compactCards) 6 else 9) }
             })
             if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_SHOW_LESSON_PROGRESS, true)) {
             val progressCaption = LinearLayout(this).apply {
@@ -1631,7 +1751,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(6) }
+                ).apply { bottomMargin = dp(if (compactCards) 4 else 6) }
             }
             progressCaption.addView(TextView(this).apply {
                 text = if (isActiveLesson) "ПРОГРЕСС УРОКА" else if (isFinishedLesson) "УРОК ЗАВЕРШЁН" else "ДО НАЧАЛА УРОКА"
@@ -1653,14 +1773,14 @@ class MainActivity : Activity() {
                 max = 100
                 progress = 0
                 progressTintList = android.content.res.ColorStateList.valueOf(
-                    Color.parseColor(if (lessonProgress == 100) "#34D399" else "#9B8CFF")
+                    Color.parseColor(if (lessonProgress == 100) FiveVDesign.SUCCESS else FiveVDesign.ACCENT)
                 )
                 progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
                     Color.parseColor("#3D3858")
                 )
                 layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(7)
-                ).apply { bottomMargin = dp(12) }
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(if (compactCards) 5 else 7)
+                ).apply { bottomMargin = dp(if (compactCards) 8 else 12) }
                 contentDescription = "Шкала прогресса урока: $lessonProgress процентов"
             }
             card.addView(lessonProgressBar)
@@ -1678,13 +1798,14 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.VERTICAL
                 visibility = if (expandedInitially) View.VISIBLE else View.GONE
                 alpha = if (expandedInitially) 1f else 0f
-                setPadding(0, dp(10), 0, 0)
+                setPadding(0, dp(if (compactCards) 7 else 10), 0, 0)
             }
             val homeworkHeader = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = glassBox("#A51B2A49", "#8A10182D", "#667F78B8", 16)
-                setPadding(dp(12), dp(9), dp(12), dp(9))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                minimumHeight = dp(48)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(8) }
@@ -1701,11 +1822,27 @@ class MainActivity : Activity() {
                 text = "⌄"
                 rotation = if (expandedInitially) 180f else 0f
                 textSize = 19f
-                setTextColor(Color.parseColor("#B9A7FF"))
+                setTextColor(Color.parseColor(FiveVDesign.ACCENT_SOFT))
             }
             homeworkHeader.addView(homeworkHint)
             homeworkHeader.addView(expandIcon)
             card.addView(homeworkHeader)
+
+            // Keep the saved assignment visible on the lesson card even when its editor is collapsed.
+            val homeworkPreview = TextView(this).apply {
+                text = savedHw
+                visibility = if (savedHw.isNotBlank()) View.VISIBLE else View.GONE
+                setTextColor(Color.parseColor("#F0EAFE"))
+                textSize = 12f
+                maxLines = 3
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                background = glassBox("#66332D59", "#66100F20", "#557F72B8", 14)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            card.addView(homeworkPreview)
 
             val input = EditText(this).apply {
                 hint = "Домашнее задание..."
@@ -1724,7 +1861,7 @@ class MainActivity : Activity() {
                 isChecked = prefs.getBoolean(doneKey, false)
                 setTextColor(Color.parseColor("#A7F3D0"))
                 textSize = 12f
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#34D399"))
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(FiveVDesign.SUCCESS))
                 setPadding(0, dp(4), 0, 0)
                 setOnCheckedChangeListener { buttonView, checked ->
                     buttonView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
@@ -1758,14 +1895,18 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 12f
                 background = glassBox("#CC443A75", "#CC1B1735", "#667E70B8", 18)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                minHeight = dp(44)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(4)
                 }
                 setOnClickListener {
-                    prefs.edit().putString(key, input.text.toString().trim()).apply()
+                    val body = input.text.toString().trim()
+                    prefs.edit().putString(key, body).apply()
+                    homeworkPreview.text = body
+                    homeworkPreview.visibility = if (body.isBlank()) View.GONE else View.VISIBLE
                     updateHomeworkSummary()
-                    homeworkHint.text = if (homeworkDone.isChecked) "✓ Домашка выполнена" else if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                    homeworkHint.text = if (homeworkDone.isChecked) "✓ Домашка выполнена" else if (body.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                     refreshStreakAndWidget()
                     Toast.makeText(this@MainActivity, "💾 ДЗ сохранено", Toast.LENGTH_SHORT).show()
                 }
@@ -1777,11 +1918,14 @@ class MainActivity : Activity() {
 
             input.addTextChangedListener(object : android.text.TextWatcher {
                 private val autosave = Runnable {
-                    prefs.edit().putString(key, input.text.toString()).apply()
+                    val body = input.text.toString()
+                    prefs.edit().putString(key, body).apply()
+                    homeworkPreview.text = body
+                    homeworkPreview.visibility = if (body.isBlank()) View.GONE else View.VISIBLE
                     updateHomeworkSummary()
                     refreshStreakAndWidget()
                     if (!homeworkDone.isChecked) homeworkHint.text =
-                        if (input.text.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
+                        if (body.isNotBlank()) "📝 Домашнее задание записано" else "＋ Добавить домашнее задание"
                 }
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -1801,15 +1945,15 @@ class MainActivity : Activity() {
 
             val revealDelay = (lesson.number - 1) * 115L
             card.alpha = 0f
-            card.scaleX = 0.90f
-            card.scaleY = 0.90f
-            card.translationY = dp(34).toFloat()
-            card.rotationX = 5f
+            card.scaleX = 0.965f
+            card.scaleY = 0.965f
+            card.translationY = dp(18).toFloat()
+            card.rotationX = 0f
             card.animate().alpha(1f).scaleX(1f).scaleY(1f)
                 .translationY(0f).rotationX(0f)
                 .setStartDelay(revealDelay)
-                .setDuration(880L)
-                .setInterpolator(android.view.animation.OvershootInterpolator(0.92f))
+                .setDuration(FiveVDesign.CARD_ENTER_MS)
+                .setInterpolator(android.view.animation.OvershootInterpolator(0.38f))
                 .start()
 
             motionTargets.add(card to false)
@@ -1997,7 +2141,7 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             addView(TextView(this@MainActivity).apply {
                 text = "День: " + ScheduleData.dayFullName(selectedDay)
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
                 textSize = 12f
                 setPadding(0, 0, 0, dp(7))
             })
@@ -2063,7 +2207,7 @@ class MainActivity : Activity() {
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 textSize = 12f
                 setTextColor(Color.parseColor("#F0EAFE"))
-                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9B8CFF"))
+                buttonTintList = android.content.res.ColorStateList.valueOf(Color.parseColor(FiveVDesign.ACCENT))
                 setPadding(0, dp(7), 0, dp(7))
                 setOnCheckedChangeListener { _, checked ->
                     prefs.edit().putBoolean("${key}_done", checked).apply()
@@ -2200,14 +2344,14 @@ class MainActivity : Activity() {
         }
         val headline = TextView(this).apply {
             text = "ТВОЙ УЧЕБНЫЙ ПРОГРЕСС"
-            setTextColor(Color.parseColor("#B9A7FF"))
+            setTextColor(Color.parseColor(FiveVDesign.ACCENT_SOFT))
             textSize = 10f
             letterSpacing = 0.12f
             setTypeface(typeface, Typeface.BOLD)
         }
         val score = TextView(this).apply {
             text = "$completed / $assigned выполнено"
-            setTextColor(Color.parseColor("#F7F4FF"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
             textSize = 23f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(7), 0, dp(3))
@@ -2215,7 +2359,7 @@ class MainActivity : Activity() {
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 100
             this.progress = percent
-            progressDrawable = progressDrawable("#9B8CFF", "#35304F", 8)
+            progressDrawable = progressDrawable(FiveVDesign.ACCENT, "#35304F", 8)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(8)).apply {
                 topMargin = dp(7)
             }
@@ -2254,7 +2398,7 @@ class MainActivity : Activity() {
         val timeLabel = TextView(this).apply {
             text = String.format("%02d:00", focusMinutes)
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#F7F4FF"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
             textSize = 42f
             setTypeface(typeface, Typeface.BOLD)
             letterSpacing = 0.04f
@@ -2263,7 +2407,7 @@ class MainActivity : Activity() {
         val hint = TextView(this).apply {
             text = "Один предмет. $focusMinutes минут без отвлечений."
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#C4B5FD"))
+            setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
             textSize = 12f
             setPadding(dp(8), 0, dp(8), dp(16))
         }
@@ -2550,8 +2694,8 @@ class MainActivity : Activity() {
         return GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(themedColor(top), themedColor(bottom))).apply {
             shape = GradientDrawable.RECTANGLE
-            setStroke(dp(1), themedColor(stroke))
-            cornerRadius = dp(radiusDp).toFloat()
+            setStroke(dp(FiveVDesign.BORDER_WIDTH_DP), themedColor(stroke))
+            cornerRadius = dp(FiveVDesign.cardRadius(radiusDp)).toFloat()
         }
     }
 
@@ -2578,11 +2722,16 @@ class MainActivity : Activity() {
         fun section(title: String) {
             content.addView(TextView(this).apply {
                 text = title
-                textSize = 11f
-                letterSpacing = 0.08f
+                textSize = 10.5f
+                letterSpacing = 0.11f
                 setTypeface(typeface, Typeface.BOLD)
-                setTextColor(themedTextColor(Color.parseColor("#BBAAFF")) )
-                setPadding(0, dp(12), 0, dp(5))
+                setTextColor(themedTextColor(Color.parseColor("#D4C7FF")))
+                setPadding(dp(11), dp(8), dp(11), dp(8))
+                background = glassBox("#553F347B", "#44231E45", "#557F78B8", 12)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = dp(13)
+                    bottomMargin = dp(7)
+                }
             })
         }
         section("ОБУЧЕНИЕ")
@@ -2616,6 +2765,81 @@ class MainActivity : Activity() {
         })
 
         section("ВНЕШНИЙ ВИД")
+        content.addView(Button(this).apply {
+            text = "▧  Выбрать фото для фона"
+            setOnClickListener {
+                val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "image/*"
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+                }
+                startActivityForResult(pick, REQUEST_WALLPAPER)
+            }
+        })
+        val wallpaperDim = SeekBar(this).apply {
+            max = 70
+            progress = (prefs.getInt(KEY_WALLPAPER_DIM, 60) - 30).coerceIn(0, 70)
+        }
+        val wallpaperDimLabel = TextView(this).apply {
+            text = "Затемнение фото: ${wallpaperDim.progress + 30}%"
+            textSize = 12f
+            setTextColor(Color.WHITE)
+            setPadding(0, dp(5), 0, dp(2))
+        }
+        var wallpaperPreviewOverlay: View? = null
+        wallpaperDim.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                wallpaperDimLabel.text = "Затемнение фото: ${progress + 30}%"
+                val overlay = wallpaperPreviewOverlay
+                overlay?.background = ColorDrawable((progress + 30) * 255 / 100 shl 24 or 0x00070A18)
+            }
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+        })
+        content.addView(wallpaperDimLabel)
+        content.addView(wallpaperDim)
+        val wallpaperPreview = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(116)).apply {
+                topMargin = dp(8)
+                bottomMargin = dp(8)
+            }
+            background = glassBox("#663C3475", "#990C1023", "#887F78B8", 18)
+            clipToOutline = true
+        }
+        val wallpaperPreviewImage = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            val savedWallpaper = prefs.getString(KEY_CUSTOM_WALLPAPER, null)
+            if (!savedWallpaper.isNullOrBlank()) {
+                try { setImageURI(Uri.parse(savedWallpaper)) } catch (_: Exception) {}
+            } else {
+                setImageDrawable(GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.rgb(85, 66, 145), Color.rgb(19, 25, 52), Color.rgb(14, 17, 32))
+                ))
+            }
+        }
+        wallpaperPreview.addView(wallpaperPreviewImage, FrameLayout.LayoutParams(-1, -1))
+        val previewOverlay = View(this).apply {
+            background = ColorDrawable((wallpaperDim.progress + 30) * 255 / 100 shl 24 or 0x00070A18)
+        }
+        wallpaperPreviewOverlay = previewOverlay
+        wallpaperPreview.addView(previewOverlay, FrameLayout.LayoutParams(-1, -1))
+        wallpaperPreview.addView(TextView(this).apply {
+            text = "5В  ·  ПРЕДПРОСМОТР\nСледующий урок  ·  08:00"
+            textSize = 14f
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setShadowLayer(8f, 0f, 2f, Color.BLACK)
+        }, FrameLayout.LayoutParams(-1, -1))
+        content.addView(wallpaperPreview)
+        content.addView(Button(this).apply {
+            text = "↺  Вернуть стандартный фон"
+            setOnClickListener {
+                prefs.edit().remove(KEY_CUSTOM_WALLPAPER).apply()
+                recreate()
+            }
+        })
         val appThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, appThemes)
             setSelection(prefs.getInt(KEY_APP_THEME, 0).coerceIn(0, appThemes.lastIndex))
@@ -2647,7 +2871,13 @@ class MainActivity : Activity() {
                 textSize = 13f
                 setTextColor(Color.WHITE)
                 isChecked = prefs.getBoolean(key, default)
-                setPadding(0, dp(7), 0, dp(7))
+                gravity = Gravity.CENTER_VERTICAL
+                minHeight = dp(54)
+                setPadding(dp(12), dp(9), dp(10), dp(9))
+                background = glassBox("#55342D63", "#66302A50", "#557F78B8", 15)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = dp(7)
+                }
                 content.addView(this)
                 // Changes are staged in the dialog and written only after the user taps "Сохранить".
                 // This keeps "Отмена" truly non-destructive.
@@ -2727,6 +2957,7 @@ class MainActivity : Activity() {
 
         section("ВИД И УДОБСТВО")
         val compact = settingSwitch("Компактные карточки уроков", KEY_COMPACT, false)
+        val showHeaderAvatar = settingSwitch("Показывать аватарку в шапке приложения", KEY_SHOW_HEADER_AVATAR, true)
         val appRooms = settingSwitch("Показывать кабинеты в карточках приложения", KEY_APP_ROOMS, true)
         val showLessonNumbers = settingSwitch("Показывать номера уроков", KEY_SHOW_LESSON_NUMBERS, true)
         val showLessonProgress = settingSwitch("Показывать шкалу прогресса урока", KEY_SHOW_LESSON_PROGRESS, true)
@@ -2736,14 +2967,15 @@ class MainActivity : Activity() {
             .setView(ScrollView(this).apply { addView(content) })
             .setNegativeButton("Отмена", null)
             .setNeutralButton("Сбросить") { _, _ ->
-                prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME)
+                prefs.edit().remove(KEY_APP_THEME).remove(KEY_WIDGET_THEME).remove(KEY_WALLPAPER_DIM)
                     .remove(KEY_ANIMATIONS).remove(KEY_WIDGET_ROOMS).remove(KEY_WIDGET_HOMEWORK)
                     .remove(KEY_HAPTICS).remove(KEY_COMPACT).remove(KEY_APP_ROOMS)
                     .remove(KEY_SHOW_LESSON_NUMBERS).remove(KEY_SHOW_LESSON_PROGRESS)
                     .remove(KEY_HOMEWORK_HIDE_DONE).remove(KEY_HOMEWORK_CONFIRM_DELETE).remove(KEY_HOMEWORK_SHOW_TIME)
                     .remove(ReminderScheduler.KEY_ENABLED).remove(ReminderScheduler.KEY_MINUTES)
                     .remove(ReminderScheduler.KEY_SOUND).remove(ReminderScheduler.KEY_VIBRATION)
-                    .remove(ReminderScheduler.KEY_BYPASS_DND).apply()
+                    .remove(ReminderScheduler.KEY_BYPASS_DND)
+                    .remove(KEY_CUSTOM_WALLPAPER).remove(KEY_SHOW_HEADER_AVATAR).apply()
                 ScheduleWidgetProvider.refreshAll(this)
                 recreate()
             }
@@ -2751,11 +2983,13 @@ class MainActivity : Activity() {
                 prefs.edit()
                     .putInt(KEY_APP_THEME, appThemeSpinner.selectedItemPosition)
                     .putInt(KEY_WIDGET_THEME, widgetThemeSpinner.selectedItemPosition)
+                    .putInt(KEY_WALLPAPER_DIM, wallpaperDim.progress + 30)
                     .putBoolean(KEY_ANIMATIONS, animations.isChecked)
                     .putBoolean(KEY_WIDGET_ROOMS, rooms.isChecked)
                     .putBoolean(KEY_WIDGET_HOMEWORK, homework.isChecked)
                     .putBoolean(KEY_HAPTICS, haptics.isChecked)
                     .putBoolean(KEY_COMPACT, compact.isChecked)
+                    .putBoolean(KEY_SHOW_HEADER_AVATAR, showHeaderAvatar.isChecked)
                     .putBoolean(KEY_APP_ROOMS, appRooms.isChecked)
                     .putBoolean(KEY_SHOW_LESSON_NUMBERS, showLessonNumbers.isChecked)
                     .putBoolean(KEY_SHOW_LESSON_PROGRESS, showLessonProgress.isChecked)
@@ -2783,6 +3017,10 @@ class MainActivity : Activity() {
 
     companion object {
         const val EXTRA_START_FOCUS = "com.example.schedule5v.EXTRA_START_FOCUS"
+        const val REQUEST_WALLPAPER = 6402
+        const val KEY_CUSTOM_WALLPAPER = "settings_custom_wallpaper_uri"
+        const val KEY_SHOW_HEADER_AVATAR = "settings_show_header_avatar"
+        const val KEY_WALLPAPER_DIM = "settings_wallpaper_dim"
         const val KEY_APP_THEME = "settings_app_theme"
         const val KEY_WIDGET_THEME = "settings_widget_theme"
         const val KEY_ANIMATIONS = "settings_animations"
@@ -2796,6 +3034,48 @@ class MainActivity : Activity() {
         const val KEY_HOMEWORK_HIDE_DONE = "settings_homework_hide_done"
         const val KEY_HOMEWORK_CONFIRM_DELETE = "settings_homework_confirm_delete"
         const val KEY_HOMEWORK_SHOW_TIME = "settings_homework_show_time"
+    }
+
+    private fun createAppBackdrop(light: Boolean): Drawable {
+        val rawUri = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_CUSTOM_WALLPAPER, null)
+        if (!rawUri.isNullOrBlank()) {
+            try {
+                val uri = Uri.parse(rawUri)
+                // Decode large camera photos at a screen-friendly size to avoid OOM
+                // and handle both app-private file:// images and document-provider URIs.
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                if (uri.scheme == "file") {
+                    BitmapFactory.decodeFile(uri.path, bounds)
+                } else {
+                    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                }
+                val sample = run {
+                    var value = 1
+                    while (bounds.outWidth / value > 2048 || bounds.outHeight / value > 2048) value *= 2
+                    value.coerceAtLeast(1)
+                }
+                val options = BitmapFactory.Options().apply { inSampleSize = sample }
+                val bitmap = if (uri.scheme == "file") {
+                    BitmapFactory.decodeFile(uri.path, options)
+                } else {
+                    contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                }
+                if (bitmap != null) {
+                    val photo = BitmapDrawable(resources, bitmap).apply {
+                        gravity = android.view.Gravity.FILL
+                    }
+                    val dim = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getInt(KEY_WALLPAPER_DIM, 60).coerceIn(30, 100)
+                    val alpha = (dim * 255 / 100) shl 24
+                    val scrim = ColorDrawable(if (light) alpha or 0x00FFFFFF else alpha or 0x00070A18)
+                    return LayerDrawable(arrayOf(photo, scrim))
+                }
+            } catch (_: Exception) {
+                getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).edit()
+                    .remove(KEY_CUSTOM_WALLPAPER).apply()
+            }
+        }
+        return CinematicBackdropDrawable(light)
     }
 
     private fun applySystemBarTheme() {
