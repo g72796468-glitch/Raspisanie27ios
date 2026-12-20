@@ -21,11 +21,9 @@
         <path
             android:fillColor="#E7DDFF"
             android:pathData="M80,30 L83,31 L82,42 L79,42 Z" />
-        <circle
+        <path
             android:fillColor="#B69CFF"
-            android:cx="80.5"
-            android:cy="44"
-            android:radius="3.2" />
+            android:pathData="M80.5,40.5 L84,44 L80.5,47.5 L77,44 Z" />
 
         <!-- 5В monogram: strong silhouette that remains legible at launcher size. -->
         <path
