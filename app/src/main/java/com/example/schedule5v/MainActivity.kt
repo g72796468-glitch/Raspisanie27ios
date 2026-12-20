@@ -1503,9 +1503,10 @@ class MainActivity : Activity() {
                 setText(savedNote)
                 setTextColor(Color.parseColor("#E8E3F8"))
                 setHintTextColor(Color.parseColor("#8B849F"))
-                textSize = 13f
+                textSize = 14f
                 background = glassBox("#BD17152A", "#D60D0B1B", "#667F78B8", 18)
-                setPadding(dp(12), dp(9), dp(12), dp(9))
+                minHeight = dp(48)
+                setPadding(dp(12), dp(10), dp(12), dp(10))
             }
             weekendCard.addView(noteInput)
 
@@ -1543,16 +1544,16 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#D934315D", "#F20C1022", "#887F72B8", 24)
+                background = glassBox("#E63A345F", "#F20C1022", "#997F72B8", 24)
                 clipToOutline = true
                 clipChildren = true
                 elevation = dp(7).toFloat()
-                setPadding(dp(if (compactCards) 12 else 17), dp(if (compactCards) 12 else 17),
-                    dp(if (compactCards) 12 else 17), dp(if (compactCards) 12 else 17))
+                setPadding(dp(if (compactCards) 12 else 16), dp(if (compactCards) 12 else 16),
+                    dp(if (compactCards) 12 else 16), dp(if (compactCards) 12 else 16))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(if (compactCards) 10 else 16) }
+                ).apply { bottomMargin = dp(if (compactCards) 10 else 13) }
             }
             val lightCardTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
             val subjectAccent = LessonCardVisuals.subjectAccent(lesson.subject, lightCardTheme)
@@ -1586,7 +1587,7 @@ class MainActivity : Activity() {
                     setColor(Color.parseColor("#CC2A2448"))
                     setStroke(dp(1), Color.parseColor("#667E70B8"))
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
                     marginEnd = dp(10)
                 }
             }
@@ -1599,7 +1600,7 @@ class MainActivity : Activity() {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
-                textSize = 14f
+                textSize = 15f
                 setTypeface(typeface, Typeface.BOLD)
             })
             lessonTitleColumn.addView(TextView(this).apply {
@@ -1623,7 +1624,7 @@ class MainActivity : Activity() {
                 lessonHeader.addView(TextView(this).apply {
                     text = lesson.roomOrNote
                     maxLines = 1
-                    maxWidth = dp(76)
+                    maxWidth = dp(88)
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER
                     setTextColor(Color.parseColor(FiveVDesign.TEXT_SECONDARY))
@@ -1789,7 +1790,8 @@ class MainActivity : Activity() {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = glassBox("#A51B2A49", "#8A10182D", "#667F78B8", 16)
-                setPadding(dp(12), dp(9), dp(12), dp(9))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                minimumHeight = dp(48)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(8) }
@@ -1879,7 +1881,8 @@ class MainActivity : Activity() {
                 setTextColor(Color.parseColor("#F2EDFF"))
                 textSize = 12f
                 background = glassBox("#CC443A75", "#CC1B1735", "#667E70B8", 18)
-                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                minHeight = dp(44)
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                     marginEnd = dp(4)
                 }
