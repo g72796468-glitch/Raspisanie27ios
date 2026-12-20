@@ -650,19 +650,17 @@ class MainActivity : Activity() {
             root.addView(searchRow)
             animateEntrance(searchRow, 500L, 10)
 
-            val scroll = ScrollView(this).apply {
-                isFillViewport = false
-                isNestedScrollingEnabled = false
+            // Keep the lesson cards in the same outer page scroller.
+            // A nested ScrollView with WRAP_CONTENT can intercept vertical gestures
+            // and make the tab/header area appear frozen on some launchers/devices.
+            lessonsContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 )
             }
-            lessonsContainer = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-            }
-            scroll.addView(lessonsContainer)
-            root.addView(scroll)
+            root.addView(lessonsContainer)
 
             appRoot = root
             val lightAppTheme = prefs.getInt(KEY_APP_THEME, 0) == 7
@@ -1126,6 +1124,12 @@ class MainActivity : Activity() {
     private fun startAmbientAnimation(view: View) {
         ambientAnimator?.cancel()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+
+        // The screen background is created in onCreate() and may be the user's photo.
+        // Never replace that drawable with the animated default evening backdrop.
+        val customWallpaper = prefs.getString(KEY_CUSTOM_WALLPAPER, null)
+        if (!customWallpaper.isNullOrBlank()) return
+
         val theme = prefs.getInt(KEY_APP_THEME, 0)
         val backdrop = CinematicBackdropDrawable(theme == 7)
         view.background = backdrop
