@@ -67,7 +67,8 @@ class StudyStatisticsActivity : Activity() {
         val result=mutableListOf<Grade>();val seen=mutableSetOf<String>()
         fun add(subject:String,value:Int,date:Long){
             if(subject.isBlank()||value !in 2..5||date<=0L)return
-            if(seen.add("$subject|$value|$date"))result.add(Grade(subject,value,date))
+            val calendarDay=SimpleDateFormat("yyyyMMdd",Locale.US).format(Date(date))
+            if(seen.add("$subject|$value|$calendarDay"))result.add(Grade(subject,value,date))
         }
         val json=runCatching{JSONArray(prefs.getString("diary_grades_v1","[]")?:"[]")}.getOrElse{JSONArray()}
         for(i in 0 until json.length()){
