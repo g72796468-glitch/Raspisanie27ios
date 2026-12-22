@@ -51,6 +51,7 @@ class MainActivity : Activity() {
     private var selectedDay = Calendar.MONDAY
     private var selectedDate: Calendar = Calendar.getInstance()
     private var pendingWidgetLessonNumber: Int? = null
+    private var hasResumedOnce = false
     private var dayTabsRow: LinearLayout? = null
     private var lessonsContainer: LinearLayout? = null
     private var departureBtn: Button? = null
@@ -818,6 +819,13 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (hasResumedOnce) {
+            // Re-read homework, completion flags and notes after returning from child screens.
+            renderLessons()
+            updateHomeworkSummary()
+        } else {
+            hasResumedOnce = true
+        }
         val permissionPrefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         if (Build.VERSION.SDK_INT >= 33 &&
             permissionPrefs.getBoolean(ReminderScheduler.KEY_ENABLED, true) &&
