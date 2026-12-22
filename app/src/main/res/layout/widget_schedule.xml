@@ -45,6 +45,19 @@
             android:textColor="#E5DEFF"
             android:textSize="24sp"
             android:background="@drawable/bg_widget_control" />
+
+        <TextView
+            android:id="@+id/widget_calendar"
+            android:layout_width="30dp"
+            android:layout_height="28dp"
+            android:layout_marginStart="5dp"
+            android:gravity="center"
+            android:text="▦"
+            android:contentDescription="Открыть календарь"
+            android:textColor="#E5DEFF"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:background="@drawable/bg_widget_control" />
     </LinearLayout>
 
     <TextView

@@ -2747,12 +2747,28 @@ class MainActivity : Activity() {
                 }
             })
         }
+        content.addView(TextView(this).apply {
+            text = "Изменения тем и переключателей применяются после нажатия «Сохранить» внизу. «Отмена» оставляет прежние настройки."
+            textSize = 11f
+            setTextColor(Color.LTGRAY)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            background = glassBox("#55342D63", "#66302A50", "#557F78B8", 13)
+        })
         section("ОБУЧЕНИЕ")
         content.addView(Button(this).apply {
             text = "✦  English Learning · Учить английский"
             textSize = 14f
             setOnClickListener {
                 startActivity(Intent(this@MainActivity, EnglishLearningActivity::class.java))
+            }
+        })
+
+        section("АНАЛИТИКА")
+        content.addView(Button(this).apply {
+            text = "▥  Статистика учёбы"
+            textSize = 14f
+            setOnClickListener {
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, StudyStatisticsActivity::class.java))
             }
         })
 
