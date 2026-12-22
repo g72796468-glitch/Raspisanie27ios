@@ -75,7 +75,11 @@ jobs:
           tag_name: 5v-latest
           target_commitish: ${{ github.sha }}
           name: 5В — последняя сборка
-          body: |\n            Version code: ${{ steps.app-version.outputs.code }}\n            Version name: ${{ steps.app-version.outputs.name }}\n\n            Прямая загрузка APK для Android. Выбирай release APK для обычной установки; ZIP не нужен.
+          body: |
+            Version code: ${{ steps.app-version.outputs.code }}
+            Version name: ${{ steps.app-version.outputs.name }}
+
+            Прямая загрузка APK для Android. Выбирай release APK для обычной установки; ZIP не нужен.
           prerelease: true
           make_latest: false
           overwrite_files: true
