@@ -1329,8 +1329,6 @@ class MainActivity : Activity() {
 
     private fun updateNextLessonCard() {
         val lessons = ScheduleData.getLessonsForDay(selectedDay)
-        val widgetLessonToExpand = pendingWidgetLessonNumber
-        pendingWidgetLessonNumber = null
         if (lessons.isEmpty()) {
             nextLessonTitleTv?.text = "⏭ Следующий урок"
             nextLessonInfoTv?.text = "В этот день уроков нет"
@@ -1516,6 +1514,8 @@ class MainActivity : Activity() {
         motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val widgetLessonToExpand = pendingWidgetLessonNumber
+        pendingWidgetLessonNumber = null
         dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForDate(selectedDate)}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
