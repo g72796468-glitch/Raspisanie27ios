@@ -270,8 +270,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 7)
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            val compactWidget = availableHeight in 1..299
-            val mediumWidget = availableHeight in 300..409
+            val compactWidget = availableHeight in 1..229
+            val mediumWidget = availableHeight in 230..299
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
@@ -337,7 +337,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_7
             )
 
-            // The two-column list keeps all seven lessons visible even in a short widget.
+            // The full-width vertical timeline keeps every lesson readable in the redesigned widget.
             val visibleLessonCount = 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
