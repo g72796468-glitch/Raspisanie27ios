@@ -1758,8 +1758,6 @@ class MainActivity : Activity() {
             card.addView(homeworkExpandHint)
             card.addView(homeworkHistory)
 
-            card.addView(lessonHeader)
-
             // Put the actual assignment immediately under the subject/time header,
             // not inside the expandable editor area, so it is always visible on the lesson card.
             val homeworkPreview = TextView(this).apply {
