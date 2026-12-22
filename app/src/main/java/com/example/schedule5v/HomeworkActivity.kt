@@ -441,6 +441,8 @@ class HomeworkActivity : Activity() {
                 setOnClickListener {
                     val nextPriority = (task.priority + 1) % 3
                     prefs.edit().putInt(task.key + "_priority", nextPriority).apply()
+                    // Priority is reflected by the widget's urgent-homework marker.
+                    ScheduleWidgetProvider.refreshAll(this@HomeworkActivity)
                     animate().cancel()
                     animate().scaleX(0.9f).scaleY(0.9f).setDuration(90L).withEndAction {
                         renderTasks()
