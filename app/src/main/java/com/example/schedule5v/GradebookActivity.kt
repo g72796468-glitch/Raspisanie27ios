@@ -76,6 +76,7 @@ class GradebookActivity : Activity() {
         root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         root.background = AppBackdrop.create(this, light, root.background)
         setContentView(root); render()
+        UiMotion.installPressFeedback(root)
         root.alpha=0f; root.translationY=dp(14).toFloat()
         root.animate().alpha(1f).translationY(0f).setDuration(420).setInterpolator(DecelerateInterpolator()).start()
     }
