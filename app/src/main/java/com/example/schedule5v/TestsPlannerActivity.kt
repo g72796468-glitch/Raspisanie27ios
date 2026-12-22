@@ -99,6 +99,8 @@ class TestsPlannerActivity : Activity() {
         val appLight = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE).getInt(MainActivity.KEY_APP_THEME, 0) == 7
         root.background = AppBackdrop.create(this, appLight, root.background)
         setContentView(root)
+        UiMotion.cascade(root, 25L, 48L)
+        UiMotion.installPressFeedback(root)
     }
 
     private fun showAddDialog() {
