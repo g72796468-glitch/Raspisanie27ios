@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="8dp"
+    android:padding="9dp"
     android:background="@drawable/bg_widget_ios27_glass">
 
     <LinearLayout
@@ -31,7 +31,7 @@
             android:gravity="center"
             android:text="5В · Понедельник"
             android:textColor="#F0EAFE"
-            android:textSize="14sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:maxLines="1"
             android:ellipsize="end" />
@@ -182,15 +182,15 @@
         <TextView
             android:id="@+id/widget_lesson_1"
             android:layout_width="match_parent"
-            android:layout_height="24dp"
+            android:layout_height="25dp"
             android:layout_marginBottom="2dp"
             android:gravity="center_vertical"
-            android:paddingStart="11dp"
-            android:paddingEnd="10dp"
+            android:paddingStart="9dp"
+            android:paddingEnd="8dp"
             android:background="@drawable/bg_widget_lesson_row"
             android:textColor="#D8D3EA"
-            android:textSize="11sp"
-            android:letterSpacing="0.01"
+            android:textSize="10sp"
+            android:letterSpacing="0.005"
             android:includeFontPadding="false"
             android:singleLine="true"
             android:ellipsize="end" />
