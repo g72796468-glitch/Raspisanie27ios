@@ -1470,7 +1470,7 @@ class MainActivity : Activity() {
                     if (selectedDay == dow) return@setOnClickListener
                     if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                             .getBoolean(KEY_HAPTICS, true)) {
-                        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        lessonHeader.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
                     selectedDay = dow
                     selectedDate = ScheduleData.dateForDay(dow)
