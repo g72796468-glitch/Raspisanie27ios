@@ -268,7 +268,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             progress = dayProgress.percent
 
             val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 7)
-            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true)
+            val options = manager.getAppWidgetOptions(appWidgetId)
+            val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+            val compactWidget = availableHeight in 1..299
+            val mediumWidget = availableHeight in 300..409
+            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
                 val hwKey = ScheduleData.homeworkKeyForDate(date, lesson.number)
@@ -299,10 +303,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     .replace(", ", "/")
                     .replace(" ", "")
                 val visual = WidgetLessonVisuals.resolve(lesson, active?.number, next?.number, isToday, now)
+                // Keep state recognition visual, not verbose: the row must leave room
+                // for the subject, time, room and homework on narrow launchers.
                 val badgePrefix = when (visual.state) {
-                    WidgetLessonVisuals.State.ACTIVE -> "● СЕЙЧАС · "
-                    WidgetLessonVisuals.State.NEXT -> "◆ СЛЕДУЮЩИЙ · "
-                    WidgetLessonVisuals.State.DONE -> "✓ ГОТОВО · "
+                    WidgetLessonVisuals.State.ACTIVE -> "● "
+                    WidgetLessonVisuals.State.NEXT -> "◆ "
+                    WidgetLessonVisuals.State.DONE -> "✓ "
                     WidgetLessonVisuals.State.UPCOMING -> ""
                 }
                 "${lesson.number} · $badgePrefix${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
@@ -331,16 +337,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_7
             )
 
-            val options = manager.getAppWidgetOptions(appWidgetId)
-            val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            // Three useful layouts: tiny widgets prioritize the next lessons, medium widgets
-            // keep the live status plus four rows, and tall widgets show the complete dashboard.
-            val compactWidget = availableHeight in 1..299
-            // The full dashboard needs room for its fixed header, hero, footer and
-            // action row in addition to seven 26dp lesson rows. Keep medium mode
-            // until the launcher reports enough height, otherwise the last rows clip.
-            val mediumWidget = availableHeight in 300..409
-            val visibleLessonCount = if (compactWidget) 2 else 7
+            // The two-column list keeps all seven lessons visible even in a short widget.
+            val visibleLessonCount = 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
