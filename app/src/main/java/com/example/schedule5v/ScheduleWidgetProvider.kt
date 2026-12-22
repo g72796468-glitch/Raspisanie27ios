@@ -242,13 +242,13 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     progress = 100
                 }
                 active != null -> {
-                    status = "СЕЙЧАС · УРОК №${active.number}"
+                    status = "СЕЙЧАС · ${active.subject}"
                     statusTime = "до ${ScheduleData.formatMinutes(active.endMin)}"
                     progress = (((now - active.startMin) * 100f) /
                         (active.endMin - active.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
                 }
                 next != null && isToday -> {
-                    status = "ДАЛЬШЕ · УРОК №${next.number}"
+                    status = "ДАЛЬШЕ · ${next.subject}"
                     val left = (next.startMin - now).coerceAtLeast(0)
                     statusTime = if (left >= 60) "через ${left / 60} ч ${left % 60} мин" else "через ${left} мин"
                     val previous = lessons.lastOrNull { it.endMin <= now }
