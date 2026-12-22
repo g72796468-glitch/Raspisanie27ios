@@ -157,6 +157,7 @@ object ReminderScheduler {
         val openIntent = Intent(context, MainActivity::class.java).apply {
             putExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, reminderDate.get(Calendar.DAY_OF_WEEK))
             putExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE, reminderDate.timeInMillis)
+            putExtra(ScheduleWidgetProvider.EXTRA_OPEN_LESSON_NUMBER, lessonNumber)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         val openApp = PendingIntent.getActivity(
