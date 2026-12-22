@@ -419,6 +419,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     } else {
                         setViewVisibility(viewId, android.view.View.VISIBLE)
                         setTextViewText(viewId, rowText)
+                        // Tapping any lesson opens the app on the exact date shown by the widget.
+                        setOnClickPendingIntent(viewId, openAppIntent(context, appWidgetId, day, date.timeInMillis))
                         val lesson = lessons.getOrNull(index)
                         if (lesson == null) {
                             val emptyBackground = if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
