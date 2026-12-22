@@ -60,14 +60,22 @@ jobs:
           name: schedule-5v-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
+      - name: Read app version
+        id: app-version
+        run: |
+          VERSION_CODE=$(sed -n 's/.*versionCode \([0-9][0-9]*\).*/\1/p' app/build.gradle | head -n1)
+          VERSION_NAME=$(sed -n 's/.*versionName "\([^"]*\)".*/\1/p' app/build.gradle | head -n1)
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+
       - name: Publish direct APK downloads
-        if: (github.ref == 'refs/heads/feature/5v-cinematic-overhaul' || github.ref == 'refs/heads/feature/e-diary-glass-motion') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/5v-cinematic-overhaul' || github.ref == 'refs/heads/feature/e-diary-glass-motion') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         uses: softprops/action-gh-release@v2
         with:
           tag_name: 5v-latest
           target_commitish: ${{ github.sha }}
           name: 5В — последняя сборка
-          body: Прямая загрузка APK для Android. Выбирай release APK для обычной установки; ZIP не нужен.
+          body: |\n            Version code: ${{ steps.app-version.outputs.code }}\n            Version name: ${{ steps.app-version.outputs.name }}\n\n            Прямая загрузка APK для Android. Выбирай release APK для обычной установки; ZIP не нужен.
           prerelease: true
           make_latest: false
           overwrite_files: true
