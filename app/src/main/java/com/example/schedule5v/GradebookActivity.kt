@@ -15,6 +15,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import org.json.JSONArray
+import org.json.JSONObject
 
 class GradebookActivity : Activity() {
     private val prefs by lazy { getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE) }
@@ -81,12 +83,57 @@ class GradebookActivity : Activity() {
     private fun subjects():List<String> = (Calendar.MONDAY..Calendar.FRIDAY).flatMap{ScheduleData.getLessonsForDay(it).map{l->l.subject}}.distinct()
     private fun loadGrades() {
         grades.clear()
-        prefs.getString("diary_local_grades_v1","").orEmpty().split("\n").filter{it.isNotBlank()}.forEach{
-            val p=it.split("\t"); if(p.size>=4) p[1].toIntOrNull()?.let{v->if(v in 2..5) grades.add(Grade(p[0],v,p[2],p.drop(3).joinToString("\t")))}
+        val seen = mutableSetOf<String>()
+        fun addIfNew(item: Grade) {
+            val key = listOf(item.subject.trim(), item.value.toString(), item.date, item.note).joinToString("\u001F")
+            if (seen.add(key)) grades.add(item)
+        }
+
+        // Read the original line-based store first so older records remain visible.
+        prefs.getString("diary_local_grades_v1", "").orEmpty()
+            .split("\n").filter { it.isNotBlank() }.forEach { line ->
+                val p = line.split("\t", limit = 4)
+                if (p.size >= 3) {
+                    val value = p[1].toIntOrNull()
+                    if (value != null && value in 2..5 && p[0].isNotBlank()) {
+                        addIfNew(Grade(p[0].trim(), value, p[2], p.getOrNull(3).orEmpty()))
+                    }
+                }
+            }
+
+        // Also read the structured diary store, which is used by ElectronicDiaryActivity.
+        val json = runCatching { JSONArray(prefs.getString("diary_grades_v1", "[]") ?: "[]") }
+            .getOrElse { JSONArray() }
+        val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale("ru"))
+        for (i in 0 until json.length()) {
+            val item = json.optJSONObject(i) ?: continue
+            val subject = item.optString("subject").trim()
+            val value = item.optInt("value")
+            val timestamp = item.optLong("date")
+            if (subject.isNotBlank() && value in 2..5 && timestamp > 0L) {
+                addIfNew(Grade(subject, value, dateFormat.format(Date(timestamp)), item.optString("note")))
+            }
         }
     }
     private fun saveGrades() {
-        prefs.edit().putString("diary_local_grades_v1",grades.joinToString("\n"){listOf(it.subject,it.value.toString(),it.date,it.note).joinToString("\t")}).apply()
+        val legacy = grades.joinToString("\n") {
+            listOf(it.subject, it.value.toString(), it.date, it.note).joinToString("\t")
+        }
+        val dateFormat = SimpleDateFormat("dd.MM.yyyy", Locale("ru")).apply { isLenient = false }
+        val structured = JSONArray()
+        grades.forEachIndexed { index, grade ->
+            val timestamp = runCatching { dateFormat.parse(grade.date)?.time }.getOrNull() ?: return@forEachIndexed
+            structured.put(JSONObject()
+                .put("id", System.currentTimeMillis() + index)
+                .put("subject", grade.subject)
+                .put("value", grade.value)
+                .put("date", timestamp)
+                .put("note", grade.note))
+        }
+        prefs.edit()
+            .putString("diary_local_grades_v1", legacy)
+            .putString("diary_grades_v1", structured.toString())
+            .apply()
     }
     private fun render() {
         list.removeAllViews()
