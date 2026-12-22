@@ -1676,7 +1676,7 @@ class MainActivity : Activity() {
             }
             // Tap the lesson header to reveal every saved assignment for this lesson.
             val homeworkHistoryEntries = prefs.all.keys.mapNotNull { storedKey ->
-                val match = Regex("^hw_(\\d{8})_\u0024{lesson.number}\u0024").matchEntire(storedKey) ?: return@mapNotNull null
+                val match = Regex("^hw_(\\d{8})_" + lesson.number + "$").matchEntire(storedKey) ?: return@mapNotNull null
                 val body = prefs.getString(storedKey, "").orEmpty().trim()
                 if (body.isBlank()) return@mapNotNull null
                 val parsed = runCatching { SimpleDateFormat("yyyyMMdd", Locale.US).parse(match.groupValues[1]) }.getOrNull()
