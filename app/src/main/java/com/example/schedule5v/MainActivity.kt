@@ -2414,11 +2414,7 @@ class MainActivity : Activity() {
             }
             val url = if (engine == "yandex") "https://yandex.ru/search/?text=${Uri.encode(query)}"
                 else "https://www.google.com/search?q=${Uri.encode(query)}"
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-            } catch (_: Exception) {
-                Toast.makeText(this, "Не удалось открыть браузер", Toast.LENGTH_SHORT).show()
-            }
+            showGdzResultsDialog(url, if (engine == "yandex") "Яндекс" else "Google")
         }
         val searchButtons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -2441,6 +2437,83 @@ class MainActivity : Activity() {
             .setView(ScrollView(this).apply { addView(content) })
             .setNegativeButton("Закрыть", null)
             .show()
+    }
+
+    private fun showGdzResultsDialog(searchUrl: String, engineName: String) {
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(6), dp(8), dp(4))
+            background = glassBox("#B5222042", "#C8101020", "#667F78B8", 18)
+        }
+        val webView = android.webkit.WebView(this).apply {
+            setBackgroundColor(Color.WHITE)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = true
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldOverrideUrlLoading(
+                    view: android.webkit.WebView?,
+                    request: android.webkit.WebResourceRequest?
+                ): Boolean {
+                    val scheme = request?.url?.scheme?.lowercase()
+                    return scheme != "https" && scheme != "http"
+                }
+            }
+            webChromeClient = android.webkit.WebChromeClient()
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun browserControl(label: String, action: () -> Unit): TextView =
+            TextView(this).apply {
+                text = label
+                gravity = Gravity.CENTER
+                textSize = 12f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
+                background = glassBox("#A83B397A", "#B9161C36", "#88C4B5FF", 14)
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    .apply { marginEnd = dp(5) }
+                setOnClickListener(action)
+                addPressAnimation(this)
+            }
+        controls.addView(browserControl("← Назад") { if (webView.canGoBack()) webView.goBack() })
+        controls.addView(browserControl("Вперёд") { if (webView.canGoForward()) webView.goForward() })
+        controls.addView(browserControl("↻") { webView.reload() })
+        page.addView(controls)
+        page.addView(webView)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("ГДЗ · $engineName")
+            .setView(page)
+            .setNegativeButton("Закрыть", null)
+            .create()
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == android.view.KeyEvent.KEYCODE_BACK &&
+                event.action == android.view.KeyEvent.ACTION_UP && webView.canGoBack()
+            ) {
+                webView.goBack()
+                true
+            } else false
+        }
+        dialog.setOnShowListener {
+            val width = (resources.displayMetrics.widthPixels - dp(20)).coerceAtLeast(dp(280))
+            val height = (resources.displayMetrics.heightPixels * 0.78f).toInt()
+            dialog.window?.setLayout(width, height)
+        }
+        dialog.setOnDismissListener {
+            webView.stopLoading()
+            webView.destroy()
+        }
+        dialog.show()
+        webView.loadUrl(searchUrl)
     }
 
     private fun showWeeklyStatsDialog() {
