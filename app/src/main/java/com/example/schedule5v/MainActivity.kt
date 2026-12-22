@@ -708,6 +708,9 @@ class MainActivity : Activity() {
                     addPressAnimation(this)
                 }
             bottomNav.addView(bottomItem("▦\nРасписание", true) { pageScroll.smoothScrollTo(0, 0) })
+            bottomNav.addView(bottomItem("▦\nКалендарь") {
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, CalendarActivity::class.java))
+            })
             bottomNav.addView(bottomItem("✦\nДЗ") {
                 UiMotion.open(this@MainActivity, Intent(this@MainActivity, HomeworkActivity::class.java))
             })
