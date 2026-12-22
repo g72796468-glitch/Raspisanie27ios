@@ -201,6 +201,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
+        private fun openCalendarIntent(context: Context, appWidgetId: Int): PendingIntent {
+            val intent = Intent(context, CalendarActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            return PendingIntent.getActivity(
+                context,
+                appWidgetId + 10000,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        }
+
         private fun updateSingleWidget(
             context: Context,
             manager: AppWidgetManager,
@@ -376,6 +388,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     setTextColor(R.id.widget_status_time, 0xFF34384D.toInt())
                     setTextColor(R.id.widget_footer, 0xFF51458A.toInt())
                     setTextColor(R.id.widget_today, accent)
+                    setTextColor(R.id.widget_calendar, accent)
                     setTextColor(R.id.widget_focus, 0xFFFFFFFF.toInt())
                     setTextColor(R.id.widget_open, 0xFFFFFFFF.toInt())
                     setInt(R.id.widget_prev, "setBackgroundResource", R.drawable.bg_widget_control_light)
@@ -383,6 +396,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     setInt(R.id.widget_lessons_count, "setBackgroundResource", R.drawable.bg_widget_control_light)
                     setInt(R.id.widget_hw_count, "setBackgroundResource", R.drawable.bg_widget_control_light)
                     setInt(R.id.widget_today, "setBackgroundResource", R.drawable.bg_widget_control_light)
+                    setInt(R.id.widget_calendar, "setBackgroundResource", R.drawable.bg_widget_control_light)
                     setInt(R.id.widget_focus, "setBackgroundResource", R.drawable.bg_widget_action_light)
                     setInt(R.id.widget_open, "setBackgroundResource", R.drawable.bg_widget_action_light)
                     setInt(R.id.widget_footer, "setBackgroundResource", R.drawable.bg_widget_footer_light)
@@ -460,6 +474,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setOnClickPendingIntent(R.id.widget_prev, broadcastIntent(context, appWidgetId, ACTION_PREVIOUS_DAY))
                 setOnClickPendingIntent(R.id.widget_next, broadcastIntent(context, appWidgetId, ACTION_NEXT_DAY))
                 setOnClickPendingIntent(R.id.widget_today, broadcastIntent(context, appWidgetId, ACTION_TODAY))
+                setOnClickPendingIntent(R.id.widget_calendar, openCalendarIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_focus, openFocusIntent(context, appWidgetId))
                 setOnClickPendingIntent(R.id.widget_open, openAppIntent(context, appWidgetId, day, date.timeInMillis))
                 setOnClickPendingIntent(R.id.widget_footer, openAppIntent(context, appWidgetId, day, date.timeInMillis))
