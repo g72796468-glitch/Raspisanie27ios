@@ -382,6 +382,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setTextColor(R.id.widget_status, accent)
                 setTextColor(R.id.widget_lessons_count, accent)
                 setTextColor(R.id.widget_hw_count, accent)
+                setTextColor(R.id.widget_calendar, accent)
                 if (widgetTheme == 7) {
                     setTextColor(R.id.widget_prev, accent)
                     setTextColor(R.id.widget_next, accent)
