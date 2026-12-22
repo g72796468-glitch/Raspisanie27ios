@@ -59,23 +59,17 @@ function searchGdz(){
  const book=$("gdzBook").value.trim();
  const task=$("gdzTask").value.trim();
  const results=$("gdzResults");
- if(!task){
-   results.innerHTML='<div class="empty">Сначала введи номер упражнения или страницы.</div>';
-   $("gdzTask").focus();
-   return;
- }
+ if(!task){results.innerHTML='<div class="empty">Сначала введи номер упражнения или страницы.</div>';$("gdzTask").focus();return;}
  const query=["ГДЗ 5 класс",subject,book,task,"решение"].filter(Boolean).join(" ");
- const enc=encodeURIComponent(query);
- const sources=[
-  {name:"ГДЗ.ру",hint:"Поиск только по gdz.ru",url:"https://yandex.ru/search/?text="+encodeURIComponent("site:gdz.ru "+query),icon:"✦"},
-  {name:"Решак",hint:"Поиск ответов на Reshak.ru",url:"https://yandex.ru/search/?text="+encodeURIComponent("site:reshak.ru "+query),icon:"✓"},
-  {name:"Яндекс",hint:"Общий поиск решений",url:"https://yandex.ru/search/?text="+enc,icon:"Я"},
-  {name:"Google",hint:"Дополнительные результаты",url:"https://www.google.com/search?q="+enc,icon:"G"},
-  {name:"Bing",hint:"Ещё один поисковик",url:"https://www.bing.com/search?q="+enc,icon:"B"}
- ];
- results.innerHTML='<div class="gdz-result-title">Выбери источник для поиска</div>'+sources.map(p=>'<a class="gdz-result" href="'+p.url+'" target="_blank" rel="noopener noreferrer"><span class="gdz-result-icon">'+p.icon+'</span><span><strong>'+p.name+'</strong><small>'+p.hint+'</small></span><span class="gdz-arrow">›</span></a>').join("")+'<p class="muted small">Запрос: '+esc(query)+'. Если ответ не найден, попробуй другой источник или уточни автора учебника.</p>';
+ const url="https://www.google.com/search?igu=1&q="+encodeURIComponent(query);
+ lastGdzUrl=url;
+ $("gdzOpenExternal").href=url;
+ $("gdzFrameHint").textContent="Поиск: "+query+". Если Google или сайт с ответом запрещает показ во встроенном окне, нажми «Открыть отдельно».";
+ $("gdzFrame").src=url;
+ $("gdzEmbedded").hidden=false;
+ results.innerHTML='<div class="empty">Результаты открыты ниже, прямо внутри приложения.</div>';
 }
-
+$("gdzBackBtn").onclick=()=>{$("gdzEmbedded").hidden=true;$("gdzFrame").src="about:blank";};
 $("gdzSearchBtn").onclick=searchGdz;$("gdzTask").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();searchGdz()}};
 
 function downloadBackup(){const payload={app:"5V",version:1,exportedAt:new Date().toISOString(),schedule,homework,settings};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="5v-backup-"+key(new Date())+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);$("backupStatus").textContent="Резервная копия подготовлена."}
