@@ -51,10 +51,10 @@ class CalendarActivity : Activity() {
             layoutParams=LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(10)}
         }
         val monthRow=LinearLayout(this).apply{gravity=Gravity.CENTER_VERTICAL}
-        monthRow.addView(Button(this).apply{text="‹";setTextColor(ink);background=panel(12);setOnClickListener{month.add(Calendar.MONTH,-1);renderCalendar()}},LinearLayout.LayoutParams(dp(46),dp(42)))
+        monthRow.addView(Button(this).apply{text="‹";setTextColor(ink);background=panel(12);setOnClickListener{moveMonth(-1)}},LinearLayout.LayoutParams(dp(46),dp(42)))
         monthTitle=label("",16f,ink,true).apply{gravity=Gravity.CENTER}
         monthRow.addView(monthTitle,LinearLayout.LayoutParams(0,-2,1f))
-        monthRow.addView(Button(this).apply{text="›";setTextColor(ink);background=panel(12);setOnClickListener{month.add(Calendar.MONTH,1);renderCalendar()}},LinearLayout.LayoutParams(dp(46),dp(42)))
+        monthRow.addView(Button(this).apply{text="›";setTextColor(ink);background=panel(12);setOnClickListener{moveMonth(1)}},LinearLayout.LayoutParams(dp(46),dp(42)))
         monthCard.addView(monthRow)
         val weekdays=GridLayout(this).apply{columnCount=7}
         listOf("ПН","ВТ","СР","ЧТ","ПТ","СБ","ВС").forEach { day ->
@@ -69,7 +69,7 @@ class CalendarActivity : Activity() {
         }
         summary.addView(label("ВЫБРАННЫЙ ДЕНЬ",9f,muted,true))
         details=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        summary.addView(details);root.addView(summary)
+        summary.addView(details,LinearLayout.LayoutParams(-1,0,1f));root.addView(summary)
         root.addView(Button(this).apply {
             text="＋  Добавить домашнее задание";setTextColor(Color.WHITE)
             background=GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,intArrayOf(0xFF7956E8.toInt(),0xFFB05BCE.toInt())).apply{cornerRadius=dp(15).toFloat()}
@@ -81,6 +81,13 @@ class CalendarActivity : Activity() {
     }
 
     override fun onResume(){super.onResume();if(::grid.isInitialized)renderCalendar()}
+    private fun moveMonth(delta:Int){
+        month.add(Calendar.MONTH,delta)
+        val day=selected.get(Calendar.DAY_OF_MONTH).coerceAtMost(month.getActualMaximum(Calendar.DAY_OF_MONTH))
+        selected.set(month.get(Calendar.YEAR),month.get(Calendar.MONTH),day)
+        renderCalendar()
+    }
+
     private fun sameDay(a:Calendar,b:Calendar)=a.get(Calendar.YEAR)==b.get(Calendar.YEAR)&&a.get(Calendar.DAY_OF_YEAR)==b.get(Calendar.DAY_OF_YEAR)
     private fun homeworkCount(date:Calendar):Int=ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).count{
         prefs.getString(ScheduleData.homeworkKeyForDate(date,it.number),"").orEmpty().isNotBlank()
@@ -89,7 +96,7 @@ class CalendarActivity : Activity() {
     private fun renderCalendar(){
         monthTitle.text=SimpleDateFormat("LLLL yyyy",Locale("ru")).format(month.time).replaceFirstChar{it.uppercase(Locale("ru"))}
         grid.removeAllViews()
-        val offset=(month.get(Calendar.DAY_OF_WEEK)+4)%7
+        val offset=(month.get(Calendar.DAY_OF_WEEK)+5)%7
         repeat(offset){grid.addView(View(this),GridLayout.LayoutParams().apply{width=0;height=dp(55);columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f)})}
         for(day in 1..month.getActualMaximum(Calendar.DAY_OF_MONTH)){
             val date=(month.clone() as Calendar).apply{set(Calendar.DAY_OF_MONTH,day)}
@@ -143,17 +150,20 @@ class CalendarActivity : Activity() {
         val subject=Spinner(this).apply{adapter=ArrayAdapter(this@CalendarActivity,android.R.layout.simple_spinner_dropdown_item,lessons.map{it.number.toString()+". "+it.subject})}
         val input=EditText(this).apply{hint="Что задали?";minLines=3;gravity=Gravity.TOP}
         content.addView(label("Урок",12f,muted,true));content.addView(subject);content.addView(input)
-        AlertDialog.Builder(this).setTitle("Новое домашнее задание").setView(content).setNegativeButton("Отмена",null)
-            .setPositiveButton("Сохранить"){_,_->
+        val dialog=AlertDialog.Builder(this).setTitle("Новое домашнее задание").setView(content)
+            .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val body=input.text.toString().trim()
-                if(body.isBlank())Toast.makeText(this,"Введи задание",Toast.LENGTH_SHORT).show()
-                else{
-                    val lesson=lessons[subject.selectedItemPosition.coerceIn(lessons.indices)]
-                    val key=ScheduleData.homeworkKeyForDate(selected,lesson.number)
-                    prefs.edit().putString(key,body).putBoolean(key+"_done",false).apply()
-                    ScheduleWidgetProvider.refreshAll(this);renderCalendar()
-                    Toast.makeText(this,"ДЗ сохранено в календаре и расписании",Toast.LENGTH_SHORT).show()
-                }
-            }.show()
+                if(body.isBlank()){input.error="Введи задание";return@setOnClickListener}
+                val lesson=lessons[subject.selectedItemPosition.coerceIn(lessons.indices)]
+                val key=ScheduleData.homeworkKeyForDate(selected,lesson.number)
+                prefs.edit().putString(key,body).apply()
+                ScheduleWidgetProvider.refreshAll(this);renderCalendar()
+                Toast.makeText(this,"ДЗ сохранено в календаре и расписании",Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
     }
 }
