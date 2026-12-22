@@ -18,6 +18,7 @@
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <activity android:name=".ClassHubActivity" android:exported="false" />
+        <activity android:name=".CalendarActivity" android:exported="false" />
         <activity android:name=".HomeworkActivity" android:exported="false" />
         <activity android:name=".GradebookActivity" android:exported="false" />
         <activity android:name=".ElectronicDiaryActivity" android:exported="false" />
