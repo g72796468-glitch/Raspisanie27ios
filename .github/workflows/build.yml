@@ -2,14 +2,16 @@ name: Build Schedule 5V APK
 
 on:
   push:
-    branches: [ "main", "feature/date-based-homework" ]
+    branches: [ "main", "feature/date-based-homework", "feature/5v-cinematic-overhaul", "feature/e-diary-glass-motion" ]
   pull_request:
-    branches: [ "main" ]
+    branches: [ "main", "feature/e-diary-glass-motion" ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -37,6 +39,9 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/schedule5v.jks" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
+      - name: Run unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
       - name: Build Debug APK
         run: gradle :app:assembleDebug --stacktrace
 
@@ -54,3 +59,18 @@ jobs:
         with:
           name: schedule-5v-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish direct APK downloads
+        if: (github.ref == 'refs/heads/feature/5v-cinematic-overhaul' || github.ref == 'refs/heads/feature/e-diary-glass-motion') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: 5v-latest
+          target_commitish: ${{ github.sha }}
+          name: 5В — последняя сборка
+          body: Прямая загрузка APK для Android. Выбирай release APK для обычной установки; ZIP не нужен.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/debug/*.apk
