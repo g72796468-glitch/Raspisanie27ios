@@ -44,7 +44,7 @@ class CalendarActivity : Activity() {
         }
         val header=LinearLayout(this).apply { gravity=Gravity.CENTER_VERTICAL; background=panel(22); setPadding(dp(14),dp(12),dp(14),dp(12)) }
         header.addView(label("▦  Календарь",19f,ink,true),LinearLayout.LayoutParams(0,-2,1f))
-        header.addView(Button(this).apply { text="‹ Назад"; setTextColor(ink); background=panel(12); setOnClickListener{finish()} })
+        header.addView(Button(this).apply { text="‹ Назад"; setTextColor(ink); background=panel(12); setOnClickListener{UiMotion.close(this@CalendarActivity)} })
         root.addView(header)
         val monthCard=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL; background=panel(22); setPadding(dp(12),dp(12),dp(12),dp(12))
@@ -77,7 +77,10 @@ class CalendarActivity : Activity() {
             setOnClickListener{addHomework()}
         })
         root.background=AppBackdrop.create(this,light,root.background)
-        setContentView(root);renderCalendar()
+        setContentView(root)
+        UiMotion.cascade(root, 25L, 55L)
+        UiMotion.installPressFeedback(root, prefs.getBoolean(MainActivity.KEY_HAPTICS, true))
+        renderCalendar()
     }
 
     override fun onResume(){super.onResume();if(::grid.isInitialized)renderCalendar()}
@@ -115,6 +118,8 @@ class CalendarActivity : Activity() {
                 setOnClickListener{selected=date.clone() as Calendar;renderCalendar()}
             }
             grid.addView(cell,GridLayout.LayoutParams().apply{width=0;height=dp(55);columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);setMargins(dp(2),dp(2),dp(2),dp(2))})
+            UiMotion.press(cell, prefs.getBoolean(MainActivity.KEY_HAPTICS, true))
+            UiMotion.enter(cell, 12L + (day - 1) * 7L, 5, 280L)
         }
         renderSelectedDay()
     }
@@ -127,7 +132,7 @@ class CalendarActivity : Activity() {
         if(lessons.isEmpty()){details.addView(label("На этот день уроков по расписанию нет.",12f,muted));return}
         val scroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false}
         val rows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
-        lessons.forEach{lesson->
+        lessons.forEachIndexed{index, lesson->
             val key=ScheduleData.homeworkKeyForDate(selected,lesson.number);val homework=prefs.getString(key,"").orEmpty()
             val row=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=panel(13);setPadding(dp(10),dp(8),dp(10),dp(8));layoutParams=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(5)}}
             row.addView(label(lesson.number.toString()+". "+lesson.subject+" · "+lesson.timeLabel,12f,ink,true))
@@ -139,6 +144,7 @@ class CalendarActivity : Activity() {
                 })
             }else row.addView(label("Домашнее задание не записано",10f,muted))
             rows.addView(row)
+            UiMotion.enter(row, index * 42L, 7, 320L)
         }
         scroll.addView(rows);details.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
     }
