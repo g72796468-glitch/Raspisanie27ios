@@ -299,10 +299,12 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     .replace(", ", "/")
                     .replace(" ", "")
                 val visual = WidgetLessonVisuals.resolve(lesson, active?.number, next?.number, isToday, now)
+                // Keep state recognition visual, not verbose: the row must leave room
+                // for the subject, time, room and homework on narrow launchers.
                 val badgePrefix = when (visual.state) {
-                    WidgetLessonVisuals.State.ACTIVE -> "● СЕЙЧАС · "
-                    WidgetLessonVisuals.State.NEXT -> "◆ СЛЕДУЮЩИЙ · "
-                    WidgetLessonVisuals.State.DONE -> "✓ ГОТОВО · "
+                    WidgetLessonVisuals.State.ACTIVE -> "● "
+                    WidgetLessonVisuals.State.NEXT -> "◆ "
+                    WidgetLessonVisuals.State.DONE -> "✓ "
                     WidgetLessonVisuals.State.UPCOMING -> ""
                 }
                 "${lesson.number} · $badgePrefix${ScheduleData.subjectEmoji(lesson.subject)} $compactSubject  ${lesson.timeLabel}" +
