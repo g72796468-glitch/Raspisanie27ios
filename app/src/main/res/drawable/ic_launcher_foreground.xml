@@ -5,43 +5,62 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Kept inside the adaptive-icon safe zone; the background is supplied separately. -->
+    <!-- Premium glass medallion, kept within the adaptive icon safe zone. -->
     <group android:scaleX="0.78" android:scaleY="0.78"
         android:pivotX="54" android:pivotY="54">
+        <path
+            android:fillColor="#392C68"
+            android:strokeColor="#8B7AD1"
+            android:strokeWidth="1.4"
+            android:pathData="M54,11 C78,11 97,30 97,54 C97,78 78,97 54,97 C30,97 11,78 11,54 C11,30 30,11 54,11 Z" />
+        <path
+            android:fillColor="#202044"
+            android:strokeColor="#AFA0F3"
+            android:strokeAlpha="0.65"
+            android:strokeWidth="1"
+            android:pathData="M54,17 C75,17 91,33 91,54 C91,75 75,91 54,91 C33,91 17,75 17,54 C17,33 33,17 54,17 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#D8CEFF"
+            android:strokeAlpha="0.52"
+            android:strokeWidth="1.2"
+            android:pathData="M25,39 C31,25 43,19 56,19" />
 
-        <!-- A compact graduation cap, the only decorative element. -->
+        <!-- Graduation cap with a clear, compact silhouette. -->
         <path
-            android:fillColor="#30245A"
+            android:fillColor="#17162F"
             android:strokeColor="#E7DDFF"
-            android:strokeWidth="1.7"
-            android:pathData="M26,29 L54,18 L82,29 L54,40 Z" />
+            android:strokeWidth="1.6"
+            android:pathData="M26,31 L54,20 L82,31 L54,42 Z" />
         <path
-            android:fillColor="#8066E8"
-            android:pathData="M36,33 L54,40 L72,33 L71,40 Q54,49 37,40 Z" />
+            android:fillColor="#9278F0"
+            android:pathData="M36,35 L54,42 L72,35 L71,42 Q54,51 37,42 Z" />
         <path
             android:fillColor="#E7DDFF"
-            android:pathData="M80,30 L83,31 L82,42 L79,42 Z" />
+            android:pathData="M80,32 L83,33 L82,44 L79,44 Z" />
         <path
-            android:fillColor="#B69CFF"
-            android:pathData="M80.5,40.5 L84,44 L80.5,47.5 L77,44 Z" />
+            android:fillColor="#C5B4FF"
+            android:pathData="M80.5,42.5 L84,46 L80.5,49.5 L77,46 Z" />
 
-        <!-- 5В monogram: strong silhouette that remains legible at launcher size. -->
+        <!-- 5В monogram. -->
         <path
-            android:fillColor="#F4F0FF"
-            android:pathData="M22,51 L51,51 L51,59 L30,59 L29,67
-                Q35,63 42,63 Q55,63 55,75 Q55,88 40,88
-                Q29,88 22,81 L28,74 Q33,80 40,80
-                Q47,80 47,75 Q47,70 40,70
-                Q34,70 29,75 L22,72 Z" />
-
+            android:fillColor="#FFFFFF"
+            android:pathData="M22,53 L51,53 L51,61 L30,61 L29,68
+                Q35,64 42,64 Q55,64 55,76 Q55,89 40,89
+                Q29,89 22,82 L28,75 Q33,81 40,81
+                Q47,81 47,76 Q47,71 40,71
+                Q34,71 29,76 L22,73 Z" />
         <path
-            android:fillColor="#B69CFF"
-            android:pathData="M59,51 L74,51
-                Q88,51 88,61 Q88,67 83,70
-                Q90,73 90,80 Q90,89 76,89 L59,89 Z
-                M68,59 L68,67 L74,67
-                Q80,67 80,63 Q80,59 74,59 Z
-                M68,74 L68,81 L76,81
-                Q82,81 82,77.5 Q82,74 76,74 Z" />
+            android:fillColor="#C7B5FF"
+            android:pathData="M59,53 L74,53
+                Q88,53 88,63 Q88,69 83,72
+                Q90,75 90,82 Q90,91 76,91 L59,91 Z
+                M68,61 L68,69 L74,69
+                Q80,69 80,65 Q80,61 74,61 Z
+                M68,76 L68,83 L76,83
+                Q82,83 82,79.5 Q82,76 76,76 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M84,18 L86,23 L91,25 L86,27 L84,32 L82,27 L77,25 L82,23 Z" />
     </group>
 </vector>

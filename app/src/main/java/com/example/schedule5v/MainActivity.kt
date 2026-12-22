@@ -752,6 +752,8 @@ class MainActivity : Activity() {
             })
             screenRoot.addView(bottomNav)
             setContentView(screenRoot)
+            // Give the floating glass dock the same spring motion language as the cards.
+            UiMotion.enter(bottomNav, 180L, 10, 460L)
             applySystemBarTheme()
             applyThemeToViewTree(root)
             startAmbientAnimation(screenRoot)
