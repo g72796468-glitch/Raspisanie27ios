@@ -1674,7 +1674,89 @@ class MainActivity : Activity() {
                     setPadding(dp(8), dp(6), dp(8), dp(6))
                 })
             }
+            // Tap the lesson header to reveal every saved assignment for this lesson.
+            val homeworkHistoryEntries = prefs.all.keys.mapNotNull { storedKey ->
+                val match = Regex("^hw_(\\d{8})_\u0024{lesson.number}\u0024").matchEntire(storedKey) ?: return@mapNotNull null
+                val body = prefs.getString(storedKey, "").orEmpty().trim()
+                if (body.isBlank()) return@mapNotNull null
+                val parsed = runCatching { SimpleDateFormat("yyyyMMdd", Locale.US).parse(match.groupValues[1]) }.getOrNull()
+                    ?: return@mapNotNull null
+                val date = Calendar.getInstance().apply { time = parsed }
+                Triple(date, storedKey, body)
+            }.sortedByDescending { it.first.timeInMillis }
+
+            val homeworkHistory = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = View.GONE
+                alpha = 0f
+                background = glassBox("#77302B50", "#77100F20", "#667F72B8", 16)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(10) }
+            }
+            if (homeworkHistoryEntries.isEmpty()) {
+                homeworkHistory.addView(TextView(this).apply {
+                    text = "Пока нет сохранённых заданий по этому уроку."
+                    setTextColor(Color.parseColor("#D4C9F5"))
+                    textSize = 12f
+                    setPadding(dp(4), dp(5), dp(4), dp(5))
+                })
+            } else {
+                homeworkHistoryEntries.forEachIndexed { index, entry ->
+                    val (assignmentDate, assignmentKey, assignmentBody) = entry
+                    val isDone = prefs.getBoolean("${assignmentKey}_done", false)
+                    homeworkHistory.addView(LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(7), dp(7), dp(7), dp(7))
+                        background = glassBox(
+                            if (isDone) "#443C8066" else "#443C3475",
+                            "#4417132D", "#557F78B8", 12
+                        )
+                        addView(TextView(this@MainActivity).apply {
+                            text = "${ScheduleData.dateLabelForDate(assignmentDate)}  ·  ${if (isDone) "✓ Выполнено" else "○ Не выполнено"}"
+                            setTextColor(if (isDone) Color.parseColor("#A8E6C1") else Color.parseColor("#D8CCFF"))
+                            textSize = 11f
+                            setTypeface(typeface, Typeface.BOLD)
+                        })
+                        addView(TextView(this@MainActivity).apply {
+                            text = assignmentBody
+                            setTextColor(Color.parseColor("#F0EAFE"))
+                            textSize = 13f
+                            setPadding(0, dp(4), 0, 0)
+                        })
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { if (index > 0) topMargin = dp(6) }
+                    })
+                }
+            }
+            val homeworkExpandHint = TextView(this).apply {
+                text = "⌄  Все ДЗ по этому уроку · ${homeworkHistoryEntries.size}"
+                gravity = Gravity.CENTER
+                setTextColor(Color.parseColor("#CDBFFF"))
+                textSize = 11f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(8), dp(7), dp(8), dp(7))
+                background = glassBox("#553C3475", "#5517132D", "#557F78B8", 11)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            lessonHeader.setOnClickListener {
+                val opening = homeworkHistory.visibility != View.VISIBLE
+                animateExpand(homeworkHistory, opening)
+                homeworkExpandHint.text = if (opening) "⌃  Свернуть домашние задания" else "⌄  Все ДЗ по этому уроку · ${homeworkHistoryEntries.size}"
+                lessonHeader.animate().scaleX(if (opening) 1.005f else 1f).scaleY(if (opening) 1.005f else 1f)
+                    .setDuration(180L).start()
+                if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HAPTICS, true)) {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                }
+            }
             card.addView(lessonHeader)
+            card.addView(homeworkExpandHint)
+            card.addView(homeworkHistory)
 
             // Put the actual assignment immediately under the subject/time header,
             // not inside the expandable editor area, so it is always visible on the lesson card.
