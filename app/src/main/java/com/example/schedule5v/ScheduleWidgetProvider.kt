@@ -82,6 +82,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         const val EXTRA_CYCLE_DAY = "com.example.schedule5v.EXTRA_CYCLE_DAY"
         const val EXTRA_OPEN_DAY = "com.example.schedule5v.EXTRA_OPEN_DAY"
         const val EXTRA_OPEN_DATE = "com.example.schedule5v.EXTRA_OPEN_DATE"
+        const val EXTRA_OPEN_LESSON_NUMBER = "com.example.schedule5v.EXTRA_OPEN_LESSON_NUMBER"
         const val ACTION_NEXT_DAY = "com.example.schedule5v.WIDGET_NEXT_DAY"
         const val ACTION_PREVIOUS_DAY = "com.example.schedule5v.WIDGET_PREVIOUS_DAY"
         const val ACTION_TODAY = "com.example.schedule5v.WIDGET_TODAY"
@@ -174,15 +175,16 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             )
         }
 
-        private fun openAppIntent(context: Context, appWidgetId: Int, day: Int, dateMillis: Long): PendingIntent {
+        private fun openAppIntent(context: Context, appWidgetId: Int, day: Int, dateMillis: Long, lessonNumber: Int? = null): PendingIntent {
             val intent = Intent(context, MainActivity::class.java).apply {
                 putExtra(EXTRA_OPEN_DAY, day)
                 putExtra(EXTRA_OPEN_DATE, dateMillis)
+                lessonNumber?.let { putExtra(EXTRA_OPEN_LESSON_NUMBER, it) }
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }
             return PendingIntent.getActivity(
                 context,
-                appWidgetId + 8000,
+                appWidgetId * 100 + 8000 + (lessonNumber ?: 0),
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -420,7 +422,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         setViewVisibility(viewId, android.view.View.VISIBLE)
                         setTextViewText(viewId, rowText)
                         // Tapping any lesson opens the app on the exact date shown by the widget.
-                        setOnClickPendingIntent(viewId, openAppIntent(context, appWidgetId, day, date.timeInMillis))
+                        setOnClickPendingIntent(viewId, openAppIntent(context, appWidgetId, day, date.timeInMillis, lessons.getOrNull(index)?.number))
                         val lesson = lessons.getOrNull(index)
                         if (lesson == null) {
                             val emptyBackground = if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
