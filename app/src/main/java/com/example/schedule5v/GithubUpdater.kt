@@ -18,7 +18,7 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 object GithubUpdater {
-    private const val RELEASE_API = "https://api.github.com/repos/g72796468-glitch/Raspisanie27ios/releases/latest"
+    private const val RELEASE_API = "https://api.github.com/repos/g72796468-glitch/Raspisanie27ios/releases/tags/5v-latest"
     private const val ACTION_INSTALL_STATUS = "com.example.schedule5v.INSTALL_STATUS"
     private val executor = Executors.newSingleThreadExecutor()
 
@@ -55,18 +55,31 @@ object GithubUpdater {
                     ?: apkAssets.firstOrNull()
                 val apkName = selectedAsset?.first
                 val apkUrl = selectedAsset?.second
-                val current = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-                val available = tag.removePrefix("v").removePrefix("V")
-                val newer = compareVersions(available, current) > 0
+                val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+                val current = packageInfo.versionName.orEmpty()
+                val currentCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    packageInfo.longVersionCode
+                } else {
+                    @Suppress("DEPRECATION")
+                    packageInfo.versionCode.toLong()
+                }
+                val releaseBody = release.optString("body")
+                val availableCode = Regex("(?im)^Version code:\\s*(\\d+)\\s*$")
+                    .find(releaseBody)?.groupValues?.get(1)?.toLongOrNull()
+                val availableName = Regex("(?im)^Version name:\\s*(\\S+)\\s*$")
+                    .find(releaseBody)?.groupValues?.get(1)
+                val available = availableName ?: tag.removePrefix("v").removePrefix("V")
+                val newer = if (availableCode != null) availableCode > currentCode
+                    else compareVersions(available, current) > 0
                 android.os.Handler(context.mainLooper).post {
                     if (apkUrl.isNullOrBlank()) {
                         Toast.makeText(context, "В последнем релизе пока нет APK-файла", Toast.LENGTH_LONG).show()
                     } else if (!newer) {
-                        Toast.makeText(context, "Установлена последняя версия · $current", Toast.LENGTH_LONG).show()
+                        Toast.makeText(context, "Установлена последняя версия · $current ($currentCode)", Toast.LENGTH_LONG).show()
                     } else {
                         AlertDialog.Builder(context)
                             .setTitle("Доступно обновление $available")
-                            .setMessage(release.optString("body").ifBlank { "Новая версия Schedule 5V готова." })
+                            .setMessage(releaseBody.lineSequence().filterNot { it.startsWith("Version code:", true) || it.startsWith("Version name:", true) }.joinToString("\n").trim().ifBlank { "Новая версия Schedule 5V готова." })
                             .setNegativeButton("Позже", null)
                             .setPositiveButton("Скачать и установить") { _, _ ->
                                 downloadAndInstall(context, apkUrl!!, apkName ?: "schedule5v.apk")

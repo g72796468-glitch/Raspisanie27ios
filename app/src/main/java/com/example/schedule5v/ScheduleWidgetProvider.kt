@@ -328,11 +328,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             // action row in addition to seven 26dp lesson rows. Keep medium mode
             // until the launcher reports enough height, otherwise the last rows clip.
             val mediumWidget = availableHeight in 300..409
-            val visibleLessonCount = when {
-                compactWidget -> 2
-                mediumWidget -> 4
-                else -> 7
-            }
+            val visibleLessonCount = if (compactWidget) 2 else 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
@@ -340,7 +336,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_footer, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_hero, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                // Medium widgets prioritize the complete timetable: hide the live hero so all seven
+                // lesson rows fit instead of silently truncating the day to four lessons.
+                setViewVisibility(R.id.widget_hero, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
