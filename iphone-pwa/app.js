@@ -48,6 +48,7 @@ $("addHomeworkBtn").onclick=openHomework;$("homeworkForm").onsubmit=e=>{if(e.sub
 /* Academic planner: grades and school calendar */
 let grades=load("s5v_grades",[]),schoolEvents=load("s5v_events",[]);
 function saveAcademic(){put("s5v_grades",grades);put("s5v_events",schoolEvents)}
+$("gradeSubject").innerHTML=subjects().map(s=>'<option>'+esc(s)+'</option>').join("");
 function renderGrades(){
  const list=$("gradeList"),avg=$("gradeAverage"),count=$("gradeCount"),subject=$("gradeSubjectFilter")?.value||"all";
  const filtered=grades.filter(x=>subject==="all"||x.subject===subject).sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
@@ -68,6 +69,7 @@ function renderCalendar(){
  document.querySelectorAll("[data-event-delete]").forEach(b=>b.onclick=()=>{schoolEvents=schoolEvents.filter(x=>x.id!==b.dataset.eventDelete);saveAcademic();renderCalendar()});
 }
 $("eventFilterDate").onchange=renderCalendar;
+$("eventShowAllBtn").onclick=()=>{$("eventFilterDate").value="";renderCalendar()};
 $("eventAddBtn").onclick=()=>{const title=$("eventTitle").value.trim(),date=$("eventDate").value;if(!title||!date){alert("Укажи название события и дату.");return;}schoolEvents.push({id:crypto.randomUUID?.()||String(Date.now()),title,date,createdAt:Date.now()});saveAcademic();$("eventTitle").value="";$("eventDate").value=date;renderCalendar()};
 $("gradeDate").value=key(new Date());$("eventDate").value=key(new Date());
 renderGrades();renderCalendar();
