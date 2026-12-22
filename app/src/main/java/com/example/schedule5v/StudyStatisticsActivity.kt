@@ -58,6 +58,8 @@ class StudyStatisticsActivity : Activity() {
         contentRoot=content;scroll.addView(content);root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
         root.background=AppBackdrop.create(this,light,root.background)
         setContentView(root)
+        UiMotion.cascade(root, 25L, 55L)
+        UiMotion.installPressFeedback(root)
         render(content)
     }
 

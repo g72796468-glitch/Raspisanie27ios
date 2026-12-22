@@ -92,6 +92,8 @@ class ClassHubActivity : Activity() {
         })
         root = page
         setContentView(page)
+        UiMotion.cascade(page, 25L, 50L)
+        UiMotion.installPressFeedback(page)
         window.statusBarColor = Color.rgb(9, 10, 22)
         window.navigationBarColor = Color.rgb(9, 10, 22)
     }
