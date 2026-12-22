@@ -52,6 +52,8 @@ function renderEditor(){$("editLessons").innerHTML=editBuffer.map((x,i)=>`<div c
 $("editDayBtn").onclick=openEditor;$("addLessonBtn").onclick=()=>{if(editBuffer.length>=7)return alert("В день можно добавить максимум 7 уроков.");editBuffer.push(["",""]);renderEditor()};$("saveScheduleBtn").onclick=e=>{e.preventDefault();let clean=editBuffer.map(x=>[x[0].trim(),x[1].trim()]).filter(x=>x[0]);if(clean.length>7)return; schedule[selectedDay]=clean;saveAll();$("editDialog").close();render()};
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{let g=b.dataset.tab==="gdz";$("scheduleView").hidden=g;$("gdzView").hidden=!g;document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b))});
 $("gdzSubject").innerHTML=subjects().map(s=>`<option>${esc(s)}</option>`).join("");let lastGdzUrl="";
+const gdzBookPresets={"english-vaulina":{subject:"Английский язык",book:"Ваулина Ю. Е. и др., Английский язык, 5 класс"},"history-medinsky":{subject:"История",book:"Мединский В. Р., Чубарьян А. О., История Древнего мира, 5 класс"}};
+$("gdzBookPreset").onchange=()=>{const preset=gdzBookPresets[$("gdzBookPreset").value];if(!preset)return;$("gdzBook").value=preset.book;const option=[...$("gdzSubject").options].find(o=>o.textContent.toLocaleLowerCase("ru").includes(preset.subject.toLocaleLowerCase("ru")));if(option)$("gdzSubject").value=option.value;};
 function searchGdz(){
  const subject=$("gdzSubject").value.trim();
  const book=$("gdzBook").value.trim();
