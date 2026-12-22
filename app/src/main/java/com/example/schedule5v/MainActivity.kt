@@ -2482,7 +2482,7 @@ class MainActivity : Activity() {
                 setPadding(dp(11), dp(9), dp(11), dp(9))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { marginEnd = dp(5) }
-                setOnClickListener(action)
+                setOnClickListener { action() }
                 addPressAnimation(this)
             }
         controls.addView(browserControl("← Назад") { if (webView.canGoBack()) webView.goBack() })
