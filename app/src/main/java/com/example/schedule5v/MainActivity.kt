@@ -2756,6 +2756,15 @@ class MainActivity : Activity() {
             }
         })
 
+        section("АНАЛИТИКА")
+        content.addView(Button(this).apply {
+            text = "▥  Статистика учёбы"
+            textSize = 14f
+            setOnClickListener {
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, StudyStatisticsActivity::class.java))
+            }
+        })
+
         section("ПЛАНИРОВАНИЕ")
         content.addView(Button(this).apply {
             text = "📚  Контрольные и важные даты"
