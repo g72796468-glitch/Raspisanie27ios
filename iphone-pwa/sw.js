@@ -1,4 +1,4 @@
-const CACHE="schedule-5v-pwa-v8";
+const CACHE="schedule-5v-pwa-v9";
 const FILES=["./","./index.html","./styles.css","./app.js","./manifest.webmanifest","./icon.svg"];
 const APP_SHELL=/\/(?:$|index\.html|app\.js|styles\.css|manifest\.webmanifest)$/;
 self.addEventListener("install",event=>{
