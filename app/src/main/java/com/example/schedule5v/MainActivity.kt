@@ -1470,7 +1470,7 @@ class MainActivity : Activity() {
                     if (selectedDay == dow) return@setOnClickListener
                     if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
                             .getBoolean(KEY_HAPTICS, true)) {
-                        lessonHeader.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     }
                     selectedDay = dow
                     selectedDate = ScheduleData.dateForDay(dow)
@@ -1751,7 +1751,7 @@ class MainActivity : Activity() {
                 lessonHeader.animate().scaleX(if (opening) 1.005f else 1f).scaleY(if (opening) 1.005f else 1f)
                     .setDuration(180L).start()
                 if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HAPTICS, true)) {
-                    performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                    lessonHeader.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             }
             card.addView(lessonHeader)
