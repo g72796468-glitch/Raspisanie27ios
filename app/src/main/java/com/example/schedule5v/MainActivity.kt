@@ -50,6 +50,7 @@ class MainActivity : Activity() {
 
     private var selectedDay = Calendar.MONDAY
     private var selectedDate: Calendar = Calendar.getInstance()
+    private var pendingWidgetLessonNumber: Int? = null
     private var dayTabsRow: LinearLayout? = null
     private var lessonsContainer: LinearLayout? = null
     private var departureBtn: Button? = null
@@ -139,6 +140,8 @@ class MainActivity : Activity() {
                     ScheduleData.dateForNextOccurrence(selectedDay)
                 }
             }
+            pendingWidgetLessonNumber = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_LESSON_NUMBER, -1)
+                .takeIf { it > 0 }
 
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -914,6 +917,7 @@ class MainActivity : Activity() {
             handler.postDelayed({ if (!isFinishing) showFocusTimerDialog() }, 350L)
         }
         if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY)) {
+            pendingWidgetLessonNumber = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_LESSON_NUMBER, -1).takeIf { it > 0 }
             val requestedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, selectedDay)
             if (requestedDay in days) {
                 selectedDay = requestedDay
@@ -1510,6 +1514,8 @@ class MainActivity : Activity() {
         motionTargets.clear()
         container.removeAllViews()
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+        val widgetLessonToExpand = pendingWidgetLessonNumber
+        pendingWidgetLessonNumber = null
         dayTitleTv?.text = "${ScheduleData.dayFullName(selectedDay).uppercase()}  ·  ${ScheduleData.dateLabelForDate(selectedDate)}  ·  ТВОЁ РАСПИСАНИЕ"
         updateHomeworkSummary()
 
@@ -2091,6 +2097,10 @@ class MainActivity : Activity() {
 
             addPressAnimation(card)
             container.addView(card)
+            if (widgetLessonToExpand == lesson.number) {
+                // Open the matching lesson's saved-homework history after the card is attached.
+                lessonHeader.post { lessonHeader.performClick() }
+            }
         }
         applyLessonSearch()
         appRoot?.let { applyThemeToViewTree(it) }
