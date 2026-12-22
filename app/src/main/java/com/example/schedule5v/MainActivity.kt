@@ -2445,6 +2445,11 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(6), dp(8), dp(4))
             background = glassBox("#B5222042", "#C8101020", "#667F78B8", 18)
         }
+        val pageProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            isIndeterminate = false
+            progressDrawable = progressDrawable(FiveVDesign.ACCENT, "#35304F", 3)
+        }
         val webView = android.webkit.WebView(this).apply {
             setBackgroundColor(Color.WHITE)
             settings.javaScriptEnabled = true
@@ -2462,7 +2467,12 @@ class MainActivity : Activity() {
                     return scheme != "https" && scheme != "http"
                 }
             }
-            webChromeClient = android.webkit.WebChromeClient()
+            webChromeClient = object : android.webkit.WebChromeClient() {
+                override fun onProgressChanged(view: android.webkit.WebView?, newProgress: Int) {
+                    pageProgress.progress = newProgress
+                    pageProgress.visibility = if (newProgress >= 100) View.GONE else View.VISIBLE
+                }
+            }
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
             )
@@ -2488,6 +2498,7 @@ class MainActivity : Activity() {
         controls.addView(browserControl("← Назад") { if (webView.canGoBack()) webView.goBack() })
         controls.addView(browserControl("Вперёд") { if (webView.canGoForward()) webView.goForward() })
         controls.addView(browserControl("↻") { webView.reload() })
+        page.addView(pageProgress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)))
         page.addView(controls)
         page.addView(webView)
         val dialog = AlertDialog.Builder(this)
