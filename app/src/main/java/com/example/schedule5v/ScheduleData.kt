@@ -67,7 +67,7 @@ object ScheduleData {
     ): String = homeworkKeyForDate(dateForNextOccurrence(dayOfWeek, reference), lessonNumber)
 
     fun dateLabelForDate(date: Calendar): String =
-        SimpleDateFormat("d MMM", Locale("ru")).format(date.time)
+        SimpleDateFormat("d MMMM", Locale("ru")).format(date.time)
 
     fun dateLabelForDay(dayOfWeek: Int, reference: Calendar = Calendar.getInstance()): String {
         return dateLabelForDate(dateForDay(dayOfWeek, reference))

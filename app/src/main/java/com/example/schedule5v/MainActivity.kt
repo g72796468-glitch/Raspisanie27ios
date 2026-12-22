@@ -114,6 +114,21 @@ class MainActivity : Activity() {
                 selectedDate = Calendar.getInstance().apply {
                     timeInMillis = savedInstanceState.getLong("selected_date", System.currentTimeMillis())
                 }
+                // A stale activity snapshot must not reopen a timetable a week ahead.
+                // Keep deliberate dates selected through the widget, but repair restored UI state.
+                val latestAllowedDate = Calendar.getInstance().apply {
+                    add(Calendar.DAY_OF_MONTH, 6)
+                    set(Calendar.HOUR_OF_DAY, 23)
+                    set(Calendar.MINUTE, 59)
+                    set(Calendar.SECOND, 59)
+                    set(Calendar.MILLISECOND, 999)
+                }
+                if (selectedDate.after(latestAllowedDate)) {
+                    selectedDay = ScheduleData.getDefaultDisplayDay()
+                    selectedDate = ScheduleData.dateForNextOccurrence(selectedDay)
+                } else {
+                    selectedDay = selectedDate.get(Calendar.DAY_OF_WEEK)
+                }
             } else {
                 selectedDay = intent.getIntExtra(ScheduleWidgetProvider.EXTRA_OPEN_DAY, ScheduleData.getDefaultDisplayDay())
                 selectedDate = if (intent.hasExtra(ScheduleWidgetProvider.EXTRA_OPEN_DATE)) {

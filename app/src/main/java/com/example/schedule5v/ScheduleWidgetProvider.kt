@@ -351,7 +351,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 // Medium widgets prioritize the complete timetable: hide the live hero so all seven
                 // lesson rows fit instead of silently truncating the day to four lessons.
                 setViewVisibility(R.id.widget_hero, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}  ·  ${ScheduleData.dateLabelForDate(date)}")
+                setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}, ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
                 val widgetBackground = when (widgetTheme) {
                     1 -> R.drawable.bg_widget_theme_ocean
