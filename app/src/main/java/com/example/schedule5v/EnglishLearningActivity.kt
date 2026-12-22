@@ -80,7 +80,7 @@ class EnglishLearningActivity : Activity() {
         titles.addView(label("ENGLISH LEARNING", 10f, Color.rgb(190, 166, 255), true))
         titles.addView(label("Английский без скуки", 20f, Color.WHITE, true))
         header.addView(titles, LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(label("\${completed()}/\${lessons.size}", 13f, Color.WHITE, true).apply {
+        header.addView(label("${completed()}/${lessons.size}", 13f, Color.WHITE, true).apply {
             background = shape("#665D438E", "#887E70B8", 24)
             setPadding(dp(12), dp(8), dp(12), dp(8))
         })
@@ -129,7 +129,7 @@ class EnglishLearningActivity : Activity() {
                 info.addView(label(item.title, 16f, Color.WHITE, true))
                 info.addView(label(item.summary, 12f, Color.LTGRAY, false))
                 addView(info, LinearLayout.LayoutParams(0, -2, 1f))
-                addView(label(if (prefs.getBoolean("done_\${item.id}", false)) "✓" else "›", 22f, Color.WHITE, true))
+                addView(label(if (prefs.getBoolean("done_${item.id}", false)) "✓" else "›", 22f, Color.WHITE, true))
                 setOnClickListener { lesson = item; tab = "practice"; answered = false; render() }
             }
         }
@@ -138,7 +138,7 @@ class EnglishLearningActivity : Activity() {
     private fun vocabulary() {
         val word = words[wordIndex % words.size]
         card {
-            addView(label("WORD \${wordIndex + 1} / \${words.size}", 10f, Color.rgb(190, 166, 255), true))
+            addView(label("WORD ${wordIndex + 1} / ${words.size}", 10f, Color.rgb(190, 166, 255), true))
             addView(label(word.first, 34f, Color.WHITE, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(24), 0, dp(4))
@@ -162,7 +162,7 @@ class EnglishLearningActivity : Activity() {
 
     private fun practice() {
         card {
-            addView(label("\${lesson.level.uppercase()} · GRAMMAR", 10f, Color.rgb(190, 166, 255), true))
+            addView(label("${lesson.level.uppercase()} · GRAMMAR", 10f, Color.rgb(190, 166, 255), true))
             addView(label(lesson.title, 20f, Color.WHITE, true))
             addView(label(lesson.rule, 14f, Color.LTGRAY, false))
             lesson.examples.forEach { addView(label("•  $it", 13f, Color.WHITE, false)) }
@@ -202,9 +202,9 @@ class EnglishLearningActivity : Activity() {
         answered = true
         prefs.edit()
             .putBoolean("last_correct", ok)
-            .putInt("attempts_\${lesson.id}", prefs.getInt("attempts_\${lesson.id}", 0) + 1)
-            .putInt("correct_\${lesson.id}", prefs.getInt("correct_\${lesson.id}", 0) + if (ok) 1 else 0)
-            .putBoolean("done_\${lesson.id}", ok || prefs.getBoolean("done_\${lesson.id}", false))
+            .putInt("attempts_${lesson.id}", prefs.getInt("attempts_${lesson.id}", 0) + 1)
+            .putInt("correct_${lesson.id}", prefs.getInt("correct_${lesson.id}", 0) + if (ok) 1 else 0)
+            .putBoolean("done_${lesson.id}", ok || prefs.getBoolean("done_${lesson.id}", false))
             .apply()
         render()
         if (ok) Toast.makeText(this, "Правильно! Молодец ✨", Toast.LENGTH_SHORT).show()
@@ -214,7 +214,7 @@ class EnglishLearningActivity : Activity() {
         val done = completed()
         card {
             addView(label("ТВОЙ ПРОГРЕСС", 10f, Color.rgb(190, 166, 255), true))
-            addView(label("$done из \${lessons.size} тем пройдено", 22f, Color.WHITE, true))
+            addView(label("$done из ${lessons.size} тем пройдено", 22f, Color.WHITE, true))
             addView(label("Занимайся понемногу каждый день.", 13f, Color.LTGRAY, false))
             addView(android.widget.ProgressBar(this@EnglishLearningActivity, null,
                 android.R.attr.progressBarStyleHorizontal).apply {
@@ -224,18 +224,18 @@ class EnglishLearningActivity : Activity() {
             }, LinearLayout.LayoutParams(-1, dp(8)).apply { topMargin = dp(12) })
         }
         lessons.forEach { item ->
-            val attempts = prefs.getInt("attempts_\${item.id}", 0)
-            val correct = prefs.getInt("correct_\${item.id}", 0)
+            val attempts = prefs.getInt("attempts_${item.id}", 0)
+            val correct = prefs.getInt("correct_${item.id}", 0)
             card {
                 addView(label(item.title, 15f, Color.WHITE, true))
-                addView(label((if (prefs.getBoolean("done_\${item.id}", false)) "✓ Пройдено" else "○ Не пройдено") +
+                addView(label((if (prefs.getBoolean("done_${item.id}", false)) "✓ Пройдено" else "○ Не пройдено") +
                     " · Попыток: $attempts · Верных: $correct", 12f, Color.LTGRAY, false))
             }
         }
         action("Начать повторение") { lesson = lessons.first(); tab = "practice"; answered = false; render() }
     }
 
-    private fun completed() = lessons.count { prefs.getBoolean("done_\${it.id}", false) }
+    private fun completed() = lessons.count { prefs.getBoolean("done_${it.id}", false) }
 
     private fun card(build: LinearLayout.() -> Unit) {
         body.addView(LinearLayout(this).apply {
