@@ -12,6 +12,8 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 
 /** Offline English course for grades 4–5. Progress is stored on this device. */
 class EnglishLearningActivity : Activity() {
@@ -79,12 +81,18 @@ class EnglishLearningActivity : Activity() {
     private var wordIndex = 0
     private var wordRevealed = false
     private var answered = false
+    private var textToSpeech: TextToSpeech? = null
+    private var ttsReady = false
     private lateinit var body: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(12, 10, 25)
         window.navigationBarColor = Color.rgb(12, 10, 25)
+        textToSpeech = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) textToSpeech?.language = Locale.US
+        }
         render()
     }
 
@@ -173,6 +181,13 @@ class EnglishLearningActivity : Activity() {
                 setPadding(0, 0, 0, dp(20))
             })
             addView(label("Сначала попробуй вспомнить перевод самостоятельно.", 12f, Color.LTGRAY, false))
+        }
+        action("Произнести слово 🔊") {
+            if (ttsReady) {
+                textToSpeech?.speak(word.first, TextToSpeech.QUEUE_FLUSH, null, "english_word_$wordIndex")
+            } else {
+                Toast.makeText(this, "Озвучка пока недоступна на устройстве", Toast.LENGTH_SHORT).show()
+            }
         }
         action(if (wordRevealed) "Перевод показан ✓" else "Показать перевод") {
             wordRevealed = true
@@ -308,6 +323,13 @@ class EnglishLearningActivity : Activity() {
             setStroke(dp(1), Color.parseColor(stroke))
             cornerRadius = dp(radius).toFloat()
         }
+
+    override fun onDestroy() {
+        textToSpeech?.stop()
+        textToSpeech?.shutdown()
+        textToSpeech = null
+        super.onDestroy()
+    }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }
