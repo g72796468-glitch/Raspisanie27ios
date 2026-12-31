@@ -193,8 +193,17 @@ class CalendarActivity : Activity() {
         val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(18),dp(8),dp(18),0)}
         val subject=Spinner(this).apply{adapter=ArrayAdapter(this@CalendarActivity,android.R.layout.simple_spinner_dropdown_item,lessons.map{it.number.toString()+". "+it.subject})}
         val input=EditText(this).apply{hint="Что задали?";minLines=3;gravity=Gravity.TOP}
+        fun loadSelectedHomework(){
+            val lesson=lessons[subject.selectedItemPosition.coerceIn(lessons.indices)]
+            input.setText(prefs.getString(ScheduleData.homeworkKeyForDate(selected,lesson.number),"").orEmpty())
+        }
         content.addView(label("Урок",12f,muted,true));content.addView(subject);content.addView(input)
-        val dialog=AlertDialog.Builder(this).setTitle("Новое домашнее задание").setView(content)
+        subject.onItemSelectedListener=object:android.widget.AdapterView.OnItemSelectedListener{
+            override fun onNothingSelected(parent:android.widget.AdapterView<*>?)=Unit
+            override fun onItemSelected(parent:android.widget.AdapterView<*>?,view:View?,position:Int,id:Long){loadSelectedHomework()}
+        }
+        loadSelectedHomework()
+        val dialog=AlertDialog.Builder(this).setTitle("Домашнее задание · добавить или изменить").setView(content)
             .setNegativeButton("Отмена",null).setPositiveButton("Сохранить",null).create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
