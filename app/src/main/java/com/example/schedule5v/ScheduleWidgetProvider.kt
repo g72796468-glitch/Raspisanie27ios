@@ -274,7 +274,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             val compactWidget = availableHeight in 1..229
             val mediumWidget = availableHeight in 230..299
-            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget
+            // Medium height prioritizes readable subject/time/homework; room details remain on full-size widgets.
+            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget && !mediumWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
                 val hwKey = ScheduleData.homeworkKeyForDate(date, lesson.number)
