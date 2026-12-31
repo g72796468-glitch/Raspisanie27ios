@@ -49,10 +49,11 @@ object ReminderScheduler {
         // Cancel this scheduler's upcoming window first, so changed settings never leave duplicates.
         for (offset in 0..8) {
             val date = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
-            val lessons = ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK))
-            lessons.forEach { lesson ->
-                val requestCode = requestCode(date, lesson.number)
-                val pending = pendingIntent(context, date, lesson.number, requestCode)
+            // Clear every supported lesson slot, not only lessons still present in the timetable.
+            // Otherwise removing or renumbering a lesson can leave its old alarm active.
+            for (lessonNumber in 1..7) {
+                val requestCode = requestCode(date, lessonNumber)
+                val pending = pendingIntent(context, date, lessonNumber, requestCode)
                 alarmManager.cancel(pending)
                 pending.cancel()
             }
