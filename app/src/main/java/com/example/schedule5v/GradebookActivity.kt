@@ -2,6 +2,7 @@ package com.example.schedule5v
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
@@ -166,21 +167,40 @@ class GradebookActivity : Activity() {
             card.animate().alpha(1f).translationY(0f).setStartDelay(list.childCount*45L).setDuration(320).start()
         }
     }
-    private fun addGradeDialog() {
+    private fun addGradeDialog(existing: Grade? = null) {
         val opts=subjects().ifEmpty{listOf("Математика","Русский язык","История","Английский язык")}
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(8),dp(20),0)}
         val subject=Spinner(this).apply{adapter=ArrayAdapter(this@GradebookActivity,android.R.layout.simple_spinner_dropdown_item,opts)}
         val value=Spinner(this).apply{adapter=ArrayAdapter(this@GradebookActivity,android.R.layout.simple_spinner_dropdown_item,listOf("5","4","3","2"))}
-        val note=EditText(this).apply{hint="Комментарий (необязательно)"}
+        val note=EditText(this).apply{hint="Комментарий (необязательно)";setText(existing?.note.orEmpty())}
+        existing?.let { subject.setSelection(opts.indexOf(it.subject).coerceAtLeast(0)); value.setSelection(listOf("5","4","3","2").indexOf(it.value.toString()).coerceAtLeast(0)) }
+        var selectedDate=Calendar.getInstance().apply {
+            existing?.date?.let { saved -> runCatching { SimpleDateFormat("dd.MM.yyyy",Locale("ru")).parse(saved)?.let { time=it } } }
+        }
+        val dateButton=Button(this).apply {
+            text="📅 "+SimpleDateFormat("dd.MM.yyyy",Locale("ru")).format(selectedDate.time)
+            setOnClickListener {
+                DatePickerDialog(this@GradebookActivity,{ _,year,month,day ->
+                    selectedDate.set(year,month,day)
+                    text="📅 "+SimpleDateFormat("dd.MM.yyyy",Locale("ru")).format(selectedDate.time)
+                },selectedDate.get(Calendar.YEAR),selectedDate.get(Calendar.MONTH),selectedDate.get(Calendar.DAY_OF_MONTH)).show()
+            }
+        }
         box.addView(label("Предмет",12f,muted,true));box.addView(subject)
-        box.addView(label("Оценка",12f,muted,true).apply{setPadding(0,dp(9),0,0)});box.addView(value);box.addView(note)
-        AlertDialog.Builder(this).setTitle("Новая оценка").setView(box).setNegativeButton("Отмена",null).setPositiveButton("Сохранить"){_,_->
-            val date=SimpleDateFormat("dd.MM.yyyy",Locale("ru")).format(Date())
-            grades.add(0,Grade(subject.selectedItem.toString(),value.selectedItem.toString().toInt(),date,note.text.toString()));saveGrades();render()
-        }.show()
+        box.addView(label("Оценка",12f,muted,true).apply{setPadding(0,dp(9),0,0)});box.addView(value)
+        box.addView(label("Дата",12f,muted,true).apply{setPadding(0,dp(9),0,0)});box.addView(dateButton);box.addView(note)
+        AlertDialog.Builder(this).setTitle(if(existing==null) "Новая оценка" else "Изменить оценку").setView(box)
+            .setNegativeButton("Отмена",null).setPositiveButton("Сохранить"){_,_->
+                val date=SimpleDateFormat("dd.MM.yyyy",Locale("ru")).format(selectedDate.time)
+                existing?.let { grades.remove(it) }
+                grades.add(0,Grade(subject.selectedItem.toString(),value.selectedItem.toString().toInt(),date,note.text.toString().trim()))
+                saveGrades();render()
+            }.show()
     }
     private fun showGrade(g:Grade) {
-        AlertDialog.Builder(this).setTitle(g.subject+" · "+g.value).setMessage(g.date+"\n"+g.note.ifBlank{"Без комментария"}+"\n\nОценка хранится только на этом устройстве.").setPositiveButton("Закрыть",null).show()
+        AlertDialog.Builder(this).setTitle(g.subject+" · "+g.value)
+            .setMessage(g.date+"\n"+g.note.ifBlank{"Без комментария"}+"\n\nОценка хранится только на этом устройстве.")
+            .setNegativeButton("Закрыть",null).setPositiveButton("Изменить"){_,_->addGradeDialog(g)}.show()
     }
     private fun confirmDelete(g:Grade) {
         AlertDialog.Builder(this).setTitle("Удалить оценку?").setMessage(g.subject+": "+g.value+" от "+g.date)
