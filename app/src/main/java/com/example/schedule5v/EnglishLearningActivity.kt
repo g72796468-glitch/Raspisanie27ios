@@ -41,14 +41,37 @@ class EnglishLearningActivity : Activity() {
         Lesson("have", "HAVE GOT / HAS GOT", "5 класс", "Как сказать, что что-то есть",
             "С I / You / We / They — HAVE GOT. С He / She / It — HAS GOT.",
             listOf("I have got a dog.", "She has got a cat."),
-            "My friend ___ got a bike.", listOf("have", "has", "are"), 1, "My friend = he / she, поэтому HAS GOT.")
+            "My friend ___ got a bike.", listOf("have", "has", "are"), 1, "My friend = he / she, поэтому HAS GOT."),
+        Lesson("negative", "Отрицания DON'T / DOESN'T", "5 класс", "Как сказать «не делаю»",
+            "С I / You / We / They используем DON'T. С He / She / It — DOESN'T. После них глагол без -s.",
+            listOf("I don't like milk.", "She doesn't play tennis.", "He doesn't go to school on Sunday."),
+            "Tom ___ like fish.", listOf("don't", "doesn't", "isn't"), 1, "Tom = he, поэтому DOESN'T."),
+        Lesson("questions", "Вопросы DO / DOES", "5 класс", "Как задавать простые вопросы",
+            "В начале вопроса ставим DO с I / you / we / they и DOES с he / she / it.",
+            listOf("Do you like music?", "Does she play chess?", "После DOES глагол без -s."),
+            "___ your sister speak English?", listOf("Do", "Does", "Is"), 1, "Your sister = she, поэтому DOES."),
+        Lesson("can", "CAN / CAN'T", "4–5 класс", "Умею и не умею",
+            "CAN означает «могу / умею», CAN'T — «не могу». После CAN глагол без to и без -s.",
+            listOf("I can swim.", "Birds can fly.", "He can't drive a car."),
+            "A fish ___ swim.", listOf("can", "cans", "is"), 0, "После подлежащего A fish ставим CAN."),
+        Lesson("prepositions", "Предлоги места", "4–5 класс", "Где находится предмет",
+            "IN — внутри, ON — на поверхности, UNDER — под предметом, NEXT TO — рядом.",
+            listOf("The book is on the table.", "The cat is under the chair.", "The pen is in the bag."),
+            "The shoes are ___ the bed (под кроватью).", listOf("on", "under", "in"), 1, "UNDER означает «под»."),
+        Lesson("past", "Past Simple: WAS / WERE", "5 класс", "Где и каким был раньше",
+            "WAS используем с I / he / she / it. WERE — с you / we / they.",
+            listOf("I was at home yesterday.", "They were happy.", "She was at school."),
+            "We ___ in the park yesterday.", listOf("was", "were", "are"), 1, "We сочетается с WERE.")
     )
 
     private val words = listOf(
         "school" to "школа", "teacher" to "учитель", "homework" to "домашнее задание",
         "lesson" to "урок", "friend" to "друг", "always" to "всегда",
         "usually" to "обычно", "sometimes" to "иногда", "beautiful" to "красивый",
-        "because" to "потому что"
+        "because" to "потому что", "together" to "вместе", "different" to "разный",
+        "between" to "между", "weather" to "погода", "yesterday" to "вчера",
+        "tomorrow" to "завтра", "early" to "рано", "sometimes" to "иногда",
+        "interesting" to "интересный", "important" to "важный"
     )
     private val prefs by lazy { getSharedPreferences("english_learning", MODE_PRIVATE) }
     private var tab = "grammar"
@@ -189,8 +212,11 @@ class EnglishLearningActivity : Activity() {
                 addView(label(lesson.hint, 12f, Color.LTGRAY, false))
             }
         }
+        if (answered && !prefs.getBoolean("last_correct", false)) {
+            action("Повторить попытку ↻") { answered = false; render() }
+        }
         action("← Все темы") { tab = "grammar"; answered = false; render() }
-        if (answered) action("Следующая тема →") {
+        if (answered && prefs.getBoolean("last_correct", false)) action("Следующая тема →") {
             lesson = lessons[(lessons.indexOf(lesson) + 1) % lessons.size]
             answered = false
             render()
