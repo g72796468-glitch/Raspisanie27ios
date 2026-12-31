@@ -141,27 +141,38 @@ class TestsPlannerActivity : Activity() {
             .setTitle(if (existing == null) "Новая контрольная" else "Изменить контрольную")
             .setView(form)
             .setNegativeButton("Отмена", null)
-            .setPositiveButton("Сохранить") { _, _ ->
-                val subjectText = subject.text.toString().trim()
-                val topicText = topic.text.toString().trim()
-                if (subjectText.isBlank() || topicText.isBlank()) {
-                    Toast.makeText(this, "Заполни предмет и тему", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
+            .setPositiveButton("Сохранить", null)
+            .show()
+            .also { dialog ->
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val subjectText = subject.text.toString().trim()
+                    val topicText = topic.text.toString().trim()
+                    if (subjectText.isBlank()) {
+                        subject.error = "Укажи предмет"
+                        subject.requestFocus()
+                        return@setOnClickListener
+                    }
+                    if (topicText.isBlank()) {
+                        topic.error = "Укажи тему контрольной"
+                        topic.requestFocus()
+                        return@setOnClickListener
+                    }
+                    val item = JSONObject().apply {
+                        put("id", existing?.optString("id")?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString())
+                        put("subject", subjectText)
+                        put("topic", topicText)
+                        put("note", note.text.toString().trim())
+                        put("date", selected.timeInMillis)
+                        put("prepared", existing?.optBoolean("prepared") ?: false)
+                    }
+                    val data = loadItems()
+                    if (existing == null) data.put(item) else saveItems(data.replaceById(item))
+                    if (existing == null) saveItems(data)
+                    render()
+                    dialog.dismiss()
+                    Toast.makeText(this, if (existing == null) "Контрольная добавлена" else "Изменения сохранены", Toast.LENGTH_SHORT).show()
                 }
-                val item = JSONObject().apply {
-                    put("id", existing?.optString("id")?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString())
-                    put("subject", subjectText)
-                    put("topic", topicText)
-                    put("note", note.text.toString().trim())
-                    put("date", selected.timeInMillis)
-                    put("prepared", existing?.optBoolean("prepared") ?: false)
-                }
-                val data = loadItems()
-                if (existing == null) data.put(item) else saveItems(data.replaceById(item))
-                if (existing == null) saveItems(data)
-                render()
-                Toast.makeText(this, if (existing == null) "Контрольная добавлена" else "Изменения сохранены", Toast.LENGTH_SHORT).show()
-            }.show()
+            }
     }
 
     private fun render() {
