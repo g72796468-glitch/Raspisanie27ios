@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.*
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -96,6 +98,18 @@ class CalendarActivity : Activity() {
         prefs.getString(ScheduleData.homeworkKeyForDate(date,it.number),"").orEmpty().isNotBlank()
     }
 
+    private fun testsForDate(date:Calendar):List<JSONObject>{
+        val store=getSharedPreferences("schedule5v_tests_planner",Context.MODE_PRIVATE)
+        val items=runCatching{JSONArray(store.getString("items","[]")?: "[]")}.getOrElse{JSONArray()}
+        return (0 until items.length()).mapNotNull{index->
+            val item=items.optJSONObject(index)?:return@mapNotNull null
+            val timestamp=item.optLong("date")
+            if(timestamp<=0L)return@mapNotNull null
+            val eventDate=Calendar.getInstance().apply{timeInMillis=timestamp}
+            item.takeIf{sameDay(eventDate,date)}
+        }.sortedBy{it.optLong("date")}
+    }
+
     private fun renderCalendar(){
         monthTitle.text=SimpleDateFormat("LLLL yyyy",Locale("ru")).format(month.time).replaceFirstChar{it.uppercase(Locale("ru"))}
         grid.removeAllViews()
@@ -104,8 +118,14 @@ class CalendarActivity : Activity() {
         for(day in 1..month.getActualMaximum(Calendar.DAY_OF_MONTH)){
             val date=(month.clone() as Calendar).apply{set(Calendar.DAY_OF_MONTH,day)}
             val chosen=sameDay(date,selected);val today=sameDay(date,Calendar.getInstance())
-            val lessons=ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).size;val hw=homeworkCount(date)
-            val sub=when{hw>0->"• "+hw+" ДЗ";lessons>0->"· "+lessons+" ур.";else->""}
+            val lessons=ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).size;val hw=homeworkCount(date);val tests=testsForDate(date).size
+            val sub=when{
+                hw>0&&tests>0->"• $hw ДЗ · ★$tests"
+                tests>0->"★ $tests контрольн."
+                hw>0->"• $hw ДЗ"
+                lessons>0->"· $lessons ур."
+                else->""
+            }
             val cell=TextView(this).apply{
                 text=day.toString()+"\n"+sub;gravity=Gravity.CENTER;textSize=11f;setLineSpacing(0f,.9f)
                 setTextColor(if(chosen)Color.WHITE else ink)
@@ -114,7 +134,7 @@ class CalendarActivity : Activity() {
                     today->GradientDrawable().apply{cornerRadius=dp(12).toFloat();setColor(if(light)0xFFE7E2FA.toInt() else 0x553F3675);setStroke(dp(1),accent)}
                     else->null
                 }
-                contentDescription=day.toString()+", домашних заданий: "+hw+", уроков: "+lessons
+                contentDescription=day.toString()+", домашних заданий: "+hw+", контрольных: "+tests+", уроков: "+lessons
                 setOnClickListener{selected=date.clone() as Calendar;renderCalendar()}
             }
             grid.addView(cell,GridLayout.LayoutParams().apply{width=0;height=dp(55);columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);setMargins(dp(2),dp(2),dp(2),dp(2))})
@@ -128,8 +148,26 @@ class CalendarActivity : Activity() {
         details.removeAllViews()
         val title=SimpleDateFormat("EEEE, d MMMM",Locale("ru")).format(selected.time).replaceFirstChar{it.uppercase(Locale("ru"))}
         details.addView(label(title,16f,ink,true).apply{setPadding(0,dp(5),0,dp(8))})
+        val tests=testsForDate(selected)
+        if(tests.isNotEmpty()){
+            details.addView(label("КОНТРОЛЬНЫЕ И ВАЖНЫЕ ДАТЫ",9f,accent,true).apply{setPadding(0,dp(2),0,dp(6))})
+            tests.forEach{test->
+                val event=LinearLayout(this).apply{
+                    orientation=LinearLayout.VERTICAL;background=panel(13);setPadding(dp(10),dp(8),dp(10),dp(8))
+                    layoutParams=LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(5)}
+                }
+                event.addView(label("★ "+test.optString("subject","Контрольная"),12f,ink,true))
+                event.addView(label(test.optString("topic").ifBlank{"Тема не указана"},11f,muted).apply{setPadding(0,dp(3),0,0)})
+                event.addView(label(if(test.optBoolean("prepared"))"✓ Подготовка отмечена" else "○ Нужно подготовиться",10f,if(test.optBoolean("prepared"))accent else muted).apply{setPadding(0,dp(3),0,0)})
+                details.addView(event)
+            }
+        }
         val lessons=ScheduleData.getLessonsForDay(selected.get(Calendar.DAY_OF_WEEK))
-        if(lessons.isEmpty()){details.addView(label("На этот день уроков по расписанию нет.",12f,muted));return}
+        if(lessons.isEmpty()){
+            if(tests.isEmpty())details.addView(label("На этот день нет уроков или контрольных.",12f,muted))
+            return
+        }
+        details.addView(label("УРОКИ",9f,accent,true).apply{setPadding(0,dp(5),0,dp(6))})
         val scroll=ScrollView(this).apply{isVerticalScrollBarEnabled=false}
         val rows=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL}
         lessons.forEachIndexed{index, lesson->
