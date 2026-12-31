@@ -70,13 +70,14 @@ class EnglishLearningActivity : Activity() {
         "usually" to "обычно", "sometimes" to "иногда", "beautiful" to "красивый",
         "because" to "потому что", "together" to "вместе", "different" to "разный",
         "between" to "между", "weather" to "погода", "yesterday" to "вчера",
-        "tomorrow" to "завтра", "early" to "рано", "sometimes" to "иногда",
+        "tomorrow" to "завтра", "early" to "рано",
         "interesting" to "интересный", "important" to "важный"
     )
     private val prefs by lazy { getSharedPreferences("english_learning", MODE_PRIVATE) }
     private var tab = "grammar"
     private var lesson = lessons.first()
     private var wordIndex = 0
+    private var wordRevealed = false
     private var answered = false
     private lateinit var body: LinearLayout
 
@@ -166,13 +167,22 @@ class EnglishLearningActivity : Activity() {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(24), 0, dp(4))
             })
-            addView(label(word.second, 19f, Color.rgb(211, 199, 255), true).apply {
+            addView(label(if (wordRevealed) word.second else "•••  Нажми «Показать перевод»", 19f,
+                if (wordRevealed) Color.rgb(211, 199, 255) else Color.LTGRAY, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(20))
             })
-            addView(label("Прочитай слово вслух и придумай с ним предложение.", 12f, Color.LTGRAY, false))
+            addView(label("Сначала попробуй вспомнить перевод самостоятельно.", 12f, Color.LTGRAY, false))
         }
-        action("Следующее слово →") { wordIndex = (wordIndex + 1) % words.size; render() }
+        action(if (wordRevealed) "Перевод показан ✓" else "Показать перевод") {
+            wordRevealed = true
+            render()
+        }
+        action("Следующее слово →") {
+            wordIndex = (wordIndex + 1) % words.size
+            wordRevealed = false
+            render()
+        }
         body.addView(label("Мини-словарь", 17f, Color.WHITE, true).apply { setPadding(0, dp(12), 0, dp(8)) })
         words.forEach { pair ->
             card {
