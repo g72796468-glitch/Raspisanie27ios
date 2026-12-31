@@ -24,7 +24,7 @@ class StudyStatisticsActivity : Activity() {
     private val muted get() = if (light) Color.rgb(105,113,137) else Color.rgb(177,166,207)
     private val accent get() = if (light) Color.rgb(94,77,180) else Color.rgb(196,181,253)
     private val dateParser = SimpleDateFormat("yyyyMMdd", Locale.US).apply { isLenient = false }
-    private data class Grade(val subject:String,val value:Int,val date:Long)
+    private data class Grade(val subject:String,val value:Int,val date:Long,val note:String)
     private data class Homework(val date:Calendar,val done:Boolean)
     private data class Test(val subject:String,val topic:String,val date:Long,val prepared:Boolean)
     private var contentRoot: LinearLayout? = null
@@ -67,15 +67,16 @@ class StudyStatisticsActivity : Activity() {
 
     private fun loadGrades():List<Grade>{
         val result=mutableListOf<Grade>();val seen=mutableSetOf<String>()
-        fun add(subject:String,value:Int,date:Long){
+        fun add(subject:String,value:Int,date:Long,note:String=""){
             if(subject.isBlank()||value !in 2..5||date<=0L)return
             val calendarDay=SimpleDateFormat("yyyyMMdd",Locale.US).format(Date(date))
-            if(seen.add("$subject|$value|$calendarDay"))result.add(Grade(subject,value,date))
+            // Match the gradebook's identity: two same-day marks with different notes are distinct records.
+            if(seen.add("$subject|$value|$calendarDay|$note"))result.add(Grade(subject,value,date,note))
         }
         val json=runCatching{JSONArray(prefs.getString("diary_grades_v1","[]")?:"[]")}.getOrElse{JSONArray()}
         for(i in 0 until json.length()){
             val item=json.optJSONObject(i)?:continue
-            add(item.optString("subject"),item.optInt("value"),item.optLong("date"))
+            add(item.optString("subject"),item.optInt("value"),item.optLong("date"),item.optString("note"))
         }
         val legacy=prefs.getString("diary_local_grades_v1","").orEmpty()
         val format=SimpleDateFormat("dd.MM.yyyy",Locale("ru")).apply{isLenient=false}
@@ -83,7 +84,7 @@ class StudyStatisticsActivity : Activity() {
             val fields=line.split('\t',limit=4);if(fields.size>=3){
                 val value=fields[1].toIntOrNull()?:return@forEach
                 val date=runCatching{format.parse(fields[2])?.time?:0L}.getOrDefault(0L)
-                add(fields[0],value,date)
+                add(fields[0],value,date,fields.getOrNull(3).orEmpty())
             }
         }
         return result.sortedByDescending{it.date}
