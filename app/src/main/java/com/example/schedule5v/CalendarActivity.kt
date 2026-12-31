@@ -120,8 +120,8 @@ class CalendarActivity : Activity() {
             val chosen=sameDay(date,selected);val today=sameDay(date,Calendar.getInstance())
             val lessons=ScheduleData.getLessonsForDay(date.get(Calendar.DAY_OF_WEEK)).size;val hw=homeworkCount(date);val tests=testsForDate(date).size
             val sub=when{
-                hw>0&&tests>0->"• $hw ДЗ · ★$tests"
-                tests>0->"★ $tests контрольн."
+                hw>0&&tests>0->"•${hw}ДЗ ★"
+                tests>0->"★$tests"
                 hw>0->"• $hw ДЗ"
                 lessons>0->"· $lessons ур."
                 else->""
