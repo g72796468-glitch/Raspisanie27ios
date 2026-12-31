@@ -2856,7 +2856,7 @@ class MainActivity : Activity() {
         if (theme == 5 || theme == 6) {
             val hsv = FloatArray(3); Color.colorToHSV(color, hsv)
             hsv[0] = 0f; hsv[1] = if (theme == 6) 0f else 0.12f
-            hsv[2] = if (theme == 6) 0.012f else 0.14f
+            hsv[2] = if (theme == 6) 0.09f else 0.14f
             return Color.HSVToColor(Color.alpha(color), hsv)
         }
         val targetHue = when (theme) { 1 -> 195f; 2 -> 332f; 3 -> 151f; else -> return color }
@@ -2926,8 +2926,8 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Pure Black · OLED", "Light Glass · белая")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Pure OLED Black", "Light Glass · белая")
+        val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Graphite OLED · тёмная", "Light Glass · белая")
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Graphite OLED", "Light Glass · белая")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
