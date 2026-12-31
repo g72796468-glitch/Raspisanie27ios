@@ -103,7 +103,7 @@ class TestsPlannerActivity : Activity() {
         UiMotion.installPressFeedback(root)
     }
 
-    private fun showAddDialog() {
+    private fun showAddDialog(existing: JSONObject? = null) {
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(8), dp(8), dp(8), 0)
@@ -119,11 +119,13 @@ class TestsPlannerActivity : Activity() {
             form.addView(input)
             return input
         }
-        val subject = field("Предмет (например, математика)")
-        val topic = field("Тема или что повторить")
-        val note = field("Дополнительная заметка (необязательно)")
+        val subject = field("Предмет (например, математика)").apply { setText(existing?.optString("subject").orEmpty()) }
+        val topic = field("Тема или что повторить").apply { setText(existing?.optString("topic").orEmpty()) }
+        val note = field("Дополнительная заметка (необязательно)").apply { setText(existing?.optString("note").orEmpty()) }
         val dateButton = Button(this).apply { text = "📅 Выбрать дату" }
-        var selected = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+        var selected = Calendar.getInstance().apply {
+            timeInMillis = existing?.optLong("date")?.takeIf { it > 0L } ?: run { add(Calendar.DAY_OF_YEAR, 1); timeInMillis }
+        }
         fun updateDate() {
             dateButton.text = "📅 " + SimpleDateFormat("dd MMMM yyyy", Locale("ru")).format(selected.time)
         }
@@ -136,7 +138,7 @@ class TestsPlannerActivity : Activity() {
         updateDate()
         form.addView(dateButton)
         AlertDialog.Builder(this)
-            .setTitle("Новая контрольная")
+            .setTitle(if (existing == null) "Новая контрольная" else "Изменить контрольную")
             .setView(form)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Сохранить") { _, _ ->
@@ -147,18 +149,18 @@ class TestsPlannerActivity : Activity() {
                     return@setPositiveButton
                 }
                 val item = JSONObject().apply {
-                    put("id", UUID.randomUUID().toString())
+                    put("id", existing?.optString("id")?.takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString())
                     put("subject", subjectText)
                     put("topic", topicText)
                     put("note", note.text.toString().trim())
                     put("date", selected.timeInMillis)
-                    put("prepared", false)
+                    put("prepared", existing?.optBoolean("prepared") ?: false)
                 }
                 val data = loadItems()
-                data.put(item)
-                saveItems(data)
+                if (existing == null) data.put(item) else saveItems(data.replaceById(item))
+                if (existing == null) saveItems(data)
                 render()
-                Toast.makeText(this, "Контрольная добавлена", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, if (existing == null) "Контрольная добавлена" else "Изменения сохранены", Toast.LENGTH_SHORT).show()
             }.show()
     }
 
@@ -248,6 +250,14 @@ class TestsPlannerActivity : Activity() {
                         }.show()
                 }
             }
+            val edit = TextView(this).apply {
+                text = "Изменить"
+                textSize = 12f
+                setTextColor(violet)
+                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setOnClickListener { showAddDialog(item) }
+            }
+            actions.addView(edit)
             actions.addView(delete)
             card.addView(actions)
             val params = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
