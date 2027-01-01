@@ -468,6 +468,70 @@ class MainActivity : Activity() {
             root.addView(homeworkSummaryTv)
             animateEntrance(homeworkSummaryTv!!, 260L, 10)
             addPressAnimation(homeworkSummaryTv!!)
+            fun actionSectionLabel(title: String): TextView = TextView(this).apply {
+                text = title
+                setTextColor(Color.parseColor("#AFA0D9"))
+                textSize = 9f
+                letterSpacing = 0.13f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(3), dp(3), 0, dp(6))
+            }
+
+            fun quickAction(label: String, onClick: () -> Unit): TextView =
+                TextView(this).apply {
+                    text = label
+                    gravity = Gravity.CENTER
+                    textSize = 11f
+                    maxLines = 2
+                    includeFontPadding = false
+                    letterSpacing = 0.005f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#F2EDFF"))
+                    background = glassBox("#B83C3567", "#D0161830", "#997F72C8", 18)
+                    setPadding(dp(8), dp(11), dp(8), dp(11))
+                    layoutParams = LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+                        marginEnd = dp(7)
+                    }
+                    elevation = dp(3).toFloat()
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { onClick() }
+                    addPressAnimation(this)
+                }
+
+            fun actionRow(first: TextView, second: TextView): LinearLayout =
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(first)
+                    addView(second)
+                }
+
+            // Study shortcuts live beside the homework summary instead of being buried in one button cluster.
+            val studyActions = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8); bottomMargin = dp(4) }
+            }
+            studyActions.addView(actionSectionLabel("УЧЁБА И ДОМАШНИЕ ЗАДАНИЯ"))
+            studyActions.addView(actionRow(
+                quickAction("＋ Добавить ДЗ", ::showQuickHomeworkDialog),
+                quickAction("⚡ Список ДЗ", ::showHomeworkSprintDialog)
+            ))
+            val studySecondRow = actionRow(
+                quickAction("📚 ГДЗ", ::showGdzDialog),
+                quickAction("🗓 Контрольные") { startActivity(Intent(this, TestsPlannerActivity::class.java)) }
+            ).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(7) }
+            }
+            studyActions.addView(studySecondRow)
+
+            root.addView(studyActions)
+            animateEntrance(studyActions, 285L, 12)
+
 
             // Weekly command center: real progress, not decorative counters.
             val dashboard = LinearLayout(this).apply {
@@ -556,60 +620,24 @@ class MainActivity : Activity() {
             root.addView(dashboard)
             animateEntrance(dashboard, 300L, 16)
             addPressAnimation(dashboard)
-
-            val quickActions = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8); bottomMargin = dp(4) }
-            }
-            fun quickAction(label: String, onClick: () -> Unit): TextView =
-                TextView(this).apply {
-                    text = label
-                    gravity = Gravity.CENTER
-                    textSize = 10f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#EDE7FF"))
-                    background = glassBox("#A52D294B", "#A5161830", "#667F78B8", 15)
-                    setPadding(dp(5), dp(11), dp(5), dp(11))
-                    layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                        marginEnd = dp(5)
-                    }
-                    setOnClickListener { onClick() }
-                    addPressAnimation(this)
-                }
-            quickActions.addView(quickAction("📝 Заметка", ::showDayNoteDialog))
-            quickActions.addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
-            quickActions.addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
-            root.addView(quickActions)
-            animateEntrance(quickActions, 320L, 8)
-
+            
             val smartActions = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(2); bottomMargin = dp(5) }
+                ).apply { topMargin = dp(8); bottomMargin = dp(3) }
             }
-            smartActions.addView(quickAction("📊 Моя статистика", ::showWeeklyStatsDialog))
-            smartActions.addView(quickAction("⏱ Фокус · 25 мин", ::showFocusTimerDialog))
-            smartActions.addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
-            root.addView(smartActions)
-            animateEntrance(smartActions, 390L, 8)
-
-            val studyActions = LinearLayout(this).apply {
+            smartActions.addView(actionSectionLabel("ПРОДУКТИВНОСТЬ"))
+            val smartRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = dp(2); bottomMargin = dp(7) }
+                addView(quickAction("📊 Статистика", ::showWeeklyStatsDialog))
+                addView(quickAction("⏱ Фокус", ::showFocusTimerDialog))
+                addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
             }
-            studyActions.addView(quickAction("＋ Добавить ДЗ", ::showQuickHomeworkDialog))
-            studyActions.addView(quickAction("⚡ Список ДЗ", ::showHomeworkSprintDialog))
-            studyActions.addView(quickAction("📚 ГДЗ", ::showGdzDialog))
-            studyActions.addView(quickAction("🗓 Контрольные") { startActivity(Intent(this, TestsPlannerActivity::class.java)) })
-            root.addView(studyActions)
-            animateEntrance(studyActions, 420L, 8)
+            smartActions.addView(smartRow)
+            root.addView(smartActions)
+            animateEntrance(smartActions, 360L, 10)
 
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -626,6 +654,24 @@ class MainActivity : Activity() {
             tabsScroll.addView(dayTabsRow)
             root.addView(tabsScroll)
             animateEntrance(tabsScroll, 430L, 12)
+            
+            val quickActions = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(5); bottomMargin = dp(7) }
+            }
+            quickActions.addView(actionSectionLabel("ДЛЯ ВЫБРАННОГО ДНЯ"))
+            val quickRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(quickAction("📝 Заметка", ::showDayNoteDialog))
+                addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
+                addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
+            }
+            quickActions.addView(quickRow)
+            root.addView(quickActions)
+            animateEntrance(quickActions, 455L, 10)
 
             val searchRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
