@@ -154,7 +154,7 @@ class GradebookActivity : Activity() {
             top.addView(label(subject,15f,ink,true),LinearLayout.LayoutParams(0,-2,1f))
             top.addView(label(String.format(Locale.US,"%.2f",items.map{it.value}.average()),17f,accent,true)); card.addView(top)
             val marks=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;setPadding(0,dp(9),0,dp(7))}
-            items.take(12).forEach{g->
+            items.takeLast(12).forEach{g->
                 marks.addView(TextView(this).apply{
                     text=g.value.toString();gravity=Gravity.CENTER;textSize=14f;setTypeface(typeface,Typeface.BOLD);setTextColor(Color.WHITE)
                     background=GradientDrawable().apply{shape=GradientDrawable.OVAL;setColor(when(g.value){5->0xFF269B70.toInt();4->0xFF527BCB.toInt();3->0xFFD18A35.toInt();else->0xFFC65367.toInt()})}
