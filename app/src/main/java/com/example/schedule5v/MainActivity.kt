@@ -84,6 +84,7 @@ class MainActivity : Activity() {
     private var breakStatusTv: TextView? = null
     private var breakRemainingTv: TextView? = null
     private var breakProgressBar: ProgressBar? = null
+    private var dayProgressSegmentsContainer: LinearLayout? = null
     private var nextLessonTitleTv: TextView? = null
     private var nextLessonInfoTv: TextView? = null
 
@@ -620,6 +621,32 @@ class MainActivity : Activity() {
             root.addView(dashboard)
             animateEntrance(dashboard, 300L, 16)
             addPressAnimation(dashboard)
+
+            val dayProgressCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#A5222D49", "#B9101429", "#7776A68E", 17)
+                setPadding(dp(12), dp(9), dp(12), dp(10))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+            dayProgressCard.addView(TextView(this).apply {
+                text = "ПРОГРЕСС УРОКОВ · ЗЕЛЁНЫЙ = ПРОЙДЕН"
+                setTextColor(Color.parseColor("#BFC8D8"))
+                textSize = 9f
+                letterSpacing = 0.07f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            dayProgressSegmentsContainer = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(9)
+                ).apply { topMargin = dp(8) }
+            }
+            dayProgressCard.addView(dayProgressSegmentsContainer)
+            root.addView(dayProgressCard)
+            animateEntrance(dayProgressCard, 330L, 10)
             
             val smartActions = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -1340,8 +1367,64 @@ class MainActivity : Activity() {
         timelineRemainingTv?.text = remainingText
         updateHeroVisualState(statusText)
         animateProgress(timelineProgressBar, progressPercent)
+        updateDayProgressSegments(lessons, nowMin, isSelectedDateToday)
         updateBreakBar()
         updateNextLessonCard()
+    }
+
+    private fun updateDayProgressSegments(
+        lessons: List<LessonItem>,
+        nowMinutes: Int,
+        isToday: Boolean
+    ) {
+        val container = dayProgressSegmentsContainer ?: return
+        container.removeAllViews()
+        if (lessons.isEmpty()) return
+        lessons.take(7).forEachIndexed { index, lesson ->
+            val fill = when {
+                !isToday -> 0
+                nowMinutes >= lesson.endMin -> 100
+                nowMinutes in lesson.startMin until lesson.endMin ->
+                    (((nowMinutes - lesson.startMin) * 100f) /
+                        (lesson.endMin - lesson.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                else -> 0
+            }
+            val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = fill
+                progressDrawable = progressDrawable(
+                    if (fill == 100) "#55D98A" else if (fill > 0) "#72E6A2" else "#48435F",
+                    "#302B45",
+                    8
+                )
+                progressTintList = android.content.res.ColorStateList.valueOf(
+                    Color.parseColor(if (fill > 0) "#55D98A" else "#716B88")
+                )
+                layoutParams = LinearLayout.LayoutParams(0, dp(8), 1f)
+            }
+            container.addView(bar)
+            if (index < lessons.take(7).lastIndex) {
+                val next = lessons[index + 1]
+                val isCurrentBreak = isToday && nowMinutes in lesson.endMin until next.startMin
+                val breakProgress = if (isCurrentBreak) {
+                    (((nowMinutes - lesson.endMin) * 100f) /
+                        (next.startMin - lesson.endMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                } else 0
+                val gap = View(this).apply {
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = dp(4).toFloat()
+                        setColor(Color.parseColor(if (isCurrentBreak) "#58BDEB" else "#39344F"))
+                    }
+                    alpha = if (isCurrentBreak) (0.45f + breakProgress / 180f).coerceIn(0.45f, 1f) else 0.8f
+                    layoutParams = LinearLayout.LayoutParams(dp(5), dp(6)).apply {
+                        marginStart = dp(2)
+                        marginEnd = dp(2)
+                    }
+                }
+                container.addView(gap)
+            }
+        }
     }
 
     private fun updateHeroVisualState(status: String) {
