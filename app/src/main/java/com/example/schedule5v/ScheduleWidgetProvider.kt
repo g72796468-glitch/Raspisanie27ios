@@ -273,8 +273,9 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             val compactWidget = availableHeight in 1..229
-            val mediumWidget = availableHeight in 230..299
-            // Medium height prioritizes readable subject/time/homework; room details remain on full-size widgets.
+            // On short and medium launchers, reserve vertical space for the complete seven-lesson list.
+            // The live hero, departure and summary chips are restored on tall widgets.
+            val mediumWidget = availableHeight in 230..359
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget && !mediumWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
@@ -344,8 +345,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val visibleLessonCount = 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_stats_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_departure, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_stats_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_footer, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
