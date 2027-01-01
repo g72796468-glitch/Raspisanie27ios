@@ -421,7 +421,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     else "ПРОГРЕСС ДНЯ · ${dayProgress.completedLessons}/${lessons.size} УРОКОВ"
                 )
                 setTextColor(R.id.widget_day_progress_label, accent)
-                setProgressBar(R.id.widget_progress, 100, progress, false)
                 val visibleSegments = lessons.take(7)
                 setViewVisibility(
                     R.id.widget_day_segments,
