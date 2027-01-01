@@ -66,7 +66,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     ScheduleData.dateForNextOccurrence(Calendar.MONDAY, now)
                 }
                 context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit().putLong(KEY_WIDGET_DATE, date.timeInMillis).apply()
+                    .edit()
+                    .putLong(KEY_WIDGET_DATE, date.timeInMillis)
+                    .putInt(KEY_WIDGET_AUTO_DATE, now.get(Calendar.YEAR) * 1000 + now.get(Calendar.DAY_OF_YEAR))
+                    .apply()
                 refreshAll(context)
             }
             ACTION_CYCLE_DAY -> {
@@ -89,6 +92,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private const val ACTION_MINUTE_TICK = "com.example.schedule5v.WIDGET_MINUTE_TICK"
         private const val KEY_WIDGET_DAY = "widget_selected_day"
         private const val KEY_WIDGET_DATE = "widget_selected_date"
+        private const val KEY_WIDGET_AUTO_DATE = "widget_auto_today_date"
 
         private val SCHOOL_DAYS = listOf(
             Calendar.MONDAY,
@@ -101,6 +105,28 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun currentSchoolDay(): Int {
             val displayDay = ScheduleData.getDefaultDisplayDay()
             return if (displayDay in SCHOOL_DAYS) displayDay else Calendar.MONDAY
+        }
+
+        /**
+         * Keep the widget on the current school date after a calendar-day change.
+         * Manual arrow navigation is preserved during the same date and resets automatically
+         * at the next local midnight (the minute refresh calls this before rendering).
+         */
+        private fun syncWidgetDateToToday(prefs: android.content.SharedPreferences) {
+            val now = Calendar.getInstance()
+            val todayKey = now.get(Calendar.YEAR) * 1000 + now.get(Calendar.DAY_OF_YEAR)
+            if (prefs.getInt(KEY_WIDGET_AUTO_DATE, 0) == todayKey) return
+
+            val weekday = now.get(Calendar.DAY_OF_WEEK)
+            val todaySchoolDate = if (weekday in SCHOOL_DAYS) {
+                ScheduleData.dateForDay(weekday, now)
+            } else {
+                ScheduleData.dateForNextOccurrence(Calendar.MONDAY, now)
+            }
+            prefs.edit()
+                .putLong(KEY_WIDGET_DATE, todaySchoolDate.timeInMillis)
+                .putInt(KEY_WIDGET_AUTO_DATE, todayKey)
+                .apply()
         }
 
         private fun selectedWidgetDate(prefs: android.content.SharedPreferences): Calendar {
@@ -121,6 +147,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private fun moveDay(context: Context, direction: Int) {
             val prefs = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            syncWidgetDateToToday(prefs)
             val date = selectedWidgetDate(prefs)
             do {
                 date.add(Calendar.DAY_OF_MONTH, direction)
