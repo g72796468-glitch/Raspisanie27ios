@@ -628,19 +628,14 @@ class MainActivity : Activity() {
                 ).apply { topMargin = dp(8); bottomMargin = dp(3) }
             }
             smartActions.addView(actionSectionLabel("ПРОДУКТИВНОСТЬ"))
-            smartActions.addView(actionRow(
-                quickAction("📊 Моя статистика", ::showWeeklyStatsDialog),
-                quickAction("⏱ Фокус · 25 мин", ::showFocusTimerDialog)
-            ))
-            val smartSecondRow = actionRow(
-                quickAction("📋 Копировать расписание", ::copySelectedDaySchedule),
-                TextView(this).apply { visibility = View.INVISIBLE; layoutParams = LinearLayout.LayoutParams(0, dp(50), 1f) }
-            ).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(7) }
+            val smartRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(quickAction("📊 Статистика", ::showWeeklyStatsDialog))
+                addView(quickAction("⏱ Фокус", ::showFocusTimerDialog))
+                addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
             }
-            smartActions.addView(smartSecondRow)
+            smartActions.addView(smartRow)
             root.addView(smartActions)
             animateEntrance(smartActions, 360L, 10)
 
@@ -667,19 +662,14 @@ class MainActivity : Activity() {
                 ).apply { topMargin = dp(5); bottomMargin = dp(7) }
             }
             quickActions.addView(actionSectionLabel("ДЛЯ ВЫБРАННОГО ДНЯ"))
-            quickActions.addView(actionRow(
-                quickAction("📝 Заметка", ::showDayNoteDialog),
-                quickAction("🎒 Рюкзак", ::showBagChecklistDialog)
-            ))
-            val quickSecondRow = actionRow(
-                quickAction("↗ Поделиться расписанием", ::shareSelectedDaySchedule),
-                TextView(this).apply { visibility = View.INVISIBLE; layoutParams = LinearLayout.LayoutParams(0, dp(50), 1f) }
-            ).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(7) }
+            val quickRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(quickAction("📝 Заметка", ::showDayNoteDialog))
+                addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
+                addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
             }
-            quickActions.addView(quickSecondRow)
+            quickActions.addView(quickRow)
             root.addView(quickActions)
             animateEntrance(quickActions, 455L, 10)
 
