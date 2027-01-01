@@ -779,8 +779,10 @@ class MainActivity : Activity() {
                 }
                 elevation = dp(7).toFloat()
                 setPadding(dp(6), dp(5), dp(6), dp(5))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(70)).apply {
                     topMargin = dp(4)
+                    // Keep the dock clear of Android's gesture/navigation area.
+                    bottomMargin = dp(12)
                 }
             }
             fun bottomItem(title: String, selected: Boolean = false, action: () -> Unit): TextView =
