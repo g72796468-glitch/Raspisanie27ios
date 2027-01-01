@@ -340,6 +340,15 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_6,
                 R.id.widget_lesson_7
             )
+            val lessonProgressIds = intArrayOf(
+                R.id.widget_segment_1, R.id.widget_segment_2, R.id.widget_segment_3,
+                R.id.widget_segment_4, R.id.widget_segment_5, R.id.widget_segment_6,
+                R.id.widget_segment_7
+            )
+            val breakProgressIds = intArrayOf(
+                R.id.widget_break_1, R.id.widget_break_2, R.id.widget_break_3,
+                R.id.widget_break_4, R.id.widget_break_5, R.id.widget_break_6
+            )
 
             // The full-width vertical timeline keeps every lesson readable in the redesigned widget.
             val visibleLessonCount = 7
@@ -413,6 +422,45 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 )
                 setTextColor(R.id.widget_day_progress_label, accent)
                 setProgressBar(R.id.widget_progress, 100, progress, false)
+                val visibleSegments = lessons.take(7)
+                setViewVisibility(
+                    R.id.widget_day_segments,
+                    if (visibleSegments.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+                )
+                lessonProgressIds.forEachIndexed { index, progressId ->
+                    val lesson = visibleSegments.getOrNull(index)
+                    if (lesson == null) {
+                        setViewVisibility(progressId, android.view.View.GONE)
+                    } else {
+                        setViewVisibility(progressId, android.view.View.VISIBLE)
+                        val segmentProgress = when {
+                            !isToday -> 0
+                            now >= lesson.endMin -> 100
+                            now in lesson.startMin until lesson.endMin ->
+                                (((now - lesson.startMin) * 100f) /
+                                    (lesson.endMin - lesson.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                            else -> 0
+                        }
+                        setProgressBar(progressId, 100, segmentProgress, false)
+                        setProgressTintListCompat(progressId, 0xFF55D98A.toInt())
+                    }
+                }
+                breakProgressIds.forEachIndexed { index, progressId ->
+                    val previous = visibleSegments.getOrNull(index)
+                    val nextLesson = visibleSegments.getOrNull(index + 1)
+                    if (previous == null || nextLesson == null) {
+                        setViewVisibility(progressId, android.view.View.GONE)
+                    } else {
+                        setViewVisibility(progressId, android.view.View.VISIBLE)
+                        val isCurrentBreak = isToday && now in previous.endMin until nextLesson.startMin
+                        val breakPercent = if (isCurrentBreak) {
+                            (((now - previous.endMin) * 100f) /
+                                (nextLesson.startMin - previous.endMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                        } else 0
+                        setProgressBar(progressId, 100, breakPercent, false)
+                        setProgressTintListCompat(progressId, 0xFF58BDEB.toInt())
+                    }
+                }
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = if (index >= visibleLessonCount) null else {
                         lessonRows.getOrNull(index)
