@@ -424,7 +424,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 val visibleSegments = lessons.take(7)
                 setViewVisibility(
                     R.id.widget_day_segments,
-                    if (visibleSegments.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+                    if (visibleSegments.isEmpty() || compactWidget) android.view.View.GONE else android.view.View.VISIBLE
                 )
                 lessonProgressIds.forEachIndexed { index, progressId ->
                     val lesson = visibleSegments.getOrNull(index)
