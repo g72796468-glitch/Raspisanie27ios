@@ -382,8 +382,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
                 setViewVisibility(R.id.widget_departure, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_stats_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_footer, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                // Keep the widget hierarchy calm: lesson count and homework totals are
+                // already represented by the timetable and row badges, so avoid duplicate chips.
+                setViewVisibility(R.id.widget_stats_row, android.view.View.GONE)
+                setViewVisibility(R.id.widget_footer, android.view.View.GONE)
                 setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 // Medium widgets prioritize the complete timetable: hide the live hero so all seven
