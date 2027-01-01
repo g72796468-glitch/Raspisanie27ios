@@ -1410,14 +1410,11 @@ class MainActivity : Activity() {
                     (((nowMinutes - lesson.endMin) * 100f) /
                         (next.startMin - lesson.endMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
                 } else 0
-                val gap = View(this).apply {
-                    background = GradientDrawable().apply {
-                        shape = GradientDrawable.RECTANGLE
-                        cornerRadius = dp(4).toFloat()
-                        setColor(Color.parseColor(if (isCurrentBreak) "#58BDEB" else "#39344F"))
-                    }
-                    alpha = if (isCurrentBreak) (0.45f + breakProgress / 180f).coerceIn(0.45f, 1f) else 0.8f
-                    layoutParams = LinearLayout.LayoutParams(dp(5), dp(6)).apply {
+                val gap = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100
+                    progress = breakProgress
+                    progressDrawable = progressDrawable("#58BDEB", "#39344F", 8)
+                    layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
                         marginStart = dp(2)
                         marginEnd = dp(2)
                     }
