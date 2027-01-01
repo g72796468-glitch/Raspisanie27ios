@@ -320,8 +320,8 @@
     <LinearLayout
         android:id="@+id/widget_actions_row"
         android:layout_width="match_parent"
-        android:layout_height="26dp"
-        android:layout_marginTop="4dp"
+        android:layout_height="28dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
