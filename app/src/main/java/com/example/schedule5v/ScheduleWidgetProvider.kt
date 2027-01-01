@@ -442,7 +442,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                             else -> 0
                         }
                         setProgressBar(progressId, 100, segmentProgress, false)
-                        setProgressTintListCompat(progressId, 0xFF55D98A.toInt())
                     }
                 }
                 breakProgressIds.forEachIndexed { index, progressId ->
@@ -458,7 +457,6 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                 (nextLesson.startMin - previous.endMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
                         } else 0
                         setProgressBar(progressId, 100, breakPercent, false)
-                        setProgressTintListCompat(progressId, 0xFF58BDEB.toInt())
                     }
                 }
                 lessonViewIds.forEachIndexed { index, viewId ->
