@@ -148,7 +148,8 @@ class MainActivity : Activity() {
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = null // Let the fixed cinematic backdrop show through the scrolling content.
-                setPadding(dp(14), dp(22), dp(14), dp(14))
+                // Extra scroll tail keeps the last lesson controls above the fixed glass dock.
+                setPadding(dp(14), dp(22), dp(14), dp(104))
             }
 
             val header = LinearLayout(this).apply {
@@ -649,13 +650,24 @@ class MainActivity : Activity() {
             root.addView(dayProgressCard)
             animateEntrance(dayProgressCard, 330L, 10)
             
-            val smartActions = LinearLayout(this).apply {
+            // One calm action surface replaces two competing section headers/cards.
+            // Every existing shortcut stays available; only the visual grouping changes.
+            val actionPanel = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
+                background = glassBox("#A82C2948", "#B512152B", "#667F78B8", 19)
+                setPadding(dp(10), dp(9), dp(10), dp(9))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(8); bottomMargin = dp(3) }
+                ).apply { topMargin = dp(8); bottomMargin = dp(4) }
             }
-            smartActions.addView(actionSectionLabel("ПРОДУКТИВНОСТЬ"))
+            actionPanel.addView(TextView(this).apply {
+                text = "БЫСТРЫЕ ДЕЙСТВИЯ"
+                setTextColor(Color.parseColor("#BFC8D8"))
+                textSize = 9f
+                letterSpacing = 0.09f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(3), 0, 0, dp(5))
+            })
             val smartRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -663,9 +675,17 @@ class MainActivity : Activity() {
                 addView(quickAction("⏱ Фокус", ::showFocusTimerDialog))
                 addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
             }
-            smartActions.addView(smartRow)
-            root.addView(smartActions)
-            animateEntrance(smartActions, 360L, 10)
+            actionPanel.addView(smartRow)
+            val quickRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(quickAction("📝 Заметка", ::showDayNoteDialog))
+                addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
+                addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
+            }
+            actionPanel.addView(quickRow)
+            root.addView(actionPanel)
+            animateEntrance(actionPanel, 360L, 10)
 
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
