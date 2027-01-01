@@ -703,24 +703,6 @@ class MainActivity : Activity() {
             root.addView(tabsScroll)
             animateEntrance(tabsScroll, 430L, 12)
             
-            val quickActions = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(5); bottomMargin = dp(7) }
-            }
-            quickActions.addView(actionSectionLabel("ДЛЯ ВЫБРАННОГО ДНЯ"))
-            val quickRow = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(quickAction("📝 Заметка", ::showDayNoteDialog))
-                addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
-                addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
-            }
-            quickActions.addView(quickRow)
-            root.addView(quickActions)
-            animateEntrance(quickActions, 455L, 10)
-
             val searchRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
