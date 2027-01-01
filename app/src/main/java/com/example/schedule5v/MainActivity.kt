@@ -1820,6 +1820,9 @@ class MainActivity : Activity() {
             // Tap the lesson header to reveal every saved assignment for this lesson.
             val homeworkHistoryEntries = prefs.all.keys.mapNotNull { storedKey ->
                 val match = Regex("^hw_(\\d{8})_" + lesson.number + "$").matchEntire(storedKey) ?: return@mapNotNull null
+                // The selected date is already shown in the lesson-card preview below.
+                // Keep this expandable panel focused on the remaining saved dates to avoid duplicates.
+                if (storedKey == key) return@mapNotNull null
                 val body = prefs.getString(storedKey, "").orEmpty().trim()
                 if (body.isBlank()) return@mapNotNull null
                 val parsed = runCatching { SimpleDateFormat("yyyyMMdd", Locale.US).parse(match.groupValues[1]) }.getOrNull()
@@ -1887,16 +1890,19 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(8) }
             }
-            lessonHeader.setOnClickListener {
+            fun toggleHomeworkHistory() {
                 val opening = homeworkHistory.visibility != View.VISIBLE
                 animateExpand(homeworkHistory, opening)
-                homeworkExpandHint.text = if (opening) "⌃  Свернуть домашние задания" else "⌄  Все ДЗ по этому уроку · ${homeworkHistoryEntries.size}"
-                lessonHeader.animate().scaleX(if (opening) 1.005f else 1f).scaleY(if (opening) 1.005f else 1f)
-                    .setDuration(180L).start()
+                homeworkExpandHint.text = if (opening) "⌃  Свернуть историю ДЗ" else "⌄  История ДЗ · ${homeworkHistoryEntries.size}"
                 if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HAPTICS, true)) {
                     lessonHeader.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             }
+            lessonHeader.setOnClickListener { toggleHomeworkHistory() }
+            homeworkExpandHint.setOnClickListener { toggleHomeworkHistory() }
+            homeworkExpandHint.isClickable = true
+            homeworkExpandHint.isFocusable = true
+            homeworkExpandHint.contentDescription = "Показать историю домашних заданий по предмету ${lesson.subject}"
             card.addView(lessonHeader)
             card.addView(homeworkExpandHint)
             card.addView(homeworkHistory)
