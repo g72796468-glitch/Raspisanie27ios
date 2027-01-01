@@ -640,6 +640,7 @@ class MainActivity : Activity() {
             dayProgressSegmentsContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                contentDescription = "Прогресс уроков: зелёный — пройденный урок, голубой — прогресс перемены"
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dp(9)
                 ).apply { topMargin = dp(8) }
