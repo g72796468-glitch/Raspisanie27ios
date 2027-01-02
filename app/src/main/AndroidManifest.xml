@@ -17,6 +17,7 @@
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
+        <activity android:name=".LocalAiActivity" android:exported="false" />
         <activity android:name=".ClassHubActivity" android:exported="false" />
         <activity android:name=".CalendarActivity" android:exported="false" />
         <activity android:name=".StudyStatisticsActivity" android:exported="false" />
