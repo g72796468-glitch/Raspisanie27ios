@@ -156,6 +156,7 @@ class LocalAiActivity : Activity() {
         }
         var index = 0
         var score = 0
+        var answered = false
         val question = TextView(this).apply {
             textSize = 17f; setTextColor(white); setTypeface(typeface, Typeface.BOLD)
             setPadding(0, dp(8), 0, dp(12))
@@ -182,47 +183,44 @@ class LocalAiActivity : Activity() {
             answer.setText("")
             answer.isEnabled = true
             feedback.text = ""
+            answered = false
         }
         val dialog = AlertDialog.Builder(this).setTitle("Мини-тест · 5В")
             .setView(panel).setNegativeButton("Выйти", null)
             .setPositiveButton("Ответить", null).create()
         dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                if (!answer.isEnabled) {
-                    dialog.dismiss()
-                    return@setOnClickListener
-                }
-                val typed = answer.text.toString().trim()
-                if (typed.isBlank()) {
-                    feedback.text = "Сначала напиши ответ."
-                    return@setOnClickListener
-                }
-                val current = questions[index]
-                val correct = typed.equals(current.answer, ignoreCase = true)
-                if (correct) score++
-                answer.isEnabled = false
-                feedback.text = if (correct) {
-                    "✓ Верно! ${current.explanation}"
-                } else {
-                    "Правильный ответ: ${current.answer}. ${current.explanation}"
-                }
-                feedback.setTextColor(if (correct) Color.rgb(126, 236, 187) else Color.rgb(255, 190, 160))
-                val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                button.text = if (index == questions.lastIndex) "Результат" else "Далее"
-                button.setOnClickListener {
-                    if (index == questions.lastIndex) {
-                        question.text = "Тест завершён!"
-                        counter.text = "ТВОЙ РЕЗУЛЬТАТ"
-                        feedback.text = "$score из ${questions.size} правильных ответов"
-                        feedback.setTextColor(purple)
-                        answer.visibility = View.GONE
-                        button.text = "Готово"
-                        button.setOnClickListener { dialog.dismiss() }
-                    } else {
-                        index++
-                        renderQuestion()
-                        button.text = "Ответить"
+            val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            button.setOnClickListener {
+                if (!answered) {
+                    val typed = answer.text.toString().trim()
+                    if (typed.isBlank()) {
+                        feedback.text = "Сначала напиши ответ."
+                        return@setOnClickListener
                     }
+                    val current = questions[index]
+                    val correct = typed.equals(current.answer, ignoreCase = true)
+                    if (correct) score++
+                    answered = true
+                    answer.isEnabled = false
+                    feedback.text = if (correct) {
+                        "✓ Верно! ${current.explanation}"
+                    } else {
+                        "Правильный ответ: ${current.answer}. ${current.explanation}"
+                    }
+                    feedback.setTextColor(if (correct) Color.rgb(126, 236, 187) else Color.rgb(255, 190, 160))
+                    button.text = if (index == questions.lastIndex) "Результат" else "Далее"
+                } else if (index == questions.lastIndex) {
+                    question.text = "Тест завершён!"
+                    counter.text = "ТВОЙ РЕЗУЛЬТАТ"
+                    feedback.text = "$score из ${questions.size} правильных ответов"
+                    feedback.setTextColor(purple)
+                    answer.visibility = View.GONE
+                    button.text = "Готово"
+                    button.setOnClickListener { dialog.dismiss() }
+                } else {
+                    index++
+                    renderQuestion()
+                    button.text = "Ответить"
                 }
             }
         }
