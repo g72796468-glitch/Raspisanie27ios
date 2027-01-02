@@ -303,10 +303,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             } else savedWidgetTheme
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            val compactWidget = availableHeight in 1..229
-            // On short and medium launchers, reserve vertical space for the complete seven-lesson list.
-            // The live hero, departure and summary chips are restored on tall widgets.
-            val mediumWidget = availableHeight in 230..359
+            // The full dashboard needs roughly 400dp. The medium layout keeps seven lesson rows
+            // and bottom actions; compact mode is used below 300dp to prevent launcher clipping.
+            val compactWidget = availableHeight in 1..299
+            val mediumWidget = availableHeight in 300..399
             val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
