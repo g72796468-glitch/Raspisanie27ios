@@ -3,16 +3,59 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+// Bundle the official Russian Tesseract fast model into the APK so OCR is offline
+// from the first launch. The model is fetched only while building the app.
+def russianOcrAssetsDir = layout.buildDirectory.dir("generated/ocrAssets")
+def russianOcrModel = layout.buildDirectory.file("generated/ocrAssets/tessdata/rus.traineddata")
+def russianOcrModelSha256 = "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225"
+def isValidRussianOcrModel = { File file ->
+    file.exists() && file.length() >= 3_000_000L &&
+        java.security.MessageDigest.getInstance("SHA-256").digest(file.bytes).encodeHex().toString() == russianOcrModelSha256
+}
+tasks.register("downloadRussianOcrModel") {
+    outputs.file(russianOcrModel)
+    outputs.upToDateWhen { isValidRussianOcrModel(russianOcrModel.get().asFile) }
+    doLast {
+        def target = russianOcrModel.get().asFile
+        if (!target.parentFile.exists()) target.parentFile.mkdirs()
+        if (!isValidRussianOcrModel(target)) {
+            def temporary = new File(target.parentFile, "rus.traineddata.download")
+            def connection = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/88169441a5a6de8aa40939d709b3db1ab4270774/rus.traineddata").openConnection()
+            connection.setConnectTimeout(20000)
+            connection.setReadTimeout(60000)
+            connection.getInputStream().withCloseable { input ->
+                temporary.withOutputStream { output ->
+                    byte[] buffer = new byte[8192]
+                    int count
+                    while ((count = input.read(buffer)) != -1) {
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            if (!isValidRussianOcrModel(temporary)) {
+                temporary.delete()
+                throw new GradleException("Russian OCR model is incomplete or its checksum is invalid")
+            }
+            if (target.exists()) target.delete()
+            if (!temporary.renameTo(target)) throw new GradleException("Cannot install Russian OCR model into generated assets")
+        }
+    }
+}
+
 android {
     namespace 'com.example.schedule5v'
+
+    sourceSets {
+        main.assets.srcDir(russianOcrAssetsDir)
+    }
     compileSdk 36
 
     defaultConfig {
         applicationId "com.example.schedule5v"
         minSdk 24
         targetSdk 36
-        versionCode 22
-        versionName "3.1"
+        versionCode 23
+        versionName "3.2"
     }
 
     signingConfigs {
@@ -45,6 +88,13 @@ android {
     }
 }
 
+tasks.named("preBuild").configure { dependsOn("downloadRussianOcrModel") }
+
 dependencies {
+    // On-device Russian OCR; the rus.traineddata model is bundled into the APK at build time.
+    implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+    // Existing bundled Latin OCR remains available as a separate offline mode.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'androidx.exifinterface:exifinterface:1.3.7'
     testImplementation 'junit:junit:4.13.2'
 }

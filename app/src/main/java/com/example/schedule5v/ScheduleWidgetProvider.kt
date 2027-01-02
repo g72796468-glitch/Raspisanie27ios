@@ -66,7 +66,10 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     ScheduleData.dateForNextOccurrence(Calendar.MONDAY, now)
                 }
                 context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
-                    .edit().putLong(KEY_WIDGET_DATE, date.timeInMillis).apply()
+                    .edit()
+                    .putLong(KEY_WIDGET_DATE, date.timeInMillis)
+                    .putInt(KEY_WIDGET_AUTO_DATE, now.get(Calendar.YEAR) * 1000 + now.get(Calendar.DAY_OF_YEAR))
+                    .apply()
                 refreshAll(context)
             }
             ACTION_CYCLE_DAY -> {
@@ -89,6 +92,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private const val ACTION_MINUTE_TICK = "com.example.schedule5v.WIDGET_MINUTE_TICK"
         private const val KEY_WIDGET_DAY = "widget_selected_day"
         private const val KEY_WIDGET_DATE = "widget_selected_date"
+        private const val KEY_WIDGET_AUTO_DATE = "widget_auto_today_date"
 
         private val SCHOOL_DAYS = listOf(
             Calendar.MONDAY,
@@ -101,6 +105,28 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
         private fun currentSchoolDay(): Int {
             val displayDay = ScheduleData.getDefaultDisplayDay()
             return if (displayDay in SCHOOL_DAYS) displayDay else Calendar.MONDAY
+        }
+
+        /**
+         * Keep the widget on the current school date after a calendar-day change.
+         * Manual arrow navigation is preserved during the same date and resets automatically
+         * at the next local midnight (the minute refresh calls this before rendering).
+         */
+        private fun syncWidgetDateToToday(prefs: android.content.SharedPreferences) {
+            val now = Calendar.getInstance()
+            val todayKey = now.get(Calendar.YEAR) * 1000 + now.get(Calendar.DAY_OF_YEAR)
+            if (prefs.getInt(KEY_WIDGET_AUTO_DATE, 0) == todayKey) return
+
+            val weekday = now.get(Calendar.DAY_OF_WEEK)
+            val todaySchoolDate = if (weekday in SCHOOL_DAYS) {
+                ScheduleData.dateForDay(weekday, now)
+            } else {
+                ScheduleData.dateForNextOccurrence(Calendar.MONDAY, now)
+            }
+            prefs.edit()
+                .putLong(KEY_WIDGET_DATE, todaySchoolDate.timeInMillis)
+                .putInt(KEY_WIDGET_AUTO_DATE, todayKey)
+                .apply()
         }
 
         private fun selectedWidgetDate(prefs: android.content.SharedPreferences): Calendar {
@@ -121,6 +147,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
 
         private fun moveDay(context: Context, direction: Int) {
             val prefs = context.getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
+            syncWidgetDateToToday(prefs)
             val date = selectedWidgetDate(prefs)
             do {
                 date.add(Calendar.DAY_OF_MONTH, direction)
@@ -269,13 +296,18 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val dayProgress = WidgetDayProgress.calculate(lessons, now, isToday)
             progress = dayProgress.percent
 
-            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 7)
+            val savedWidgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 8).coerceIn(0, 8)
+            // Theme 8 follows the app palette; explicit widget palettes remain independently selectable.
+            val widgetTheme = if (savedWidgetTheme == 8) {
+                prefs.getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 7)
+            } else savedWidgetTheme
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
-            val compactWidget = availableHeight in 1..229
-            val mediumWidget = availableHeight in 230..299
-            // Medium height prioritizes readable subject/time/homework; room details remain on full-size widgets.
-            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget && !mediumWidget
+            // The full dashboard needs roughly 400dp. The medium layout keeps seven lesson rows
+            // and bottom actions; compact mode is used below 300dp to prevent launcher clipping.
+            val compactWidget = availableHeight in 1..299
+            val mediumWidget = availableHeight in 300..399
+            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
                 val hwKey = ScheduleData.homeworkKeyForDate(date, lesson.number)
@@ -339,18 +371,28 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                 R.id.widget_lesson_6,
                 R.id.widget_lesson_7
             )
+            val lessonProgressIds = intArrayOf(
+                R.id.widget_segment_1, R.id.widget_segment_2, R.id.widget_segment_3,
+                R.id.widget_segment_4, R.id.widget_segment_5, R.id.widget_segment_6,
+                R.id.widget_segment_7
+            )
+            val breakProgressIds = intArrayOf(
+                R.id.widget_break_1, R.id.widget_break_2, R.id.widget_break_3,
+                R.id.widget_break_4, R.id.widget_break_5, R.id.widget_break_6
+            )
 
             // The full-width vertical timeline keeps every lesson readable in the redesigned widget.
             val visibleLessonCount = 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
+                // The widget is now a compact timetable dashboard. Medium sizes keep the
+                // departure chip, live progress, seven lesson rows and bottom actions.
+                // Tall sizes additionally reveal the metrics and the live next-lesson hero.
                 setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_stats_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_footer, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_stats_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_footer, android.view.View.GONE)
+                setViewVisibility(R.id.widget_actions_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                // Medium widgets prioritize the complete timetable: hide the live hero so all seven
-                // lesson rows fit instead of silently truncating the day to four lessons.
                 setViewVisibility(R.id.widget_hero, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}, ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
@@ -411,7 +453,43 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                     else "ПРОГРЕСС ДНЯ · ${dayProgress.completedLessons}/${lessons.size} УРОКОВ"
                 )
                 setTextColor(R.id.widget_day_progress_label, accent)
-                setProgressBar(R.id.widget_progress, 100, progress, false)
+                val visibleSegments = lessons.take(7)
+                setViewVisibility(
+                    R.id.widget_day_segments,
+                    if (visibleSegments.isEmpty() || compactWidget) android.view.View.GONE else android.view.View.VISIBLE
+                )
+                lessonProgressIds.forEachIndexed { index, progressId ->
+                    val lesson = visibleSegments.getOrNull(index)
+                    if (lesson == null) {
+                        setViewVisibility(progressId, android.view.View.GONE)
+                    } else {
+                        setViewVisibility(progressId, android.view.View.VISIBLE)
+                        val segmentProgress = when {
+                            !isToday -> 0
+                            now >= lesson.endMin -> 100
+                            now in lesson.startMin until lesson.endMin ->
+                                (((now - lesson.startMin) * 100f) /
+                                    (lesson.endMin - lesson.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                            else -> 0
+                        }
+                        setProgressBar(progressId, 100, segmentProgress, false)
+                    }
+                }
+                breakProgressIds.forEachIndexed { index, progressId ->
+                    val previous = visibleSegments.getOrNull(index)
+                    val nextLesson = visibleSegments.getOrNull(index + 1)
+                    if (previous == null || nextLesson == null) {
+                        setViewVisibility(progressId, android.view.View.GONE)
+                    } else {
+                        setViewVisibility(progressId, android.view.View.VISIBLE)
+                        val isCurrentBreak = isToday && now in previous.endMin until nextLesson.startMin
+                        val breakPercent = if (isCurrentBreak) {
+                            (((now - previous.endMin) * 100f) /
+                                (nextLesson.startMin - previous.endMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                        } else 0
+                        setProgressBar(progressId, 100, breakPercent, false)
+                    }
+                }
                 lessonViewIds.forEachIndexed { index, viewId ->
                     val rowText = if (index >= visibleLessonCount) null else {
                         lessonRows.getOrNull(index)
@@ -426,7 +504,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         setOnClickPendingIntent(viewId, openAppIntent(context, appWidgetId, day, date.timeInMillis, lessons.getOrNull(index)?.number))
                         val lesson = lessons.getOrNull(index)
                         if (lesson == null) {
-                            val emptyBackground = if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
+                            val emptyBackground = WidgetThemeResources.lessonRow(widgetTheme)
                             setInt(viewId, "setBackgroundResource", emptyBackground)
                             setTextColor(viewId, if (widgetTheme == 7) 0xFF34384D.toInt() else 0xFFD8D3EA.toInt())
                         } else {
@@ -452,8 +530,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                     4, 5, 6 -> R.drawable.bg_widget_lesson_next_amoled
                                     else -> R.drawable.bg_widget_lesson_next
                                 }
-                                isCompletedRow || isHomeworkDone -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_done_light else R.drawable.bg_widget_lesson_done
-                                else -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
+                                isCompletedRow || isHomeworkDone -> WidgetThemeResources.lessonDone(widgetTheme)
+                                else -> WidgetThemeResources.lessonRow(widgetTheme)
                             }
                             setInt(viewId, "setBackgroundResource", rowBackground)
                             val subjectAccent = WidgetLessonVisuals.subjectAccent(lesson.subject, widgetTheme == 7)

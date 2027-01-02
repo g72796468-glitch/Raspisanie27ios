@@ -84,6 +84,7 @@ class MainActivity : Activity() {
     private var breakStatusTv: TextView? = null
     private var breakRemainingTv: TextView? = null
     private var breakProgressBar: ProgressBar? = null
+    private var dayProgressSegmentsContainer: LinearLayout? = null
     private var nextLessonTitleTv: TextView? = null
     private var nextLessonInfoTv: TextView? = null
 
@@ -147,7 +148,8 @@ class MainActivity : Activity() {
             val root = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 background = null // Let the fixed cinematic backdrop show through the scrolling content.
-                setPadding(dp(14), dp(22), dp(14), dp(14))
+                // Extra scroll tail keeps the last lesson controls above the fixed glass dock.
+                setPadding(dp(14), dp(22), dp(14), dp(104))
             }
 
             val header = LinearLayout(this).apply {
@@ -468,6 +470,70 @@ class MainActivity : Activity() {
             root.addView(homeworkSummaryTv)
             animateEntrance(homeworkSummaryTv!!, 260L, 10)
             addPressAnimation(homeworkSummaryTv!!)
+            fun actionSectionLabel(title: String): TextView = TextView(this).apply {
+                text = title
+                setTextColor(Color.parseColor("#AFA0D9"))
+                textSize = 9f
+                letterSpacing = 0.13f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(3), dp(3), 0, dp(6))
+            }
+
+            fun quickAction(label: String, onClick: () -> Unit): TextView =
+                TextView(this).apply {
+                    text = label
+                    gravity = Gravity.CENTER
+                    textSize = 11f
+                    maxLines = 2
+                    includeFontPadding = false
+                    letterSpacing = 0.005f
+                    setTypeface(typeface, Typeface.BOLD)
+                    setTextColor(Color.parseColor("#F2EDFF"))
+                    background = glassBox("#B83C3567", "#D0161830", "#997F72C8", 18)
+                    setPadding(dp(8), dp(11), dp(8), dp(11))
+                    layoutParams = LinearLayout.LayoutParams(0, dp(50), 1f).apply {
+                        marginEnd = dp(7)
+                    }
+                    elevation = dp(3).toFloat()
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener { onClick() }
+                    addPressAnimation(this)
+                }
+
+            fun actionRow(first: TextView, second: TextView): LinearLayout =
+                LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(first)
+                    addView(second)
+                }
+
+            // Study shortcuts live beside the homework summary instead of being buried in one button cluster.
+            val studyActions = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8); bottomMargin = dp(4) }
+            }
+            studyActions.addView(actionSectionLabel("УЧЁБА И ДОМАШНИЕ ЗАДАНИЯ"))
+            studyActions.addView(actionRow(
+                quickAction("＋ Добавить ДЗ", ::showQuickHomeworkDialog),
+                quickAction("⚡ Список ДЗ", ::showHomeworkSprintDialog)
+            ))
+            val studySecondRow = actionRow(
+                quickAction("📚 ГДЗ", ::showGdzDialog),
+                quickAction("🗓 Контрольные") { startActivity(Intent(this, TestsPlannerActivity::class.java)) }
+            ).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(7) }
+            }
+            studyActions.addView(studySecondRow)
+
+            root.addView(studyActions)
+            animateEntrance(studyActions, 285L, 12)
+
 
             // Weekly command center: real progress, not decorative counters.
             val dashboard = LinearLayout(this).apply {
@@ -557,59 +623,69 @@ class MainActivity : Activity() {
             animateEntrance(dashboard, 300L, 16)
             addPressAnimation(dashboard)
 
-            val quickActions = LinearLayout(this).apply {
+            val dayProgressCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#A5222D49", "#B9101429", "#7776A68E", 17)
+                setPadding(dp(12), dp(9), dp(12), dp(10))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(8) }
+            }
+            dayProgressCard.addView(TextView(this).apply {
+                text = "ПРОГРЕСС УРОКОВ · ЗЕЛЁНЫЙ = ПРОЙДЕН"
+                setTextColor(Color.parseColor("#BFC8D8"))
+                textSize = 9f
+                letterSpacing = 0.07f
+                setTypeface(typeface, Typeface.BOLD)
+            })
+            dayProgressSegmentsContainer = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
+                contentDescription = "Прогресс уроков: зелёный — пройденный урок, голубой — прогресс перемены"
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(9)
+                ).apply { topMargin = dp(8) }
+            }
+            dayProgressCard.addView(dayProgressSegmentsContainer)
+            root.addView(dayProgressCard)
+            animateEntrance(dayProgressCard, 330L, 10)
+            
+            // One calm action surface replaces two competing section headers/cards.
+            // Every existing shortcut stays available; only the visual grouping changes.
+            val actionPanel = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = glassBox("#A82C2948", "#B512152B", "#667F78B8", 19)
+                setPadding(dp(10), dp(9), dp(10), dp(9))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = dp(8); bottomMargin = dp(4) }
             }
-            fun quickAction(label: String, onClick: () -> Unit): TextView =
-                TextView(this).apply {
-                    text = label
-                    gravity = Gravity.CENTER
-                    textSize = 10f
-                    setTypeface(typeface, Typeface.BOLD)
-                    setTextColor(Color.parseColor("#EDE7FF"))
-                    background = glassBox("#A52D294B", "#A5161830", "#667F78B8", 15)
-                    setPadding(dp(5), dp(11), dp(5), dp(11))
-                    layoutParams = LinearLayout.LayoutParams(0, dp(40), 1f).apply {
-                        marginEnd = dp(5)
-                    }
-                    setOnClickListener { onClick() }
-                    addPressAnimation(this)
-                }
-            quickActions.addView(quickAction("📝 Заметка", ::showDayNoteDialog))
-            quickActions.addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
-            quickActions.addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
-            root.addView(quickActions)
-            animateEntrance(quickActions, 320L, 8)
-
-            val smartActions = LinearLayout(this).apply {
+            actionPanel.addView(TextView(this).apply {
+                text = "БЫСТРЫЕ ДЕЙСТВИЯ"
+                setTextColor(Color.parseColor("#BFC8D8"))
+                textSize = 9f
+                letterSpacing = 0.09f
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(dp(3), 0, 0, dp(5))
+            })
+            val smartRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(2); bottomMargin = dp(5) }
+                addView(quickAction("📊 Статистика", ::showWeeklyStatsDialog))
+                addView(quickAction("⏱ Фокус", ::showFocusTimerDialog))
+                addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
             }
-            smartActions.addView(quickAction("📊 Моя статистика", ::showWeeklyStatsDialog))
-            smartActions.addView(quickAction("⏱ Фокус · 25 мин", ::showFocusTimerDialog))
-            smartActions.addView(quickAction("📋 Копировать", ::copySelectedDaySchedule))
-            root.addView(smartActions)
-            animateEntrance(smartActions, 390L, 8)
-
-            val studyActions = LinearLayout(this).apply {
+            actionPanel.addView(smartRow)
+            val quickRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = dp(2); bottomMargin = dp(7) }
+                addView(quickAction("📝 Заметка", ::showDayNoteDialog))
+                addView(quickAction("🎒 Рюкзак", ::showBagChecklistDialog))
+                addView(quickAction("↗ Поделиться", ::shareSelectedDaySchedule))
             }
-            studyActions.addView(quickAction("＋ Добавить ДЗ", ::showQuickHomeworkDialog))
-            studyActions.addView(quickAction("⚡ Список ДЗ", ::showHomeworkSprintDialog))
-            studyActions.addView(quickAction("📚 ГДЗ", ::showGdzDialog))
-            studyActions.addView(quickAction("🗓 Контрольные") { startActivity(Intent(this, TestsPlannerActivity::class.java)) })
-            root.addView(studyActions)
-            animateEntrance(studyActions, 420L, 8)
+            actionPanel.addView(quickRow)
+            root.addView(actionPanel)
+            animateEntrance(actionPanel, 360L, 10)
 
             val tabsScroll = HorizontalScrollView(this).apply {
                 isHorizontalScrollBarEnabled = false
@@ -626,7 +702,7 @@ class MainActivity : Activity() {
             tabsScroll.addView(dayTabsRow)
             root.addView(tabsScroll)
             animateEntrance(tabsScroll, 430L, 12)
-
+            
             val searchRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -705,15 +781,17 @@ class MainActivity : Activity() {
                 }
                 elevation = dp(7).toFloat()
                 setPadding(dp(6), dp(5), dp(6), dp(5))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76)).apply {
                     topMargin = dp(4)
+                    // Keep the dock clear of Android's gesture/navigation area.
+                    bottomMargin = dp(12)
                 }
             }
             fun bottomItem(title: String, selected: Boolean = false, action: () -> Unit): TextView =
                 TextView(this).apply {
                     text = title
                     gravity = Gravity.CENTER
-                    textSize = 9f
+                    textSize = 10f
                     includeFontPadding = false
                     setLineSpacing(0f, 0.92f)
                     setTypeface(typeface, Typeface.BOLD)
@@ -744,7 +822,7 @@ class MainActivity : Activity() {
                     setStroke(dp(1), Color.parseColor("#BBD8CCFF"))
                 }
                 elevation = dp(5).toFloat()
-                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
                     marginStart = dp(3); marginEnd = dp(3)
                 }
                 contentDescription = "Быстро добавить"
@@ -753,6 +831,9 @@ class MainActivity : Activity() {
             })
             bottomNav.addView(bottomItem("✦\nДневник") {
                 UiMotion.open(this@MainActivity, Intent(this@MainActivity, ElectronicDiaryActivity::class.java))
+            })
+            bottomNav.addView(bottomItem("✧\nAI") {
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, LocalAiActivity::class.java))
             })
             screenRoot.addView(bottomNav)
             setContentView(screenRoot)
@@ -1294,8 +1375,61 @@ class MainActivity : Activity() {
         timelineRemainingTv?.text = remainingText
         updateHeroVisualState(statusText)
         animateProgress(timelineProgressBar, progressPercent)
+        updateDayProgressSegments(lessons, nowMin, isSelectedDateToday)
         updateBreakBar()
         updateNextLessonCard()
+    }
+
+    private fun updateDayProgressSegments(
+        lessons: List<LessonItem>,
+        nowMinutes: Int,
+        isToday: Boolean
+    ) {
+        val container = dayProgressSegmentsContainer ?: return
+        container.removeAllViews()
+        if (lessons.isEmpty()) return
+        lessons.take(7).forEachIndexed { index, lesson ->
+            val fill = when {
+                !isToday -> 0
+                nowMinutes >= lesson.endMin -> 100
+                nowMinutes in lesson.startMin until lesson.endMin ->
+                    (((nowMinutes - lesson.startMin) * 100f) /
+                        (lesson.endMin - lesson.startMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                else -> 0
+            }
+            val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = fill
+                progressDrawable = progressDrawable(
+                    if (fill == 100) "#55D98A" else if (fill > 0) "#72E6A2" else "#48435F",
+                    "#302B45",
+                    8
+                )
+                progressTintList = android.content.res.ColorStateList.valueOf(
+                    Color.parseColor(if (fill > 0) "#55D98A" else "#716B88")
+                )
+                layoutParams = LinearLayout.LayoutParams(0, dp(8), 1f)
+            }
+            container.addView(bar)
+            if (index < lessons.take(7).lastIndex) {
+                val next = lessons[index + 1]
+                val isCurrentBreak = isToday && nowMinutes in lesson.endMin until next.startMin
+                val breakProgress = if (isCurrentBreak) {
+                    (((nowMinutes - lesson.endMin) * 100f) /
+                        (next.startMin - lesson.endMin).coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                } else 0
+                val gap = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    max = 100
+                    progress = breakProgress
+                    progressDrawable = progressDrawable("#58BDEB", "#39344F", 8)
+                    layoutParams = LinearLayout.LayoutParams(dp(7), dp(7)).apply {
+                        marginStart = dp(2)
+                        marginEnd = dp(2)
+                    }
+                }
+                container.addView(gap)
+            }
+        }
     }
 
     private fun updateHeroVisualState(status: String) {
@@ -1600,7 +1734,7 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E63A345F", "#F20C1022", "#997F72B8", 24)
+                background = glassBox("#F0473D83", "#F20B1028", "#B59C8CFF", 28)
                 clipToOutline = true
                 clipChildren = true
                 elevation = dp(7).toFloat()
@@ -1635,16 +1769,18 @@ class MainActivity : Activity() {
             val lessonNumber = TextView(this).apply {
                 text = lesson.number.toString().padStart(2, '0')
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#D8CCFF"))
+                setTextColor(Color.WHITE)
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#CC2A2448"))
-                    setStroke(dp(1), Color.parseColor("#667E70B8"))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#805B4BB4"), Color.parseColor("#3A294F"))).apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(15).toFloat()
+                    setStroke(dp(1), Color.parseColor("#A99BDAFF"))
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                    marginEnd = dp(10)
+                elevation = dp(3).toFloat()
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+                    marginEnd = dp(12)
                 }
             }
             val lessonTitleColumn = LinearLayout(this).apply {
@@ -1656,7 +1792,7 @@ class MainActivity : Activity() {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
-                textSize = 15f
+                textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
             })
             lessonTitleColumn.addView(TextView(this).apply {
@@ -1693,6 +1829,9 @@ class MainActivity : Activity() {
             // Tap the lesson header to reveal every saved assignment for this lesson.
             val homeworkHistoryEntries = prefs.all.keys.mapNotNull { storedKey ->
                 val match = Regex("^hw_(\\d{8})_" + lesson.number + "$").matchEntire(storedKey) ?: return@mapNotNull null
+                // The selected date is already shown in the lesson-card preview below.
+                // Keep this expandable panel focused on the remaining saved dates to avoid duplicates.
+                if (storedKey == key) return@mapNotNull null
                 val body = prefs.getString(storedKey, "").orEmpty().trim()
                 if (body.isBlank()) return@mapNotNull null
                 val parsed = runCatching { SimpleDateFormat("yyyyMMdd", Locale.US).parse(match.groupValues[1]) }.getOrNull()
@@ -1749,6 +1888,8 @@ class MainActivity : Activity() {
                 }
             }
             val homeworkExpandHint = TextView(this).apply {
+                // Avoid an empty history control on lessons with no older assignments.
+                visibility = if (homeworkHistoryEntries.isEmpty()) View.GONE else View.VISIBLE
                 text = "⌄  Все ДЗ по этому уроку · ${homeworkHistoryEntries.size}"
                 gravity = Gravity.CENTER
                 setTextColor(Color.parseColor("#CDBFFF"))
@@ -1760,16 +1901,19 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(8) }
             }
-            lessonHeader.setOnClickListener {
+            fun toggleHomeworkHistory() {
                 val opening = homeworkHistory.visibility != View.VISIBLE
                 animateExpand(homeworkHistory, opening)
-                homeworkExpandHint.text = if (opening) "⌃  Свернуть домашние задания" else "⌄  Все ДЗ по этому уроку · ${homeworkHistoryEntries.size}"
-                lessonHeader.animate().scaleX(if (opening) 1.005f else 1f).scaleY(if (opening) 1.005f else 1f)
-                    .setDuration(180L).start()
+                homeworkExpandHint.text = if (opening) "⌃  Свернуть историю ДЗ" else "⌄  История ДЗ · ${homeworkHistoryEntries.size}"
                 if (getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE).getBoolean(KEY_HAPTICS, true)) {
                     lessonHeader.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             }
+            lessonHeader.setOnClickListener { toggleHomeworkHistory() }
+            homeworkExpandHint.setOnClickListener { toggleHomeworkHistory() }
+            homeworkExpandHint.isClickable = true
+            homeworkExpandHint.isFocusable = true
+            homeworkExpandHint.contentDescription = "Показать историю домашних заданий по предмету ${lesson.subject}"
             card.addView(lessonHeader)
             card.addView(homeworkExpandHint)
             card.addView(homeworkHistory)
@@ -1849,8 +1993,8 @@ class MainActivity : Activity() {
                 ).apply {
                     cornerRadius = dp(3).toFloat()
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(3), dp(38)).apply {
-                    marginEnd = dp(9)
+                layoutParams = LinearLayout.LayoutParams(dp(4), dp(44)).apply {
+                    marginEnd = dp(10)
                 }
                 contentDescription = "Цветовой акцент предмета"
             }
@@ -2927,7 +3071,7 @@ class MainActivity : Activity() {
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Graphite OLED · тёмная", "Light Glass · белая")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Graphite OLED", "Light Glass · белая")
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Graphite OLED", "Light Glass · белая", "Как в приложении")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
@@ -3084,7 +3228,7 @@ class MainActivity : Activity() {
         content.addView(appThemeSpinner)
         val widgetThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, widgetThemes)
-            setSelection(prefs.getInt(KEY_WIDGET_THEME, 0).coerceIn(0, widgetThemes.lastIndex))
+            setSelection(prefs.getInt(KEY_WIDGET_THEME, 8).coerceIn(0, widgetThemes.lastIndex))
             background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
         }
         content.addView(TextView(this).apply {

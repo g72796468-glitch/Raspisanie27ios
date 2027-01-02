@@ -39,6 +39,8 @@ class StudyStatisticsActivity : Activity() {
 
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
+        // Import legacy homework before reading statistics, even if the Homework screen was never opened.
+        ScheduleData.migrateLegacyHomework(prefs)
         window.statusBarColor=if(light)0xFFF6F7FC.toInt() else 0xFF090A14.toInt()
         window.navigationBarColor=window.statusBarColor
         val root=LinearLayout(this).apply{
