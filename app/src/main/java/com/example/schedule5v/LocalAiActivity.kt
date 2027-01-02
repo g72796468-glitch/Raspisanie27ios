@@ -5,10 +5,15 @@ import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.CountDownTimer
 import android.net.Uri
 import android.view.Gravity
@@ -25,6 +30,11 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.Locale
+import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.Executors
+import androidx.exifinterface.media.ExifInterface
+import com.googlecode.tesseract.android.TessBaseAPI
 
 class LocalAiActivity : Activity() {
     private var purple = Color.rgb(195, 174, 255)
@@ -84,6 +94,9 @@ class LocalAiActivity : Activity() {
     private lateinit var content: LinearLayout
     private val photoRequestCode = 5107
     private val animatedViews = mutableListOf<View>()
+    private var pendingOcrLanguage = "rus"
+    private val ocrExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -189,7 +202,7 @@ class LocalAiActivity : Activity() {
         actionRow("☷", "План домашних заданий", "Ближайшие записи из твоего расписания") { showHomeworkPlan() }
         actionRow("◉", "План на 15 минут", "Разбей подготовку на короткие шаги") { showStudySprint() }
         actionRow("∑", "Решить пример", "Скобки, дробные числа и порядок действий — офлайн") { solveExample() }
-        actionRow("▧", "Сканировать фото", "Локальное распознавание печатного текста латиницей") { pickPhoto() }
+        actionRow("▧", "Сканировать фото", "Русский или английский текст · полностью офлайн") { pickPhoto() }
         content.addView(TextView(this).apply {
             text = "Сделано для 5В  ·  данные не отправляются в облако"
             setTextColor(muted); textSize = 10f
@@ -454,9 +467,19 @@ class LocalAiActivity : Activity() {
     }
 
     private fun pickPhoto() {
-        val picker = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*"; addCategory(Intent.CATEGORY_OPENABLE) }
-        @Suppress("DEPRECATION")
-        startActivityForResult(Intent.createChooser(picker, "Выбрать фото задания"), photoRequestCode)
+        AlertDialog.Builder(this)
+            .setTitle("Язык на фотографии")
+            .setItems(arrayOf("Русский", "Английский / латиница")) { _, which ->
+                pendingOcrLanguage = if (which == 0) "rus" else "eng"
+                val picker = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    type = "image/*"
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(Intent.createChooser(picker, "Выбрать фото задания"), photoRequestCode)
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
     }
 
     @Deprecated("Uses the platform image picker for compatibility with the current minSdk.")
@@ -468,8 +491,12 @@ class LocalAiActivity : Activity() {
     }
 
     private fun recognizePhoto(uri: Uri) {
+        if (pendingOcrLanguage == "rus") {
+            recognizeRussianPhoto(uri)
+            return
+        }
         val progress = AlertDialog.Builder(this).setTitle("Распознаю текст")
-            .setMessage("Изображение обрабатывается локально…").setCancelable(false).create()
+            .setMessage("Английский текст обрабатывается на устройстве…").setCancelable(false).create()
         progress.show()
         try {
             val image = InputImage.fromFilePath(this, uri)
@@ -486,6 +513,88 @@ class LocalAiActivity : Activity() {
             progress.dismiss()
             showResult("Не удалось открыть изображение: " + (error.localizedMessage ?: "ошибка файла"))
         }
+    }
+
+    private fun recognizeRussianPhoto(uri: Uri) {
+        val progress = AlertDialog.Builder(this).setTitle("Распознаю русский текст")
+            .setMessage("Фото обрабатывается локальной русской моделью. Интернет не используется…")
+            .setCancelable(false).create()
+        progress.show()
+        ocrExecutor.execute {
+            var bitmap: Bitmap? = null
+            var tess: TessBaseAPI? = null
+            try {
+                bitmap = decodeOcrBitmap(uri)
+                val dataRoot = File(filesDir, "tesseract")
+                val tessData = File(dataRoot, "tessdata")
+                if (!tessData.exists() && !tessData.mkdirs()) {
+                    throw IllegalStateException("Не удалось создать папку модели")
+                }
+                val model = File(tessData, "rus.traineddata")
+                if (!model.exists() || model.length() < 3_000_000L) {
+                    assets.open("tessdata/rus.traineddata").use { input ->
+                        FileOutputStream(model).use { output -> input.copyTo(output) }
+                    }
+                }
+                tess = TessBaseAPI()
+                if (!tess.init(dataRoot.absolutePath, "rus", TessBaseAPI.OEM_LSTM_ONLY)) {
+                    throw IllegalStateException("Не удалось загрузить русскую OCR-модель")
+                }
+                tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
+                tess.setImage(bitmap)
+                val recognized = tess.getUTF8Text()?.trim().orEmpty()
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        progress.dismiss()
+                        if (recognized.isBlank()) {
+                            showResult("Русский текст не найден. Сними страницу ровно, без бликов и с хорошим освещением.")
+                        } else {
+                            showRecognizedText(recognized)
+                        }
+                    }
+                }
+            } catch (error: Exception) {
+                mainHandler.post {
+                    if (!isFinishing && !isDestroyed) {
+                        progress.dismiss()
+                        showResult("Не удалось распознать фото: " + (error.localizedMessage ?: "ошибка обработки"))
+                    }
+                }
+            } finally {
+                tess?.recycle()
+                bitmap?.recycle()
+            }
+        }
+    }
+
+    private fun decodeOcrBitmap(uri: Uri): Bitmap {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+            ?: throw IllegalArgumentException("Не удалось открыть фотографию")
+        var sample = 1
+        while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 2400) sample *= 2
+        val options = BitmapFactory.Options().apply { inSampleSize = sample }
+        val decoded = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+            ?: throw IllegalArgumentException("Не удалось прочитать изображение")
+        val orientation = contentResolver.openInputStream(uri)?.use {
+            ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+        } ?: ExifInterface.ORIENTATION_NORMAL
+        val degrees = when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+            else -> 0f
+        }
+        if (degrees == 0f) return decoded
+        val matrix = Matrix().apply { postRotate(degrees) }
+        return Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true).also {
+            if (it !== decoded) decoded.recycle()
+        }
+    }
+
+    override fun onDestroy() {
+        ocrExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun showRecognizedText(text: String) {
