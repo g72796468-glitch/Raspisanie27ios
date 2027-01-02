@@ -504,7 +504,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                         setOnClickPendingIntent(viewId, openAppIntent(context, appWidgetId, day, date.timeInMillis, lessons.getOrNull(index)?.number))
                         val lesson = lessons.getOrNull(index)
                         if (lesson == null) {
-                            val emptyBackground = if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
+                            val emptyBackground = WidgetThemeResources.lessonRow(widgetTheme)
                             setInt(viewId, "setBackgroundResource", emptyBackground)
                             setTextColor(viewId, if (widgetTheme == 7) 0xFF34384D.toInt() else 0xFFD8D3EA.toInt())
                         } else {
@@ -530,8 +530,8 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
                                     4, 5, 6 -> R.drawable.bg_widget_lesson_next_amoled
                                     else -> R.drawable.bg_widget_lesson_next
                                 }
-                                isCompletedRow || isHomeworkDone -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_done_light else R.drawable.bg_widget_lesson_done
-                                else -> if (widgetTheme == 7) R.drawable.bg_widget_lesson_row_light else R.drawable.bg_widget_lesson_row
+                                isCompletedRow || isHomeworkDone -> WidgetThemeResources.lessonDone(widgetTheme)
+                                else -> WidgetThemeResources.lessonRow(widgetTheme)
                             }
                             setInt(viewId, "setBackgroundResource", rowBackground)
                             val subjectAccent = WidgetLessonVisuals.subjectAccent(lesson.subject, widgetTheme == 7)
