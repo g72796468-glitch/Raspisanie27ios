@@ -781,7 +781,7 @@ class MainActivity : Activity() {
                 }
                 elevation = dp(7).toFloat()
                 setPadding(dp(6), dp(5), dp(6), dp(5))
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(70)).apply {
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(76)).apply {
                     topMargin = dp(4)
                     // Keep the dock clear of Android's gesture/navigation area.
                     bottomMargin = dp(12)
@@ -791,7 +791,7 @@ class MainActivity : Activity() {
                 TextView(this).apply {
                     text = title
                     gravity = Gravity.CENTER
-                    textSize = 9f
+                    textSize = 10f
                     includeFontPadding = false
                     setLineSpacing(0f, 0.92f)
                     setTypeface(typeface, Typeface.BOLD)
@@ -822,7 +822,7 @@ class MainActivity : Activity() {
                     setStroke(dp(1), Color.parseColor("#BBD8CCFF"))
                 }
                 elevation = dp(5).toFloat()
-                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)).apply {
                     marginStart = dp(3); marginEnd = dp(3)
                 }
                 contentDescription = "Быстро добавить"
@@ -1734,7 +1734,7 @@ class MainActivity : Activity() {
             val card = LinearLayout(this).apply {
                 tag = lesson.subject
                 orientation = LinearLayout.VERTICAL
-                background = glassBox("#E63A345F", "#F20C1022", "#997F72B8", 24)
+                background = glassBox("#F0473D83", "#F20B1028", "#B59C8CFF", 28)
                 clipToOutline = true
                 clipChildren = true
                 elevation = dp(7).toFloat()
@@ -1769,16 +1769,18 @@ class MainActivity : Activity() {
             val lessonNumber = TextView(this).apply {
                 text = lesson.number.toString().padStart(2, '0')
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#D8CCFF"))
+                setTextColor(Color.WHITE)
                 textSize = 13f
                 setTypeface(typeface, Typeface.BOLD)
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#CC2A2448"))
-                    setStroke(dp(1), Color.parseColor("#667E70B8"))
+                background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(Color.parseColor("#805B4BB4"), Color.parseColor("#3A294F"))).apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = dp(15).toFloat()
+                    setStroke(dp(1), Color.parseColor("#A99BDAFF"))
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
-                    marginEnd = dp(10)
+                elevation = dp(3).toFloat()
+                layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply {
+                    marginEnd = dp(12)
                 }
             }
             val lessonTitleColumn = LinearLayout(this).apply {
@@ -1790,7 +1792,7 @@ class MainActivity : Activity() {
                 maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(Color.parseColor(FiveVDesign.TEXT_PRIMARY))
-                textSize = 15f
+                textSize = 16f
                 setTypeface(typeface, Typeface.BOLD)
             })
             lessonTitleColumn.addView(TextView(this).apply {
@@ -1991,8 +1993,8 @@ class MainActivity : Activity() {
                 ).apply {
                     cornerRadius = dp(3).toFloat()
                 }
-                layoutParams = LinearLayout.LayoutParams(dp(3), dp(38)).apply {
-                    marginEnd = dp(9)
+                layoutParams = LinearLayout.LayoutParams(dp(4), dp(44)).apply {
+                    marginEnd = dp(10)
                 }
                 contentDescription = "Цветовой акцент предмета"
             }
