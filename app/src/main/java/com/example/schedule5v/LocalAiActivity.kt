@@ -569,8 +569,12 @@ class LocalAiActivity : Activity() {
 
     private fun decodeOcrBitmap(uri: Uri): Bitmap {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        val boundsStream = contentResolver.openInputStream(uri)
             ?: throw IllegalArgumentException("Не удалось открыть фотографию")
+        boundsStream.use { BitmapFactory.decodeStream(it, null, bounds) }
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            throw IllegalArgumentException("Не удалось определить размер фотографии")
+        }
         var sample = 1
         while (maxOf(bounds.outWidth / sample, bounds.outHeight / sample) > 2400) sample *= 2
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
