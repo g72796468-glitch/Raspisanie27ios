@@ -15,7 +15,7 @@ tasks.register("downloadRussianOcrModel") {
         if (!target.parentFile.exists()) target.parentFile.mkdirs()
         if (!target.exists() || target.length() < 3_000_000L) {
             def temporary = new File(target.parentFile, "rus.traineddata.download")
-            def connection = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/rus.traineddata").openConnection()
+            def connection = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/88169441a5a6de8aa40939d709b3db1ab4270774/rus.traineddata").openConnection()
             connection.setConnectTimeout(20000)
             connection.setReadTimeout(60000)
             connection.getInputStream().withCloseable { input ->
