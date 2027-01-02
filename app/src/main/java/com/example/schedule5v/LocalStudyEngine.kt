@@ -42,9 +42,15 @@ object LocalStudyEngine {
         else "В локальной базе пока нет объяснения по этому запросу. Генеративная модель ещё не установлена, поэтому я не буду придумывать ответ."
     }
 
-    fun quiz(subject: String): Topic? = topics.filter {
-        subject == "Все предметы" || it.subject.equals(subject, true)
-    }.randomOrNull()
+    fun quiz(subject: String): Topic? = quizSet(subject, 1).firstOrNull()
+
+    /** Returns a small shuffled offline quiz without repeating a topic in the same round. */
+    fun quizSet(subject: String, count: Int = 5): List<Topic> {
+        val available = topics.filter {
+            subject == "Все предметы" || it.subject.equals(subject, true)
+        }
+        return available.shuffled().take(count.coerceIn(1, topics.size))
+    }
 
     fun checkEnglish(input: String): String {
         val sentence = input.trim()
