@@ -1,6 +1,10 @@
 package com.example.schedule5v
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.net.Uri
 import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
@@ -9,19 +13,23 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.ArrayAdapter
 import android.widget.TextView
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.google.mlkit.vision.text.cyrillic.CyrillicTextRecognizerOptions
 
 class LocalAiActivity : Activity() {
     private val purple = Color.rgb(190, 166, 255)
     private val white = Color.rgb(244, 240, 255)
     private var subject = "Все предметы"
     private lateinit var content: LinearLayout
+    private val photoRequestCode = 5107
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,8 +116,13 @@ class LocalAiActivity : Activity() {
             showResult(if (tasks.isEmpty()) "Сохранённых домашних заданий пока нет." else
                 "ТВОИ ЗАПИСИ (локально)\n\n" + tasks.joinToString("\n\n") + "\n\nСначала выполни ближайшие по дате задания.")
         }
-        action("Задание по фотографии", "Подготовка OCR-модуля") {
-            showResult("Распознавание фото и решение по изображению ещё не подключены. Для полностью локальной работы потребуется встроенный OCR и локальная языковая модель. Фото никуда не отправляется.")
+        action("Распознать задание по фото", "Выбери снимок — текст будет распознан прямо на телефоне") {
+            val picker = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "image/*"
+                addCategory(Intent.CATEGORY_OPENABLE)
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent.createChooser(picker, "Выбрать фото задания"), photoRequestCode)
         }
         content.addView(TextView(this).apply {
             text = "Локальная версия 1 · без облачных запросов"
@@ -119,6 +132,67 @@ class LocalAiActivity : Activity() {
             setPadding(0, dp(20), 0, dp(8))
         })
         setContentView(root)
+    }
+
+    @Deprecated("Uses the platform image picker for compatibility with the current minSdk.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != photoRequestCode || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        recognizePhoto(uri)
+    }
+
+    private fun recognizePhoto(uri: Uri) {
+        val progress = AlertDialog.Builder(this)
+            .setTitle("Распознаю задание")
+            .setMessage("Обрабатываю изображение локально на устройстве…")
+            .setCancelable(false)
+            .create()
+        progress.show()
+        try {
+            val image = InputImage.fromFilePath(this, uri)
+            val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            val cyrillic = TextRecognition.getClient(CyrillicTextRecognizerOptions.Builder().build())
+            latin.process(image)
+                .addOnSuccessListener { latinResult ->
+                    cyrillic.process(image)
+                        .addOnSuccessListener { cyrillicResult ->
+                            latin.close()
+                            cyrillic.close()
+                            progress.dismiss()
+                            val recognized = listOf(latinResult.text.trim(), cyrillicResult.text.trim())
+                                .filter { it.isNotBlank() }.distinct().joinToString("\n\n")
+                            if (recognized.isBlank()) showResult("Не удалось распознать текст. Попробуй сделать снимок чётче, без бликов и с хорошим освещением.")
+                            else showRecognizedText(recognized)
+                        }
+                        .addOnFailureListener {
+                            latin.close()
+                            cyrillic.close()
+                            progress.dismiss()
+                            val recognized = latinResult.text.trim()
+                            if (recognized.isBlank()) showResult("Не удалось распознать текст на фото.") else showRecognizedText(recognized)
+                        }
+                }
+                .addOnFailureListener { error ->
+                    latin.close()
+                    cyrillic.close()
+                    progress.dismiss()
+                    showResult("Не получилось распознать изображение: " + (error.localizedMessage ?: "неизвестная ошибка"))
+                }
+        } catch (error: Exception) {
+            progress.dismiss()
+            showResult("Не удалось обработать изображение: " + (error.localizedMessage ?: "ошибка файла"))
+        }
+    }
+
+    private fun showRecognizedText(text: String) {
+        AlertDialog.Builder(this).setTitle("Текст с фотографии").setMessage(text)
+            .setNegativeButton("Закрыть", null)
+            .setPositiveButton("Копировать") { _, _ ->
+                val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Текст задания", text))
+                android.widget.Toast.makeText(this, "Текст скопирован", android.widget.Toast.LENGTH_SHORT).show()
+            }.show()
     }
 
     private fun action(title: String, subtitle: String, click: () -> Unit) {
