@@ -31,6 +31,12 @@ tasks.register("downloadRussianOcrModel") {
                 temporary.delete()
                 throw new GradleException("Russian OCR model download is incomplete")
             }
+            def modelSha256 = java.security.MessageDigest.getInstance("SHA-256")
+                .digest(temporary.bytes).encodeHex().toString()
+            if (modelSha256 != "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225") {
+                temporary.delete()
+                throw new GradleException("Russian OCR model checksum does not match the pinned official model")
+            }
             if (target.exists()) target.delete()
             if (!temporary.renameTo(target)) throw new GradleException("Cannot install Russian OCR model into generated assets")
         }
