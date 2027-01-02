@@ -39,10 +39,13 @@ class LocalAiActivity : Activity() {
     private var cardBottom = Color.rgb(22, 23, 45)
     private var border = Color.argb(145, 195, 174, 255)
     private var sectionColor = Color.rgb(157, 143, 193)
+    private var positiveAccent = Color.rgb(126, 236, 187)
+    private var isLightTheme = false
 
     private fun loadTheme() {
         val theme = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE)
             .getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 7)
+        isLightTheme = theme == 7
         val palette = when (theme) {
             1 -> intArrayOf(0xFF071B2A.toInt(), 0xFF103D58.toInt(), 0xFF091827.toInt(),
                 0xFF18506A.toInt(), 0xFF102B43.toInt(), 0xFF14364B.toInt(), 0xFF0B2233.toInt(),
@@ -75,6 +78,7 @@ class LocalAiActivity : Activity() {
         purple = palette[7]; white = palette[8]; muted = palette[9]
         sectionColor = palette[10]
         border = Color.argb(145, Color.red(purple), Color.green(purple), Color.blue(purple))
+        positiveAccent = accentVariant(22f)
     }
     private var subject = "Все предметы"
     private lateinit var content: LinearLayout
@@ -120,7 +124,7 @@ class LocalAiActivity : Activity() {
                     setTypeface(typeface, Typeface.BOLD)
                 })
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(pill("НА УСТРОЙСТВЕ", Color.rgb(110, 224, 173)))
+            addView(pill("НА УСТРОЙСТВЕ", positiveAccent))
         }
         content.addView(top)
         content.addView(TextView(this).apply {
@@ -141,9 +145,9 @@ class LocalAiActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@LocalAiActivity).apply {
                 text = "✦  ЛОКАЛЬНЫЙ РЕЖИМ"; textSize = 11f; letterSpacing = .07f
-                setTextColor(Color.rgb(126, 236, 187)); setTypeface(typeface, Typeface.BOLD)
+                setTextColor(positiveAccent); setTypeface(typeface, Typeface.BOLD)
             }, LinearLayout.LayoutParams(0, -2, 1f))
-            addView(pill("OFFLINE", Color.rgb(126, 236, 187)))
+            addView(pill("OFFLINE", positiveAccent))
         })
         hero.addView(TextView(this).apply {
             text = "Личные учебные записи остаются на телефоне. Объяснения, тренировки и планирование работают без отправки данных в облако."
@@ -157,7 +161,7 @@ class LocalAiActivity : Activity() {
         content.addView(hero)
         content.addView(sectionTitle("ВЫБЕРИ ПРЕДМЕТ"))
         val subjectSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@LocalAiActivity, android.R.layout.simple_spinner_dropdown_item, LocalStudyEngine.subjects())
+            adapter = themedSubjectAdapter(LocalStudyEngine.subjects())
             setSelection(0); setPadding(dp(10), dp(5), dp(10), dp(5))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
@@ -188,15 +192,36 @@ class LocalAiActivity : Activity() {
         actionRow("▧", "Сканировать фото", "Локальное распознавание печатного текста латиницей") { pickPhoto() }
         content.addView(TextView(this).apply {
             text = "Сделано для 5В  ·  данные не отправляются в облако"
-            setTextColor(Color.rgb(132, 124, 156)); textSize = 10f
+            setTextColor(muted); textSize = 10f
             gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(12))
         })
         setContentView(root)
         content.post { animateEntrance() }
     }
 
+    private fun themedSubjectAdapter(items: List<String>) = object : ArrayAdapter<String>(
+        this, android.R.layout.simple_spinner_item, items
+    ) {
+        private fun label(position: Int, recycled: View?, dropdown: Boolean): TextView {
+            return (recycled as? TextView ?: TextView(this@LocalAiActivity)).apply {
+                text = getItem(position).orEmpty()
+                textSize = 13f
+                setTextColor(if (isLightTheme) Color.rgb(38, 42, 58) else white)
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(12), dp(if (dropdown) 10 else 4), dp(12), dp(if (dropdown) 10 else 4))
+                if (dropdown) background = GradientDrawable().apply { setColor(cardBottom) }
+            }
+        }
+
+        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+            label(position, convertView, false)
+
+        override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View =
+            label(position, convertView, true)
+    }
+
     private fun askExplanation() {
-        val input = EditText(this).apply { hint = "Например: дроби или is / are"; setTextColor(white); setHintTextColor(Color.LTGRAY) }
+        val input = EditText(this).apply { hint = "Например: дроби или is / are"; setTextColor(white); setHintTextColor(muted) }
         AlertDialog.Builder(this).setTitle("Что разберём?").setView(input)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Объяснить") { _, _ -> showResult(LocalStudyEngine.explain(subject, input.text.toString())) }.show()
@@ -261,7 +286,7 @@ class LocalAiActivity : Activity() {
                     } else {
                         "Правильный ответ: ${current.answer}. ${current.explanation}"
                     }
-                    feedback.setTextColor(if (correct) Color.rgb(126, 236, 187) else Color.rgb(255, 190, 160))
+                    feedback.setTextColor(if (correct) positiveAccent else Color.rgb(255, 190, 160))
                     button.text = if (index == questions.lastIndex) "Результат" else "Далее"
                 } else if (index == questions.lastIndex) {
                     question.text = "Тест завершён!"
