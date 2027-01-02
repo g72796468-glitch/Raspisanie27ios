@@ -303,7 +303,7 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             // On short and medium launchers, reserve vertical space for the complete seven-lesson list.
             // The live hero, departure and summary chips are restored on tall widgets.
             val mediumWidget = availableHeight in 230..359
-            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget && !mediumWidget
+            val showRooms = prefs.getBoolean(MainActivity.KEY_WIDGET_ROOMS, true) && !compactWidget
             val showHomework = prefs.getBoolean(MainActivity.KEY_WIDGET_HOMEWORK, true)
             val lessonRows = lessons.take(7).map { lesson ->
                 val hwKey = ScheduleData.homeworkKeyForDate(date, lesson.number)
