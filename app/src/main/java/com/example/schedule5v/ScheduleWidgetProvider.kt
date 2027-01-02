@@ -296,7 +296,11 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val dayProgress = WidgetDayProgress.calculate(lessons, now, isToday)
             progress = dayProgress.percent
 
-            val widgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 0).coerceIn(0, 7)
+            val savedWidgetTheme = prefs.getInt(MainActivity.KEY_WIDGET_THEME, 8).coerceIn(0, 8)
+            // Theme 8 follows the app palette; explicit widget palettes remain independently selectable.
+            val widgetTheme = if (savedWidgetTheme == 8) {
+                prefs.getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 7)
+            } else savedWidgetTheme
             val options = manager.getAppWidgetOptions(appWidgetId)
             val availableHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             val compactWidget = availableHeight in 1..229
