@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.CountDownTimer
 import android.net.Uri
 import android.view.Gravity
 import android.view.View
@@ -193,13 +194,97 @@ class LocalAiActivity : Activity() {
     private fun showStudySprint() {
         val tasks = LocalStudyEngine.homeworkPlan(getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE))
         val first = tasks.firstOrNull()
-        val message = "15 МИНУТ ФОКУСА\n\n" +
-            "01 · 2 минуты — подготовь учебник, тетрадь и материалы.\n\n" +
-            "02 · 10 минут — работай над одной задачей без переключений." +
-            (if (first != null) "\n\nТВОЯ БЛИЖАЙШАЯ ЗАПИСЬ\n" + first else "") +
-            "\n\n03 · 3 минуты — проверь результат и отметь, что осталось."
-        AlertDialog.Builder(this).setTitle("Учебный спринт").setMessage(message)
-            .setPositiveButton("Начать", null).show()
+        var remaining = 15 * 60 * 1000L
+        var timer: CountDownTimer? = null
+        var running = false
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(54, 42, 91), Color.rgb(22, 24, 48))).apply {
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.argb(135, 195, 174, 255))
+            }
+        }
+        val eyebrow = TextView(this).apply {
+            text = "ФОКУС · БЕЗ ОТВЛЕЧЕНИЙ"; textSize = 10f; letterSpacing = .13f
+            setTextColor(purple); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+        }
+        val clock = TextView(this).apply {
+            text = "15:00"; textSize = 43f; letterSpacing = .04f
+            setTextColor(white); setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(8))
+        }
+        val status = TextView(this).apply {
+            text = "Готов начать?"; textSize = 12f; setTextColor(muted); gravity = Gravity.CENTER
+        }
+        val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 900; progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(180, 151, 255))
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(70, 220, 210, 255))
+        }
+        val task = TextView(this).apply {
+            text = if (first == null) "1 · Подготовь учебник и тетрадь\n2 · Выбери одну задачу\n3 · Проверь результат в конце"
+                else "ТВОЯ БЛИЖАЙШАЯ ЗАПИСЬ\n\n$first\n\nРаботай только над этой задачей."
+            textSize = 12f; setTextColor(white); setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(16), 0, dp(8))
+        }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0)
+        }
+        fun control(label: String, accent: Int, action: () -> Unit) = TextView(this).apply {
+            text = label; textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(accent); setTypeface(typeface, Typeface.BOLD)
+            setPadding(dp(17), dp(12), dp(17), dp(12))
+            background = rounded(Color.argb(34, Color.red(accent), Color.green(accent), Color.blue(accent)),
+                30, Color.argb(115, Color.red(accent), Color.green(accent), Color.blue(accent)))
+            isClickable = true; isFocusable = true; setOnClickListener { action() }
+        }
+        val startButton = control("Начать", Color.rgb(150, 236, 195)) { }
+        val resetButton = control("Сначала", purple) { }
+        controls.addView(startButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(6) })
+        controls.addView(resetButton, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(6) })
+        panel.addView(eyebrow); panel.addView(clock)
+        panel.addView(progress, LinearLayout.LayoutParams(-1, dp(5)))
+        panel.addView(status); panel.addView(task); panel.addView(controls)
+
+        fun renderTime() {
+            val totalSeconds = (remaining / 1000L).coerceAtLeast(0)
+            clock.text = String.format(java.util.Locale.US, "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
+            progress.progress = ((900_000L - remaining).coerceIn(0L, 900_000L) / 1000L).toInt()
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("Учебный спринт").setView(panel)
+            .setNegativeButton("Закрыть", null).create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+            startButton.setOnClickListener {
+                if (running) {
+                    timer?.cancel(); running = false
+                    startButton.text = "Продолжить"; status.text = "Пауза · можно перевести дыхание"
+                } else {
+                    if (remaining <= 0L) remaining = 900_000L
+                    running = true; startButton.text = "Пауза"; status.text = "Сосредоточься на одной задаче"
+                    timer = object : CountDownTimer(remaining, 1000L) {
+                        override fun onTick(millisUntilFinished: Long) {
+                            remaining = millisUntilFinished; renderTime()
+                        }
+                        override fun onFinish() {
+                            remaining = 0L; running = false; renderTime()
+                            startButton.text = "Ещё 15 минут"
+                            status.text = "Отличная работа! Спринт завершён."
+                        }
+                    }.start()
+                }
+            }
+            resetButton.setOnClickListener {
+                timer?.cancel(); running = false; remaining = 900_000L
+                renderTime(); startButton.text = "Начать"; status.text = "Готов начать?"
+            }
+        }
+        dialog.setOnDismissListener { timer?.cancel() }
+        renderTime()
+        dialog.show()
     }
 
     private fun solveExample() {
