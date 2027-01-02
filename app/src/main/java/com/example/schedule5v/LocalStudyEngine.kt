@@ -33,12 +33,19 @@ object LocalStudyEngine {
 
     fun explain(subject: String, query: String): String {
         val normalized = query.trim().lowercase(Locale.ROOT)
-        val topic = topics.firstOrNull {
-            (subject == "Все предметы" || it.subject.equals(subject, true)) &&
-                (normalized.isBlank() || it.title.lowercase(Locale.ROOT).contains(normalized) ||
-                    it.explanation.lowercase(Locale.ROOT).contains(normalized) ||
-                    normalized.split(Regex("\\s+")).any { word -> word.length > 3 && it.title.lowercase(Locale.ROOT).contains(word) })
-        } ?: topics.firstOrNull { subject == "Все предметы" || it.subject.equals(subject, true) }
+        val topic = if (normalized.isBlank()) {
+            topics.firstOrNull { subject == "Все предметы" || it.subject.equals(subject, true) }
+        } else {
+            topics.firstOrNull {
+                (subject == "Все предметы" || it.subject.equals(subject, true)) &&
+                    (it.title.lowercase(Locale.ROOT).contains(normalized) ||
+                        it.explanation.lowercase(Locale.ROOT).contains(normalized) ||
+                        normalized.split(Regex("\\s+")).any { word ->
+                            word.length > 3 && (it.title.lowercase(Locale.ROOT).contains(word) ||
+                                it.explanation.lowercase(Locale.ROOT).contains(word))
+                        })
+            }
+        }
         return if (topic != null) "ТЕМА: ${topic.title}\n\n${topic.explanation}\n\nПРОВЕРЬ СЕБЯ\n${topic.question}\nОтвет: ${topic.answer}"
         else "В локальной базе пока нет объяснения по этому запросу. Генеративная модель ещё не установлена, поэтому я не буду придумывать ответ."
     }
