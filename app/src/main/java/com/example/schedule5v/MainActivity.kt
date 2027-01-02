@@ -1883,6 +1883,8 @@ class MainActivity : Activity() {
                 }
             }
             val homeworkExpandHint = TextView(this).apply {
+                // Avoid an empty history control on lessons with no older assignments.
+                visibility = if (homeworkHistoryEntries.isEmpty()) View.GONE else View.VISIBLE
                 text = "⌄  Все ДЗ по этому уроку · ${homeworkHistoryEntries.size}"
                 gravity = Gravity.CENTER
                 setTextColor(Color.parseColor("#CDBFFF"))
