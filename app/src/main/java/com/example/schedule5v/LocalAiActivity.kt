@@ -602,11 +602,40 @@ class LocalAiActivity : Activity() {
     }
 
     private fun showRecognizedText(text: String) {
-        AlertDialog.Builder(this).setTitle("Распознанный текст").setMessage(text)
+        val editor = EditText(this).apply {
+            setText(text)
+            setTextColor(white)
+            setHintTextColor(muted)
+            textSize = 14f
+            gravity = Gravity.TOP or Gravity.START
+            minLines = 7
+            maxLines = 14
+            setPadding(dp(13), dp(12), dp(13), dp(12))
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(cardTop, cardBottom)
+            ).apply {
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), border)
+            }
+        }
+        val content = ScrollView(this).apply {
+            isFillViewport = true
+            addView(editor, ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        AlertDialog.Builder(this).setTitle("Проверь распознанный текст")
+            .setMessage("Можно исправить ошибки распознавания прямо здесь.")
+            .setView(content)
             .setNegativeButton("Закрыть", null)
             .setPositiveButton("Копировать") { _, _ ->
+                val correctedText = editor.text.toString().trim()
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Текст задания", text))
+                clipboard.setPrimaryClip(ClipData.newPlainText("Текст задания", correctedText))
                 android.widget.Toast.makeText(this, "Текст скопирован", android.widget.Toast.LENGTH_SHORT).show()
             }.show()
     }
