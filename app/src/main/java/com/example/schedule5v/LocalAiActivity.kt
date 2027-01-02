@@ -236,7 +236,7 @@ class LocalAiActivity : Activity() {
     }
 
     private fun showFlashcard() {
-        val topic = LocalStudyEngine.quiz(subject)
+        val topic = LocalStudyEngine.dailyFlashcard(subject)
         if (topic == null) { showResult("Пока нет карточек для этого предмета."); return }
         val body = TextView(this).apply {
             text = topic.question; textSize = 19f; gravity = Gravity.CENTER
