@@ -40,4 +40,13 @@ class LocalStudyEngineTest {
         assertTrue(questions.all { it.subject == "Английский" })
         assertTrue(questions.map { it.title }.distinct().size == questions.size)
     }
+
+    @Test
+    fun dailyFlashcardIsStableForTheSameDay() {
+        val first = LocalStudyEngine.dailyFlashcard("Все предметы", 42)
+        val second = LocalStudyEngine.dailyFlashcard("Все предметы", 42)
+        assertTrue(first != null)
+        assertTrue(first == second)
+        assertTrue(LocalStudyEngine.dailyFlashcard("Нет такого предмета", 42) == null)
+    }
 }
