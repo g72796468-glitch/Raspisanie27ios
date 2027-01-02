@@ -129,6 +129,7 @@ class LocalAiActivity : Activity() {
         content.addView(sectionTitle("ПОРЯДОК В ДЕЛАХ"))
         actionRow("☷", "План домашних заданий", "Ближайшие записи из твоего расписания") { showHomeworkPlan() }
         actionRow("◉", "План на 15 минут", "Разбей подготовку на короткие шаги") { showStudySprint() }
+        actionRow("∑", "Решить пример", "Скобки, дробные числа и порядок действий — офлайн") { solveExample() }
         actionRow("▧", "Сканировать фото", "Локальное распознавание печатного текста латиницей") { pickPhoto() }
         content.addView(TextView(this).apply {
             text = "Сделано для 5В  ·  данные не отправляются в облако"
@@ -199,6 +200,20 @@ class LocalAiActivity : Activity() {
             "\n\n03 · 3 минуты — проверь результат и отметь, что осталось."
         AlertDialog.Builder(this).setTitle("Учебный спринт").setMessage(message)
             .setPositiveButton("Начать", null).show()
+    }
+
+    private fun solveExample() {
+        val input = EditText(this).apply {
+            hint = "Например: (24 + 6) / 5"
+            setTextColor(white)
+            setHintTextColor(Color.LTGRAY)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+        }
+        AlertDialog.Builder(this).setTitle("Решить пример")
+            .setView(input).setNegativeButton("Отмена", null)
+            .setPositiveButton("Вычислить") { _, _ ->
+                showResult(LocalStudyEngine.solveMath(input.text.toString()))
+            }.show()
     }
 
     private fun pickPhoto() {
