@@ -284,7 +284,7 @@ class LocalAiActivity : Activity() {
     private fun actionRow(icon: String, title: String, subtitle: String, click: () -> Unit) {
         val row = glassPanel(17, false).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            isClickable = true; isFocusable = true; setOnClickListener(click)
+            isClickable = true; isFocusable = true; setOnClickListener { click() }
         }
         row.addView(TextView(this).apply {
             text = icon; textSize = 23f; setTextColor(purple); gravity = Gravity.CENTER
