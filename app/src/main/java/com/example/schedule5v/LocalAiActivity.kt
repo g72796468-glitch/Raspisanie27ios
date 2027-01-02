@@ -1,18 +1,19 @@
 package com.example.schedule5v
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
-import android.net.Uri
-import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -22,58 +23,87 @@ import android.widget.TextView
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import com.google.mlkit.vision.text.cyrillic.CyrillicTextRecognizerOptions
 
 class LocalAiActivity : Activity() {
-    private val purple = Color.rgb(190, 166, 255)
-    private val white = Color.rgb(244, 240, 255)
+    private val purple = Color.rgb(195, 174, 255)
+    private val white = Color.rgb(246, 243, 255)
+    private val muted = Color.rgb(177, 169, 199)
     private var subject = "Все предметы"
     private lateinit var content: LinearLayout
     private val photoRequestCode = 5107
+    private val animatedViews = mutableListOf<View>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.statusBarColor = Color.rgb(12, 10, 25)
+        window.navigationBarColor = Color.rgb(12, 10, 25)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(18), dp(16), dp(18))
+            setPadding(dp(16), dp(12), dp(16), dp(16))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(10, 10, 25), Color.rgb(36, 24, 66), Color.rgb(13, 16, 34)))
+                intArrayOf(Color.rgb(9, 10, 23), Color.rgb(34, 22, 61), Color.rgb(12, 15, 32)))
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true }
+        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        content.addView(TextView(this).apply {
-            text = "✦  5В AI"
-            textSize = 27f
-            setTextColor(white)
-            setTypeface(typeface, Typeface.BOLD)
-        })
-        content.addView(TextView(this).apply {
-            text = "ЛОКАЛЬНЫЙ УЧЕБНЫЙ ЦЕНТР"
-            textSize = 10f
-            letterSpacing = .13f
-            setTextColor(purple)
-            setPadding(0, dp(4), 0, dp(14))
-        })
-        content.addView(panel().apply {
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             addView(TextView(this@LocalAiActivity).apply {
-                text = "ЗАЩИТА ДАННЫХ · OFFLINE"
-                setTextColor(Color.rgb(113, 226, 174))
-                textSize = 11f
-                setTypeface(typeface, Typeface.BOLD)
-            })
-            addView(TextView(this@LocalAiActivity).apply {
-                text = "Учебные инструменты работают на телефоне. Данные не отправляются в интернет. Полноценная локальная языковая модель пока не установлена."
-                setTextColor(white)
-                textSize = 12f
-                setPadding(0, dp(7), 0, 0)
-            })
+                text = "‹"; textSize = 34f; setTextColor(white); gravity = Gravity.CENTER
+                setOnClickListener { finish() }
+            }, LinearLayout.LayoutParams(dp(42), dp(44)))
+            addView(LinearLayout(this@LocalAiActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(this@LocalAiActivity).apply {
+                    text = "5В · УЧЁБА"; textSize = 10f; letterSpacing = .16f
+                    setTextColor(purple); setTypeface(typeface, Typeface.BOLD)
+                })
+                addView(TextView(this@LocalAiActivity).apply {
+                    text = "Твой учебный центр"; textSize = 16f; setTextColor(white)
+                    setTypeface(typeface, Typeface.BOLD)
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pill("НА УСТРОЙСТВЕ", Color.rgb(110, 224, 173)))
+        }
+        content.addView(top)
+        content.addView(TextView(this).apply {
+            text = "УЧИСЬ УМНЕЕ"; textSize = 10f; letterSpacing = .2f
+            setTextColor(Color.rgb(155, 137, 210)); setPadding(dp(3), dp(18), 0, dp(5))
         })
+        content.addView(TextView(this).apply {
+            text = "Твой прогресс.\nТвои правила."; textSize = 30f
+            setTextColor(white); setTypeface(typeface, Typeface.BOLD)
+            setLineSpacing(dp(1).toFloat(), 1f)
+        })
+        content.addView(TextView(this).apply {
+            text = "Инструменты для домашних заданий, повторения и английского."
+            textSize = 12f; setTextColor(muted); setPadding(dp(2), dp(6), dp(2), dp(14))
+        })
+        val hero = glassPanel(22, true)
+        hero.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(this@LocalAiActivity).apply {
+                text = "✦  ЛОКАЛЬНЫЙ РЕЖИМ"; textSize = 11f; letterSpacing = .07f
+                setTextColor(Color.rgb(126, 236, 187)); setTypeface(typeface, Typeface.BOLD)
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            addView(pill("OFFLINE", Color.rgb(126, 236, 187)))
+        })
+        hero.addView(TextView(this).apply {
+            text = "Личные учебные записи остаются на телефоне. Объяснения, тренировки и планирование работают без отправки данных в облако."
+            textSize = 12f; setTextColor(white); setLineSpacing(dp(3).toFloat(), 1f)
+            setPadding(0, dp(10), 0, dp(2))
+        })
+        hero.addView(TextView(this).apply {
+            text = "Локальная языковая модель ещё не установлена — сложные ответы пока ограничены учебной базой."
+            textSize = 10f; setTextColor(Color.rgb(191, 177, 222)); setPadding(0, dp(8), 0, 0)
+        })
+        content.addView(hero)
+        content.addView(sectionTitle("ВЫБЕРИ ПРЕДМЕТ"))
         val subjectSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@LocalAiActivity, android.R.layout.simple_spinner_dropdown_item, LocalStudyEngine.subjects())
-            setSelection(0)
-            setPadding(dp(8), dp(4), dp(8), dp(4))
+            setSelection(0); setPadding(dp(10), dp(5), dp(10), dp(5))
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
                 override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -81,57 +111,100 @@ class LocalAiActivity : Activity() {
                 }
             }
         }
+        subjectSpinner.background = rounded(Color.argb(105, 117, 91, 166), 14, Color.argb(110, 195, 174, 255))
+        content.addView(subjectSpinner, LinearLayout.LayoutParams(-1, dp(48)))
+        content.addView(sectionTitle("УЧЕБНЫЕ ИНСТРУМЕНТЫ"))
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        grid.addView(actionCard("✧", "Объяснить", "Разобрать тему", purple) { askExplanation() },
+            LinearLayout.LayoutParams(0, dp(126), 1f).apply { rightMargin = dp(6) })
+        grid.addView(actionCard("◈", "Мини-тест", "Проверить себя", Color.rgb(139, 202, 255)) { createQuiz() },
+            LinearLayout.LayoutParams(0, dp(126), 1f).apply { leftMargin = dp(6) })
+        content.addView(grid)
+        val grid2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
+        grid2.addView(actionCard("Aa", "Английский", "Проверить фразу", Color.rgb(255, 190, 142)) { checkEnglish() },
+            LinearLayout.LayoutParams(0, dp(126), 1f).apply { rightMargin = dp(6) })
+        grid2.addView(actionCard("✦", "Карточка дня", "Запомнить главное", Color.rgb(170, 224, 177)) { showFlashcard() },
+            LinearLayout.LayoutParams(0, dp(126), 1f).apply { leftMargin = dp(6) })
+        content.addView(grid2)
+        content.addView(sectionTitle("ПОРЯДОК В ДЕЛАХ"))
+        actionRow("☷", "План домашних заданий", "Ближайшие записи из твоего расписания") { showHomeworkPlan() }
+        actionRow("◉", "План на 15 минут", "Разбей подготовку на короткие шаги") { showStudySprint() }
+        actionRow("▧", "Сканировать фото", "Локальное распознавание печатного текста латиницей") { pickPhoto() }
         content.addView(TextView(this).apply {
-            text = "ПРЕДМЕТ"
-            setTextColor(purple)
-            textSize = 10f
-            setPadding(dp(3), dp(16), 0, dp(5))
-        })
-        content.addView(subjectSpinner)
-        action("Объяснить тему", "Короткий запрос или название темы") {
-            val input = EditText(this).apply { hint = "Например: дроби или is / are"; setTextColor(white); setHintTextColor(Color.LTGRAY) }
-            AlertDialog.Builder(this).setTitle("Что объяснить?").setView(input)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Объяснить") { _, _ ->
-                    showResult(LocalStudyEngine.explain(subject, input.text.toString()))
-                }.show()
-        }
-        action("Создать мини-тест", "Вопросы из локальной учебной базы") {
-            val topic = LocalStudyEngine.quiz(subject)
-            if (topic == null) showResult("Для этого предмета пока нет локальных вопросов.")
-            else AlertDialog.Builder(this).setTitle(topic.subject + " · мини-тест")
-                .setMessage(topic.question)
-                .setNegativeButton("Закрыть", null)
-                .setPositiveButton("Показать ответ") { _, _ -> showResult("Ответ: ${topic.answer}\n\n${topic.explanation}") }.show()
-        }
-        action("Проверить английский", "Базовые правила am / is / are и has / have") {
-            val input = EditText(this).apply { hint = "Напиши предложение на английском"; setTextColor(white); setHintTextColor(Color.LTGRAY) }
-            AlertDialog.Builder(this).setTitle("Проверка предложения").setView(input)
-                .setNegativeButton("Отмена", null)
-                .setPositiveButton("Проверить") { _, _ -> showResult(LocalStudyEngine.checkEnglish(input.text.toString())) }.show()
-        }
-        action("План домашних заданий", "Читает сохранённые записи только на этом устройстве") {
-            val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE)
-            val tasks = LocalStudyEngine.homeworkPlan(prefs)
-            showResult(if (tasks.isEmpty()) "Сохранённых домашних заданий пока нет." else
-                "ТВОИ ЗАПИСИ (локально)\n\n" + tasks.joinToString("\n\n") + "\n\nСначала выполни ближайшие по дате задания.")
-        }
-        action("Распознать задание по фото", "Выбери снимок — текст будет распознан прямо на телефоне") {
-            val picker = Intent(Intent.ACTION_GET_CONTENT).apply {
-                type = "image/*"
-                addCategory(Intent.CATEGORY_OPENABLE)
-            }
-            @Suppress("DEPRECATION")
-            startActivityForResult(Intent.createChooser(picker, "Выбрать фото задания"), photoRequestCode)
-        }
-        content.addView(TextView(this).apply {
-            text = "Локальная версия 1 · без облачных запросов"
-            setTextColor(Color.rgb(145, 137, 171))
-            textSize = 10f
-            gravity = Gravity.CENTER
-            setPadding(0, dp(20), 0, dp(8))
+            text = "Сделано для 5В  ·  данные не отправляются в облако"
+            setTextColor(Color.rgb(132, 124, 156)); textSize = 10f
+            gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(12))
         })
         setContentView(root)
+        content.post { animateEntrance() }
+    }
+
+    private fun askExplanation() {
+        val input = EditText(this).apply { hint = "Например: дроби или is / are"; setTextColor(white); setHintTextColor(Color.LTGRAY) }
+        AlertDialog.Builder(this).setTitle("Что разберём?").setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Объяснить") { _, _ -> showResult(LocalStudyEngine.explain(subject, input.text.toString())) }.show()
+    }
+
+    private fun createQuiz() {
+        val topic = LocalStudyEngine.quiz(subject)
+        if (topic == null) { showResult("Для этого предмета пока нет вопросов. Попробуй выбрать другой предмет."); return }
+        AlertDialog.Builder(this).setTitle("Проверка знаний · " + topic.subject)
+            .setMessage(topic.question).setNegativeButton("Потом", null)
+            .setPositiveButton("Узнать ответ") { _, _ -> showResult("Правильный ответ: " + topic.answer + "\n\n" + topic.explanation) }.show()
+    }
+
+    private fun checkEnglish() {
+        val input = EditText(this).apply { hint = "Напиши предложение на английском"; setTextColor(white); setHintTextColor(Color.LTGRAY) }
+        AlertDialog.Builder(this).setTitle("Проверка английского").setView(input)
+            .setNegativeButton("Отмена", null)
+            .setPositiveButton("Проверить") { _, _ -> showResult(LocalStudyEngine.checkEnglish(input.text.toString())) }.show()
+    }
+
+    private fun showFlashcard() {
+        val topic = LocalStudyEngine.quiz(subject)
+        if (topic == null) { showResult("Пока нет карточек для этого предмета."); return }
+        val body = TextView(this).apply {
+            text = topic.question; textSize = 19f; gravity = Gravity.CENTER
+            setTextColor(white); setPadding(dp(12), dp(28), dp(12), dp(28))
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("КАРТОЧКА · " + topic.title)
+            .setView(body).setNegativeButton("Пропустить", null).setPositiveButton("Показать ответ", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                body.text = topic.answer + "\n\n" + topic.explanation
+                body.animate().alpha(.2f).setDuration(100).withEndAction {
+                    body.animate().alpha(1f).setDuration(180).start()
+                }.start()
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = "Запомнил"
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { dialog.dismiss() }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showHomeworkPlan() {
+        val tasks = LocalStudyEngine.homeworkPlan(getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE))
+        showResult(if (tasks.isEmpty()) "Сохранённых домашних заданий пока нет."
+        else "БЛИЖАЙШИЕ ЗАДАНИЯ\n\n" + tasks.joinToString("\n\n") + "\n\nСовет: начни с самого раннего срока и делай короткие перерывы.")
+    }
+
+    private fun showStudySprint() {
+        val tasks = LocalStudyEngine.homeworkPlan(getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE))
+        val first = tasks.firstOrNull()
+        val message = "15 МИНУТ ФОКУСА\n\n" +
+            "01 · 2 минуты — подготовь учебник, тетрадь и материалы.\n\n" +
+            "02 · 10 минут — работай над одной задачей без переключений." +
+            (if (first != null) "\n\nТВОЯ БЛИЖАЙШАЯ ЗАПИСЬ\n" + first else "") +
+            "\n\n03 · 3 минуты — проверь результат и отметь, что осталось."
+        AlertDialog.Builder(this).setTitle("Учебный спринт").setMessage(message)
+            .setPositiveButton("Начать", null).show()
+    }
+
+    private fun pickPhoto() {
+        val picker = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*"; addCategory(Intent.CATEGORY_OPENABLE) }
+        @Suppress("DEPRECATION")
+        startActivityForResult(Intent.createChooser(picker, "Выбрать фото задания"), photoRequestCode)
     }
 
     @Deprecated("Uses the platform image picker for compatibility with the current minSdk.")
@@ -143,50 +216,28 @@ class LocalAiActivity : Activity() {
     }
 
     private fun recognizePhoto(uri: Uri) {
-        val progress = AlertDialog.Builder(this)
-            .setTitle("Распознаю задание")
-            .setMessage("Обрабатываю изображение локально на устройстве…")
-            .setCancelable(false)
-            .create()
+        val progress = AlertDialog.Builder(this).setTitle("Распознаю текст")
+            .setMessage("Изображение обрабатывается локально…").setCancelable(false).create()
         progress.show()
         try {
             val image = InputImage.fromFilePath(this, uri)
-            val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-            val cyrillic = TextRecognition.getClient(CyrillicTextRecognizerOptions.Builder().build())
-            latin.process(image)
-                .addOnSuccessListener { latinResult ->
-                    cyrillic.process(image)
-                        .addOnSuccessListener { cyrillicResult ->
-                            latin.close()
-                            cyrillic.close()
-                            progress.dismiss()
-                            val recognized = listOf(latinResult.text.trim(), cyrillicResult.text.trim())
-                                .filter { it.isNotBlank() }.distinct().joinToString("\n\n")
-                            if (recognized.isBlank()) showResult("Не удалось распознать текст. Попробуй сделать снимок чётче, без бликов и с хорошим освещением.")
-                            else showRecognizedText(recognized)
-                        }
-                        .addOnFailureListener {
-                            latin.close()
-                            cyrillic.close()
-                            progress.dismiss()
-                            val recognized = latinResult.text.trim()
-                            if (recognized.isBlank()) showResult("Не удалось распознать текст на фото.") else showRecognizedText(recognized)
-                        }
-                }
-                .addOnFailureListener { error ->
-                    latin.close()
-                    cyrillic.close()
-                    progress.dismiss()
-                    showResult("Не получилось распознать изображение: " + (error.localizedMessage ?: "неизвестная ошибка"))
-                }
+            val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+            recognizer.process(image).addOnSuccessListener { result ->
+                recognizer.close(); progress.dismiss()
+                if (result.text.isBlank()) showResult("Текст не найден. Попробуй снимок без бликов и с хорошим освещением.")
+                else showRecognizedText(result.text.trim())
+            }.addOnFailureListener { error ->
+                recognizer.close(); progress.dismiss()
+                showResult("Не удалось распознать изображение: " + (error.localizedMessage ?: "ошибка обработки"))
+            }
         } catch (error: Exception) {
             progress.dismiss()
-            showResult("Не удалось обработать изображение: " + (error.localizedMessage ?: "ошибка файла"))
+            showResult("Не удалось открыть изображение: " + (error.localizedMessage ?: "ошибка файла"))
         }
     }
 
     private fun showRecognizedText(text: String) {
-        AlertDialog.Builder(this).setTitle("Текст с фотографии").setMessage(text)
+        AlertDialog.Builder(this).setTitle("Распознанный текст").setMessage(text)
             .setNegativeButton("Закрыть", null)
             .setPositiveButton("Копировать") { _, _ ->
                 val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
@@ -195,41 +246,89 @@ class LocalAiActivity : Activity() {
             }.show()
     }
 
-    private fun action(title: String, subtitle: String, click: () -> Unit) {
-        content.addView(panel().apply {
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { click() }
+    private fun actionCard(icon: String, title: String, subtitle: String, accent: Int, click: () -> Unit): View {
+        return glassPanel(19, false).apply {
+            setPadding(dp(13), dp(12), dp(12), dp(12)); isClickable = true; isFocusable = true
+            setOnClickListener {
+                animate().scaleX(.97f).scaleY(.97f).setDuration(75).withEndAction {
+                    animate().scaleX(1f).scaleY(1f).setDuration(150).start()
+                }.start()
+                click()
+            }
             addView(TextView(this@LocalAiActivity).apply {
-                text = title
-                setTextColor(white)
-                textSize = 15f
-                setTypeface(typeface, Typeface.BOLD)
+                text = icon; textSize = 23f; setTextColor(accent); setTypeface(typeface, Typeface.BOLD)
             })
             addView(TextView(this@LocalAiActivity).apply {
-                text = subtitle
-                setTextColor(Color.rgb(183, 174, 207))
-                textSize = 11f
-                setPadding(0, dp(4), 0, 0)
+                text = title; textSize = 14f; setTextColor(white); setTypeface(typeface, Typeface.BOLD)
+                setPadding(0, dp(8), 0, dp(2))
             })
-        })
+            addView(TextView(this@LocalAiActivity).apply { text = subtitle; textSize = 10f; setTextColor(muted) })
+        }
     }
 
-    private fun panel(): LinearLayout = LinearLayout(this).apply {
+    private fun actionRow(icon: String, title: String, subtitle: String, click: () -> Unit) {
+        val row = glassPanel(17, false).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            isClickable = true; isFocusable = true; setOnClickListener(click)
+        }
+        row.addView(TextView(this).apply {
+            text = icon; textSize = 23f; setTextColor(purple); gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(42), dp(42)))
+        row.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(TextView(this@LocalAiActivity).apply {
+                text = title; textSize = 13f; setTextColor(white); setTypeface(typeface, Typeface.BOLD)
+            })
+            addView(TextView(this@LocalAiActivity).apply {
+                text = subtitle; textSize = 10f; setTextColor(muted); setPadding(0, dp(3), 0, 0)
+            })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(TextView(this).apply { text = "›"; textSize = 25f; setTextColor(Color.rgb(151, 133, 190)) })
+        content.addView(row)
+    }
+
+    private fun sectionTitle(label: String) = TextView(this).apply {
+        text = label; textSize = 10f; letterSpacing = .15f
+        setTextColor(Color.rgb(157, 143, 193)); setTypeface(typeface, Typeface.BOLD)
+        setPadding(dp(3), dp(19), 0, dp(8))
+    }
+
+    private fun pill(label: String, color: Int) = TextView(this).apply {
+        text = label; textSize = 9f; letterSpacing = .06f; setTextColor(color)
+        setTypeface(typeface, Typeface.BOLD); gravity = Gravity.CENTER
+        setPadding(dp(9), dp(6), dp(9), dp(6))
+        background = rounded(Color.argb(28, Color.red(color), Color.green(color), Color.blue(color)), 30,
+            Color.argb(100, Color.red(color), Color.green(color), Color.blue(color)))
+    }
+
+    private fun glassPanel(radius: Int, hero: Boolean) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.argb(205, 56, 44, 91), Color.argb(225, 22, 23, 47))).apply {
-            cornerRadius = dp(18).toFloat()
-            setStroke(dp(1), Color.argb(100, 190, 166, 255))
+            if (hero) intArrayOf(Color.argb(230, 70, 52, 112), Color.argb(220, 28, 27, 57))
+            else intArrayOf(Color.argb(190, 54, 43, 82), Color.argb(215, 22, 23, 45))).apply {
+            cornerRadius = dp(radius).toFloat()
+            setStroke(dp(1), Color.argb(if (hero) 145 else 90, 195, 174, 255))
         }
         setPadding(dp(14), dp(13), dp(14), dp(13))
-        layoutParams = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-            topMargin = dp(8)
+        layoutParams = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+        animatedViews.add(this)
+    }
+
+    private fun rounded(fill: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
+        setColor(fill); cornerRadius = dp(radius).toFloat(); setStroke(dp(1), stroke)
+    }
+
+    private fun animateEntrance() {
+        animatedViews.forEachIndexed { index, view ->
+            view.alpha = 0f; view.translationY = dp(16).toFloat()
+            view.animate().alpha(1f).translationY(0f)
+                .setStartDelay((index * 55L).coerceAtMost(440L))
+                .setDuration(360).setInterpolator(DecelerateInterpolator()).start()
         }
     }
 
     private fun showResult(message: String) {
-        AlertDialog.Builder(this).setTitle("5В AI · локальный режим")
+        AlertDialog.Builder(this).setTitle("5В · учебный центр")
             .setMessage(message).setPositiveButton("Понятно", null).show()
     }
 
