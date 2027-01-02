@@ -537,7 +537,7 @@ class LocalAiActivity : Activity() {
                     }
                 }
                 tess = TessBaseAPI()
-                if (!tess.init(dataRoot.absolutePath, "rus", TessBaseAPI.OEM_LSTM_ONLY)) {
+                if (!tess.init(dataRoot.absolutePath + File.separator, "rus", TessBaseAPI.OEM_LSTM_ONLY)) {
                     throw IllegalStateException("Не удалось загрузить русскую OCR-модель")
                 }
                 tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
