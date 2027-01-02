@@ -3071,7 +3071,7 @@ class MainActivity : Activity() {
     private fun showSettingsDialog() {
         val prefs = getSharedPreferences(ScheduleData.PREFS_NAME, Context.MODE_PRIVATE)
         val appThemes = listOf("Aurora · фиолетовая", "Ocean · синяя", "Rose · розовая", "Emerald · зелёная", "AMOLED · графит", "Midnight · чёрная", "Graphite OLED · тёмная", "Light Glass · белая")
-        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Graphite OLED", "Light Glass · белая")
+        val widgetThemes = listOf("Violet glass", "Ocean glass", "Rose glass", "Emerald glass", "AMOLED", "Midnight Black", "Graphite OLED", "Light Glass · белая", "Как в приложении")
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = glassBox("#663C3475", "#990C1023", "#887F78B8", 24)
@@ -3228,7 +3228,7 @@ class MainActivity : Activity() {
         content.addView(appThemeSpinner)
         val widgetThemeSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, widgetThemes)
-            setSelection(prefs.getInt(KEY_WIDGET_THEME, 0).coerceIn(0, widgetThemes.lastIndex))
+            setSelection(prefs.getInt(KEY_WIDGET_THEME, 8).coerceIn(0, widgetThemes.lastIndex))
             background = glassBox("#8A252244", "#99100F20", "#667F78B8", 12)
         }
         content.addView(TextView(this).apply {
