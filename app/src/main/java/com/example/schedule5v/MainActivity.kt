@@ -832,6 +832,9 @@ class MainActivity : Activity() {
             bottomNav.addView(bottomItem("✦\nДневник") {
                 UiMotion.open(this@MainActivity, Intent(this@MainActivity, ElectronicDiaryActivity::class.java))
             })
+            bottomNav.addView(bottomItem("✧\nAI") {
+                UiMotion.open(this@MainActivity, Intent(this@MainActivity, LocalAiActivity::class.java))
+            })
             screenRoot.addView(bottomNav)
             setContentView(screenRoot)
             // Give the floating glass dock the same spring motion language as the cards.
