@@ -12,6 +12,13 @@ class LocalStudyEngineTest {
     }
 
     @Test
+    fun unknownTopicDoesNotReturnAnUnrelatedExplanation() {
+        val result = LocalStudyEngine.explain("Математика", "плюс")
+        assertTrue(result.contains("пока нет объяснения"))
+        assertTrue(!result.contains("ТЕМА: Дроби"))
+    }
+
+    @Test
     fun englishCheckerFlagsCommonSubjectVerbAgreementErrors() {
         assertTrue(LocalStudyEngine.checkEnglish("She are happy").contains("нужно is"))
         assertTrue(LocalStudyEngine.checkEnglish("I is ready").contains("используется am"))
