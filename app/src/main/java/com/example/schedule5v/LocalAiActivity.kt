@@ -27,9 +27,55 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import java.util.Locale
 
 class LocalAiActivity : Activity() {
-    private val purple = Color.rgb(195, 174, 255)
-    private val white = Color.rgb(246, 243, 255)
-    private val muted = Color.rgb(177, 169, 199)
+    private var purple = Color.rgb(195, 174, 255)
+    private var white = Color.rgb(246, 243, 255)
+    private var muted = Color.rgb(177, 169, 199)
+    private var backdropTop = Color.rgb(9, 10, 23)
+    private var backdropMid = Color.rgb(34, 22, 61)
+    private var backdropBottom = Color.rgb(12, 15, 32)
+    private var heroTop = Color.rgb(70, 52, 112)
+    private var heroBottom = Color.rgb(28, 27, 57)
+    private var cardTop = Color.rgb(54, 43, 82)
+    private var cardBottom = Color.rgb(22, 23, 45)
+    private var border = Color.argb(145, 195, 174, 255)
+    private var sectionColor = Color.rgb(157, 143, 193)
+
+    private fun loadTheme() {
+        val theme = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE)
+            .getInt(MainActivity.KEY_APP_THEME, 0).coerceIn(0, 7)
+        val palette = when (theme) {
+            1 -> intArrayOf(0xFF071B2A.toInt(), 0xFF103D58.toInt(), 0xFF091827.toInt(),
+                0xFF18506A.toInt(), 0xFF102B43.toInt(), 0xFF14364B.toInt(), 0xFF0B2233.toInt(),
+                0xFF8BDCF5.toInt(), 0xFFF0FAFF.toInt(), 0xFFB5D8E8.toInt(), 0xFF6CC8EA.toInt())
+            2 -> intArrayOf(0xFF29101F.toInt(), 0xFF57233F.toInt(), 0xFF1C101E.toInt(),
+                0xFF713451.toInt(), 0xFF3B1C32.toInt(), 0xFF4A203B.toInt(), 0xFF261526.toInt(),
+                0xFFFFB5D9.toInt(), 0xFFFFF3F8.toInt(), 0xFFE2B8CC.toInt(), 0xFFE58AB8.toInt())
+            3 -> intArrayOf(0xFF071E1A.toInt(), 0xFF12483B.toInt(), 0xFF081B19.toInt(),
+                0xFF1A5948.toInt(), 0xFF102F29.toInt(), 0xFF143A30.toInt(), 0xFF0B241E.toInt(),
+                0xFF9CEBC7.toInt(), 0xFFF0FFF7.toInt(), 0xFFB8D7C8.toInt(), 0xFF72D7A7.toInt())
+            4 -> intArrayOf(0xFF090A0D.toInt(), 0xFF191B22.toInt(), 0xFF050609.toInt(),
+                0xFF30333D.toInt(), 0xFF191B22.toInt(), 0xFF22252D.toInt(), 0xFF101217.toInt(),
+                0xFFD8D8E5.toInt(), 0xFFF5F5F7.toInt(), 0xFFB5B7C2.toInt(), 0xFFB9BAC7.toInt())
+            5 -> intArrayOf(0xFF080B14.toInt(), 0xFF111827.toInt(), 0xFF060914.toInt(),
+                0xFF202C43.toInt(), 0xFF101827.toInt(), 0xFF172235.toInt(), 0xFF0A1220.toInt(),
+                0xFFE2E8F0.toInt(), 0xFFF8FAFC.toInt(), 0xFFB9C4D5.toInt(), 0xFF9DB8E8.toInt())
+            6 -> intArrayOf(0xFF000000.toInt(), 0xFF090909.toInt(), 0xFF000000.toInt(),
+                0xFF171717.toInt(), 0xFF050505.toInt(), 0xFF101010.toInt(), 0xFF000000.toInt(),
+                0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFFBDBDBD.toInt(), 0xFFFFFFFF.toInt())
+            7 -> intArrayOf(0xFFF2F4FA.toInt(), 0xFFE6EAF4.toInt(), 0xFFF8F9FC.toInt(),
+                0xFFFFFFFF.toInt(), 0xFFE8ECF5.toInt(), 0xFFFFFFFF.toInt(), 0xFFF0F2F8.toInt(),
+                0xFF5B4BB1.toInt(), 0xFF202438.toInt(), 0xFF626A7C.toInt(), 0xFF6B5CC4.toInt())
+            else -> intArrayOf(0xFF090A17.toInt(), 0xFF22163D.toInt(), 0xFF0C0F20.toInt(),
+                0xFF463470.toInt(), 0xFF1C1B39.toInt(), 0xFF362B52.toInt(), 0xFF16172D.toInt(),
+                0xFFC3AEFF.toInt(), 0xFFF6F3FF.toInt(), 0xFFB1A9C7.toInt(), 0xFF9D8FC1.toInt())
+        }
+        backdropTop = palette[0]; backdropMid = palette[1]; backdropBottom = palette[2]
+        heroTop = palette[3]; heroBottom = palette[4]
+        cardTop = palette[5]; cardBottom = palette[6]
+        purple = palette[7]; white = palette[8]; muted = palette[9]
+        sectionColor = palette[10]
+        border = Color.argb(145, Color.red(purple), Color.green(purple), Color.blue(purple))
+    }
     private var subject = "Все предметы"
     private lateinit var content: LinearLayout
     private val photoRequestCode = 5107
@@ -37,13 +83,20 @@ class LocalAiActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = Color.rgb(12, 10, 25)
-        window.navigationBarColor = Color.rgb(12, 10, 25)
+        loadTheme()
+        window.statusBarColor = backdropTop
+        window.navigationBarColor = backdropBottom
+        if (android.os.Build.VERSION.SDK_INT >= 23) {
+            val lightBars = getSharedPreferences(ScheduleData.PREFS_NAME, MODE_PRIVATE)
+                .getInt(MainActivity.KEY_APP_THEME, 0) == 7
+            window.decorView.systemUiVisibility = if (lightBars)
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR else 0
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(16))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(9, 10, 23), Color.rgb(34, 22, 61), Color.rgb(12, 15, 32)))
+                intArrayOf(backdropTop, backdropMid, backdropBottom))
         }
         val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false }
         content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -72,7 +125,7 @@ class LocalAiActivity : Activity() {
         content.addView(top)
         content.addView(TextView(this).apply {
             text = "УЧИСЬ УМНЕЕ"; textSize = 10f; letterSpacing = .2f
-            setTextColor(Color.rgb(155, 137, 210)); setPadding(dp(3), dp(18), 0, dp(5))
+            setTextColor(sectionColor); setPadding(dp(3), dp(18), 0, dp(5))
         })
         content.addView(TextView(this).apply {
             text = "Твой прогресс.\nТвои правила."; textSize = 30f
@@ -468,13 +521,13 @@ class LocalAiActivity : Activity() {
                 text = subtitle; textSize = 10f; setTextColor(muted); setPadding(0, dp(3), 0, 0)
             })
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        row.addView(TextView(this).apply { text = "›"; textSize = 25f; setTextColor(Color.rgb(151, 133, 190)) })
+        row.addView(TextView(this).apply { text = "›"; textSize = 25f; setTextColor(purple) })
         content.addView(row)
     }
 
     private fun sectionTitle(label: String) = TextView(this).apply {
         text = label; textSize = 10f; letterSpacing = .15f
-        setTextColor(Color.rgb(157, 143, 193)); setTypeface(typeface, Typeface.BOLD)
+        setTextColor(sectionColor); setTypeface(typeface, Typeface.BOLD)
         setPadding(dp(3), dp(19), 0, dp(8))
     }
 
@@ -489,10 +542,11 @@ class LocalAiActivity : Activity() {
     private fun glassPanel(radius: Int, hero: Boolean) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            if (hero) intArrayOf(Color.argb(230, 70, 52, 112), Color.argb(220, 28, 27, 57))
-            else intArrayOf(Color.argb(190, 54, 43, 82), Color.argb(215, 22, 23, 45))).apply {
+            if (hero) intArrayOf(heroTop, heroBottom)
+            else intArrayOf(cardTop, cardBottom)).apply {
             cornerRadius = dp(radius).toFloat()
-            setStroke(dp(1), Color.argb(if (hero) 145 else 90, 195, 174, 255))
+            setStroke(dp(1), if (hero) border else Color.argb(105,
+                Color.red(purple), Color.green(purple), Color.blue(purple)))
         }
         setPadding(dp(14), dp(13), dp(14), dp(13))
         layoutParams = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
