@@ -233,8 +233,11 @@ class LocalAiActivity : Activity() {
             label(position, convertView, true)
     }
 
+    private fun inputForeground(): Int = if (isLightTheme) Color.rgb(38, 42, 58) else white
+    private fun inputPlaceholder(): Int = if (isLightTheme) Color.rgb(104, 110, 128) else muted
+
     private fun askExplanation() {
-        val input = EditText(this).apply { hint = "Например: дроби или is / are"; setTextColor(white); setHintTextColor(muted) }
+        val input = EditText(this).apply { hint = "Например: дроби или is / are"; setTextColor(inputForeground()); setHintTextColor(inputPlaceholder()) }
         AlertDialog.Builder(this).setTitle("Что разберём?").setView(input)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Объяснить") { _, _ -> showResult(LocalStudyEngine.explain(subject, input.text.toString())) }.show()
@@ -257,7 +260,7 @@ class LocalAiActivity : Activity() {
             textSize = 10f; letterSpacing = .12f; setTextColor(purple)
         }
         val answer = EditText(this).apply {
-            hint = "Твой ответ"; setTextColor(white); setHintTextColor(muted)
+            hint = "Твой ответ"; setTextColor(inputForeground()); setHintTextColor(inputPlaceholder())
             setSingleLine(true)
         }
         val feedback = TextView(this).apply {
@@ -321,7 +324,7 @@ class LocalAiActivity : Activity() {
     }
 
     private fun checkEnglish() {
-        val input = EditText(this).apply { hint = "Напиши предложение на английском"; setTextColor(white); setHintTextColor(muted) }
+        val input = EditText(this).apply { hint = "Напиши предложение на английском"; setTextColor(inputForeground()); setHintTextColor(inputPlaceholder()) }
         AlertDialog.Builder(this).setTitle("Проверка английского").setView(input)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Проверить") { _, _ -> showResult(LocalStudyEngine.checkEnglish(input.text.toString())) }.show()
@@ -455,8 +458,8 @@ class LocalAiActivity : Activity() {
     private fun solveExample() {
         val input = EditText(this).apply {
             hint = "Например: (24 + 6) / 5"
-            setTextColor(white)
-            setHintTextColor(muted)
+            setTextColor(inputForeground())
+            setHintTextColor(inputPlaceholder())
             inputType = android.text.InputType.TYPE_CLASS_TEXT
         }
         AlertDialog.Builder(this).setTitle("Решить пример")
@@ -604,8 +607,8 @@ class LocalAiActivity : Activity() {
     private fun showRecognizedText(text: String) {
         val editor = EditText(this).apply {
             setText(text)
-            setTextColor(white)
-            setHintTextColor(muted)
+            setTextColor(inputForeground())
+            setHintTextColor(inputPlaceholder())
             textSize = 14f
             gravity = Gravity.TOP or Gravity.START
             minLines = 7
