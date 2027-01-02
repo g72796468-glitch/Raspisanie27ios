@@ -2,8 +2,8 @@
 <resources>
     <style name="Widget5VLessonRow">
         <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">21dp</item>
-        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginBottom">1dp</item>
         <item name="android:background">@drawable/bg_widget_lesson_row</item>
         <item name="android:ellipsize">end</item>
         <item name="android:gravity">center_vertical</item>
