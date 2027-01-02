@@ -210,13 +210,13 @@
         android:layout_marginTop="6dp"
         android:orientation="vertical">
 
-        <TextView android:id="@+id/widget_lesson_1" style="@style/Widget5V.LessonRow" />
-        <TextView android:id="@+id/widget_lesson_2" style="@style/Widget5V.LessonRow" />
-        <TextView android:id="@+id/widget_lesson_3" style="@style/Widget5V.LessonRow" />
-        <TextView android:id="@+id/widget_lesson_4" style="@style/Widget5V.LessonRow" />
-        <TextView android:id="@+id/widget_lesson_5" style="@style/Widget5V.LessonRow" />
-        <TextView android:id="@+id/widget_lesson_6" style="@style/Widget5V.LessonRow" />
-        <TextView android:id="@+id/widget_lesson_7" style="@style/Widget5V.LessonRow" />
+        <TextView android:id="@+id/widget_lesson_1" style="@style/Widget5VLessonRow" />
+        <TextView android:id="@+id/widget_lesson_2" style="@style/Widget5VLessonRow" />
+        <TextView android:id="@+id/widget_lesson_3" style="@style/Widget5VLessonRow" />
+        <TextView android:id="@+id/widget_lesson_4" style="@style/Widget5VLessonRow" />
+        <TextView android:id="@+id/widget_lesson_5" style="@style/Widget5VLessonRow" />
+        <TextView android:id="@+id/widget_lesson_6" style="@style/Widget5VLessonRow" />
+        <TextView android:id="@+id/widget_lesson_7" style="@style/Widget5VLessonRow" />
     </LinearLayout>
 
     <TextView
