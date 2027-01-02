@@ -3,6 +3,7 @@ package com.example.schedule5v
 import android.content.SharedPreferences
 import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
 /**
@@ -50,6 +51,18 @@ object LocalStudyEngine {
             subject == "Все предметы" || it.subject.equals(subject, true)
         }
         return available.shuffled().take(count.coerceIn(1, topics.size))
+    }
+
+    /** Keeps the featured flashcard stable for the whole local calendar day. */
+    fun dailyFlashcard(
+        subject: String,
+        dayOfYear: Int = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+    ): Topic? {
+        val available = topics.filter {
+            subject == "Все предметы" || it.subject.equals(subject, true)
+        }
+        if (available.isEmpty()) return null
+        return available[Math.floorMod(dayOfYear, available.size)]
     }
 
     fun checkEnglish(input: String): String {
