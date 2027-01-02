@@ -7,13 +7,18 @@ plugins {
 // from the first launch. The model is fetched only while building the app.
 def russianOcrAssetsDir = layout.buildDirectory.dir("generated/ocrAssets")
 def russianOcrModel = layout.buildDirectory.file("generated/ocrAssets/tessdata/rus.traineddata")
+def russianOcrModelSha256 = "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225"
+def isValidRussianOcrModel = { File file ->
+    file.exists() && file.length() >= 3_000_000L &&
+        java.security.MessageDigest.getInstance("SHA-256").digest(file.bytes).encodeHex().toString() == russianOcrModelSha256
+}
 tasks.register("downloadRussianOcrModel") {
     outputs.file(russianOcrModel)
-    outputs.upToDateWhen { russianOcrModel.get().asFile.exists() && russianOcrModel.get().asFile.length() >= 3_000_000L }
+    outputs.upToDateWhen { isValidRussianOcrModel(russianOcrModel.get().asFile) }
     doLast {
         def target = russianOcrModel.get().asFile
         if (!target.parentFile.exists()) target.parentFile.mkdirs()
-        if (!target.exists() || target.length() < 3_000_000L) {
+        if (!isValidRussianOcrModel(target)) {
             def temporary = new File(target.parentFile, "rus.traineddata.download")
             def connection = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/88169441a5a6de8aa40939d709b3db1ab4270774/rus.traineddata").openConnection()
             connection.setConnectTimeout(20000)
@@ -27,15 +32,9 @@ tasks.register("downloadRussianOcrModel") {
                     }
                 }
             }
-            if (temporary.length() < 3_000_000L) {
+            if (!isValidRussianOcrModel(temporary)) {
                 temporary.delete()
-                throw new GradleException("Russian OCR model download is incomplete")
-            }
-            def modelSha256 = java.security.MessageDigest.getInstance("SHA-256")
-                .digest(temporary.bytes).encodeHex().toString()
-            if (modelSha256 != "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225") {
-                temporary.delete()
-                throw new GradleException("Russian OCR model checksum does not match the pinned official model")
+                throw new GradleException("Russian OCR model is incomplete or its checksum is invalid")
             }
             if (target.exists()) target.delete()
             if (!temporary.renameTo(target)) throw new GradleException("Cannot install Russian OCR model into generated assets")
