@@ -149,11 +149,85 @@ class LocalAiActivity : Activity() {
     }
 
     private fun createQuiz() {
-        val topic = LocalStudyEngine.quiz(subject)
-        if (topic == null) { showResult("Для этого предмета пока нет вопросов. Попробуй выбрать другой предмет."); return }
-        AlertDialog.Builder(this).setTitle("Проверка знаний · " + topic.subject)
-            .setMessage(topic.question).setNegativeButton("Потом", null)
-            .setPositiveButton("Узнать ответ") { _, _ -> showResult("Правильный ответ: " + topic.answer + "\n\n" + topic.explanation) }.show()
+        val questions = LocalStudyEngine.quizSet(subject, 5)
+        if (questions.isEmpty()) {
+            showResult("Для этого предмета пока нет вопросов. Попробуй выбрать другой предмет.")
+            return
+        }
+        var index = 0
+        var score = 0
+        val question = TextView(this).apply {
+            textSize = 17f; setTextColor(white); setTypeface(typeface, Typeface.BOLD)
+            setPadding(0, dp(8), 0, dp(12))
+        }
+        val counter = TextView(this).apply {
+            textSize = 10f; letterSpacing = .12f; setTextColor(purple)
+        }
+        val answer = EditText(this).apply {
+            hint = "Твой ответ"; setTextColor(white); setHintTextColor(Color.LTGRAY)
+            singleLine = true
+        }
+        val feedback = TextView(this).apply {
+            textSize = 12f; setTextColor(muted); setPadding(0, dp(10), 0, 0)
+        }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(6), dp(4), dp(6), dp(4))
+            addView(counter); addView(question); addView(answer)
+            addView(feedback)
+        }
+        fun renderQuestion() {
+            counter.text = "ВОПРОС ${index + 1} ИЗ ${questions.size}  ·  ${questions[index].subject.uppercase(Locale.ROOT)}"
+            question.text = questions[index].question
+            answer.setText("")
+            answer.isEnabled = true
+            feedback.text = ""
+        }
+        val dialog = AlertDialog.Builder(this).setTitle("Мини-тест · 5В")
+            .setView(panel).setNegativeButton("Выйти", null)
+            .setPositiveButton("Ответить", null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                if (!answer.isEnabled) {
+                    dialog.dismiss()
+                    return@setOnClickListener
+                }
+                val typed = answer.text.toString().trim()
+                if (typed.isBlank()) {
+                    feedback.text = "Сначала напиши ответ."
+                    return@setOnClickListener
+                }
+                val current = questions[index]
+                val correct = typed.equals(current.answer, ignoreCase = true)
+                if (correct) score++
+                answer.isEnabled = false
+                feedback.text = if (correct) {
+                    "✓ Верно! ${current.explanation}"
+                } else {
+                    "Правильный ответ: ${current.answer}. ${current.explanation}"
+                }
+                feedback.setTextColor(if (correct) Color.rgb(126, 236, 187) else Color.rgb(255, 190, 160))
+                val button = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                button.text = if (index == questions.lastIndex) "Результат" else "Далее"
+                button.setOnClickListener {
+                    if (index == questions.lastIndex) {
+                        question.text = "Тест завершён!"
+                        counter.text = "ТВОЙ РЕЗУЛЬТАТ"
+                        feedback.text = "$score из ${questions.size} правильных ответов"
+                        feedback.setTextColor(purple)
+                        answer.visibility = View.GONE
+                        button.text = "Готово"
+                        button.setOnClickListener { dialog.dismiss() }
+                    } else {
+                        index++
+                        renderQuestion()
+                        button.text = "Ответить"
+                    }
+                }
+            }
+        }
+        renderQuestion()
+        dialog.show()
     }
 
     private fun checkEnglish() {
