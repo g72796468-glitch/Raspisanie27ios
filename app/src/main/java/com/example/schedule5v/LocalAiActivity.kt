@@ -244,7 +244,7 @@ class LocalAiActivity : Activity() {
             textSize = 10f; letterSpacing = .12f; setTextColor(purple)
         }
         val answer = EditText(this).apply {
-            hint = "Твой ответ"; setTextColor(white); setHintTextColor(Color.LTGRAY)
+            hint = "Твой ответ"; setTextColor(white); setHintTextColor(muted)
             setSingleLine(true)
         }
         val feedback = TextView(this).apply {
@@ -308,7 +308,7 @@ class LocalAiActivity : Activity() {
     }
 
     private fun checkEnglish() {
-        val input = EditText(this).apply { hint = "Напиши предложение на английском"; setTextColor(white); setHintTextColor(Color.LTGRAY) }
+        val input = EditText(this).apply { hint = "Напиши предложение на английском"; setTextColor(white); setHintTextColor(muted) }
         AlertDialog.Builder(this).setTitle("Проверка английского").setView(input)
             .setNegativeButton("Отмена", null)
             .setPositiveButton("Проверить") { _, _ -> showResult(LocalStudyEngine.checkEnglish(input.text.toString())) }.show()
@@ -443,7 +443,7 @@ class LocalAiActivity : Activity() {
         val input = EditText(this).apply {
             hint = "Например: (24 + 6) / 5"
             setTextColor(white)
-            setHintTextColor(Color.LTGRAY)
+            setHintTextColor(muted)
             inputType = android.text.InputType.TYPE_CLASS_TEXT
         }
         AlertDialog.Builder(this).setTitle("Решить пример")
