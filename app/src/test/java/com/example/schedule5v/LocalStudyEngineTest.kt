@@ -19,6 +19,13 @@ class LocalStudyEngineTest {
     }
 
     @Test
+    fun solvesArithmeticWithOrderAndParentheses() {
+        assertTrue(LocalStudyEngine.solveMath("(24 + 6) / 5").contains("6"))
+        assertTrue(LocalStudyEngine.solveMath("7 × 8 - 6").contains("50"))
+        assertTrue(LocalStudyEngine.solveMath("8 / 0").contains("Делить на ноль нельзя"))
+    }
+
+    @Test
     fun quizOnlyReturnsTopicsForSelectedSubject() {
         val topic = LocalStudyEngine.quiz("Биология")
         assertTrue(topic != null)
