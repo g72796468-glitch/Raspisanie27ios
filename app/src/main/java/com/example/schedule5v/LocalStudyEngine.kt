@@ -87,14 +87,31 @@ object LocalStudyEngine {
 
     fun homeworkPlan(prefs: SharedPreferences): List<String> {
         val dateFormat = SimpleDateFormat("yyyyMMdd", Locale.US)
-        return prefs.all.entries.mapNotNull { entry ->
+        val today = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }.time
+        val entries = prefs.all.entries.mapNotNull { entry ->
             val match = Regex("^hw_(\\d{8})_(\\d+)$").matchEntire(entry.key) ?: return@mapNotNull null
             val body = entry.value as? String ?: return@mapNotNull null
-            if (body.isBlank()) return@mapNotNull null
+            if (body.isBlank() || prefs.getBoolean(entry.key + "_done", false)) return@mapNotNull null
             val date = runCatching { dateFormat.parse(match.groupValues[1]) }.getOrNull() ?: return@mapNotNull null
             Triple(date, match.groupValues[2], body.trim())
-        }.sortedBy { it.first }.take(12).map { (date, lesson, body) ->
-            "${SimpleDateFormat("d MMM", Locale("ru")).format(date)} · урок ${lesson}: ${body.take(110)}"
+        }
+        // Keep unfinished overdue work visible first (most recent overdue first),
+        // then show today's and upcoming assignments in chronological order.
+        return entries.sortedWith { left, right ->
+            val leftOverdue = left.first.before(today)
+            val rightOverdue = right.first.before(today)
+            when {
+                leftOverdue && !rightOverdue -> -1
+                !leftOverdue && rightOverdue -> 1
+                leftOverdue -> right.first.compareTo(left.first)
+                else -> left.first.compareTo(right.first)
+            }
+        }.take(12).map { (date, lesson, body) ->
+            val overdue = if (date.before(today)) "Просрочено · " else ""
+            overdue + "${SimpleDateFormat("d MMM", Locale("ru")).format(date)} · урок ${lesson}: ${body.take(110)}"
         }
     }
 
