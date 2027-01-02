@@ -172,13 +172,13 @@ class LocalAiActivity : Activity() {
         val grid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         grid.addView(actionCard("✧", "Объяснить", "Разобрать тему", purple) { askExplanation() },
             LinearLayout.LayoutParams(0, dp(126), 1f).apply { rightMargin = dp(6) })
-        grid.addView(actionCard("◈", "Мини-тест", "Проверить себя", Color.rgb(139, 202, 255)) { createQuiz() },
+        grid.addView(actionCard("◈", "Мини-тест", "Проверить себя", accentVariant(32f)) { createQuiz() },
             LinearLayout.LayoutParams(0, dp(126), 1f).apply { leftMargin = dp(6) })
         content.addView(grid)
         val grid2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(10), 0, 0) }
-        grid2.addView(actionCard("Aa", "Английский", "Проверить фразу", Color.rgb(255, 190, 142)) { checkEnglish() },
+        grid2.addView(actionCard("Aa", "Английский", "Проверить фразу", accentVariant(-32f)) { checkEnglish() },
             LinearLayout.LayoutParams(0, dp(126), 1f).apply { rightMargin = dp(6) })
-        grid2.addView(actionCard("✦", "Карточка дня", "Запомнить главное", Color.rgb(170, 224, 177)) { showFlashcard() },
+        grid2.addView(actionCard("✦", "Карточка дня", "Запомнить главное", accentVariant(58f)) { showFlashcard() },
             LinearLayout.LayoutParams(0, dp(126), 1f).apply { leftMargin = dp(6) })
         content.addView(grid2)
         content.addView(sectionTitle("ПОРЯДОК В ДЕЛАХ"))
@@ -552,6 +552,15 @@ class LocalAiActivity : Activity() {
         setPadding(dp(14), dp(13), dp(14), dp(13))
         layoutParams = LinearLayout.LayoutParams(-1, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
         animatedViews.add(this)
+    }
+
+    private fun accentVariant(hueShift: Float): Int {
+        val hsv = FloatArray(3)
+        Color.colorToHSV(purple, hsv)
+        hsv[0] = (hsv[0] + hueShift + 360f) % 360f
+        hsv[1] = (hsv[1] * 0.72f).coerceIn(0.28f, 0.78f)
+        hsv[2] = maxOf(hsv[2], 0.78f)
+        return Color.HSVToColor(hsv)
     }
 
     private fun rounded(fill: Int, radius: Int, stroke: Int) = GradientDrawable().apply {
