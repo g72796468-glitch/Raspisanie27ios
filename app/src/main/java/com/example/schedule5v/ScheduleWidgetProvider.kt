@@ -381,15 +381,14 @@ class ScheduleWidgetProvider : AppWidgetProvider() {
             val visibleLessonCount = 7
 
             val views = RemoteViews(context.packageName, R.layout.widget_schedule).apply {
-                setViewVisibility(R.id.widget_departure, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                // Keep the widget hierarchy calm: lesson count and homework totals are
-                // already represented by the timetable and row badges, so avoid duplicate chips.
-                setViewVisibility(R.id.widget_stats_row, android.view.View.GONE)
+                // The widget is now a compact timetable dashboard. Medium sizes keep the
+                // departure chip, live progress, seven lesson rows and bottom actions.
+                // Tall sizes additionally reveal the metrics and the live next-lesson hero.
+                setViewVisibility(R.id.widget_departure, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_stats_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_footer, android.view.View.GONE)
-                setViewVisibility(R.id.widget_actions_row, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
+                setViewVisibility(R.id.widget_actions_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setViewVisibility(R.id.widget_day_progress_row, if (compactWidget) android.view.View.GONE else android.view.View.VISIBLE)
-                // Medium widgets prioritize the complete timetable: hide the live hero so all seven
-                // lesson rows fit instead of silently truncating the day to four lessons.
                 setViewVisibility(R.id.widget_hero, if (compactWidget || mediumWidget) android.view.View.GONE else android.view.View.VISIBLE)
                 setTextViewText(R.id.widget_header, "5В  ·  ${ScheduleData.dayFullName(day)}, ${ScheduleData.dateLabelForDate(date)}")
                 setTextViewText(R.id.widget_departure, "↗ Выход: $departure     ·     🔥 $streak")
