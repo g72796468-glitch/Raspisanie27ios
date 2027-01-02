@@ -152,7 +152,7 @@ class LocalAiActivity : Activity() {
         })
         hero.addView(TextView(this).apply {
             text = "Локальная языковая модель ещё не установлена — сложные ответы пока ограничены учебной базой."
-            textSize = 10f; setTextColor(Color.rgb(191, 177, 222)); setPadding(0, dp(8), 0, 0)
+            textSize = 10f; setTextColor(muted); setPadding(0, dp(8), 0, 0)
         })
         content.addView(hero)
         content.addView(sectionTitle("ВЫБЕРИ ПРЕДМЕТ"))
@@ -166,7 +166,7 @@ class LocalAiActivity : Activity() {
                 }
             }
         }
-        subjectSpinner.background = rounded(Color.argb(105, 117, 91, 166), 14, Color.argb(110, 195, 174, 255))
+        subjectSpinner.background = rounded(Color.argb(105, Color.red(purple), Color.green(purple), Color.blue(purple)), 14, border)
         content.addView(subjectSpinner, LinearLayout.LayoutParams(-1, dp(48)))
         content.addView(sectionTitle("УЧЕБНЫЕ ИНСТРУМЕНТЫ"))
         val grid = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -328,9 +328,9 @@ class LocalAiActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(18))
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(54, 42, 91), Color.rgb(22, 24, 48))).apply {
+                intArrayOf(heroTop, heroBottom)).apply {
                 cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.argb(135, 195, 174, 255))
+                setStroke(dp(1), border)
             }
         }
         val eyebrow = TextView(this).apply {
@@ -347,8 +347,9 @@ class LocalAiActivity : Activity() {
         }
         val progress = android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 900; progress = 0
-            progressTintList = android.content.res.ColorStateList.valueOf(Color.rgb(180, 151, 255))
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(70, 220, 210, 255))
+            progressTintList = android.content.res.ColorStateList.valueOf(purple)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(Color.argb(70,
+                Color.red(purple), Color.green(purple), Color.blue(purple)))
         }
         val task = TextView(this).apply {
             text = if (first == null) "1 · Подготовь учебник и тетрадь\n2 · Выбери одну задачу\n3 · Проверь результат в конце"
@@ -367,7 +368,7 @@ class LocalAiActivity : Activity() {
                 30, Color.argb(115, Color.red(accent), Color.green(accent), Color.blue(accent)))
             isClickable = true; isFocusable = true; setOnClickListener { action() }
         }
-        val startButton = control("Начать", Color.rgb(150, 236, 195)) { }
+        val startButton = control("Начать", purple) { }
         val resetButton = control("Сначала", purple) { }
         controls.addView(startButton, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(6) })
         controls.addView(resetButton, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(6) })
