@@ -31,4 +31,13 @@ class LocalStudyEngineTest {
         assertTrue(topic != null)
         assertTrue(topic!!.subject == "Биология")
     }
+
+    @Test
+    fun quizSetHasNoRepeatedQuestionsAndRespectsSubject() {
+        val questions = LocalStudyEngine.quizSet("Английский", 5)
+        assertTrue(questions.isNotEmpty())
+        assertTrue(questions.size <= 2)
+        assertTrue(questions.all { it.subject == "Английский" })
+        assertTrue(questions.map { it.title }.distinct().size == questions.size)
+    }
 }
