@@ -48,5 +48,6 @@ android {
 dependencies {
     // Bundled on-device OCR: image text is processed locally, without a cloud request.
     implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:text-recognition-cyrillic:16.0.1'
     testImplementation 'junit:junit:4.13.2'
 }
