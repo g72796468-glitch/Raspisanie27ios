@@ -24,6 +24,7 @@ import android.widget.TextView
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import java.util.Locale
 
 class LocalAiActivity : Activity() {
     private val purple = Color.rgb(195, 174, 255)
@@ -166,7 +167,7 @@ class LocalAiActivity : Activity() {
         }
         val answer = EditText(this).apply {
             hint = "Твой ответ"; setTextColor(white); setHintTextColor(Color.LTGRAY)
-            singleLine = true
+            setSingleLine(true)
         }
         val feedback = TextView(this).apply {
             textSize = 12f; setTextColor(muted); setPadding(0, dp(10), 0, 0)
