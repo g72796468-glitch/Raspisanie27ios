@@ -79,5 +79,88 @@ object LocalStudyEngine {
         }
     }
 
+
+    /** Safe offline arithmetic parser: +, -, ×, ÷, parentheses and decimals. */
+    fun solveMath(raw: String): String {
+        val expression = raw.trim().replace('×', '*').replace('÷', '/').replace('−', '-').replace(',', '.')
+        if (expression.isBlank()) return "Введи пример, например: (24 + 6) / 5."
+        if (expression.length > 120 || expression.any { !(it.isDigit() || "+-*/(). ".contains(it)) }) {
+            return "Пока поддерживаются только числа, скобки и действия +, −, ×, ÷."
+        }
+        return try {
+            class Parser(private val source: String) {
+                private var pos = 0
+                private fun spaces() { while (pos < source.length && source[pos].isWhitespace()) pos++ }
+                private fun take(c: Char): Boolean {
+                    spaces()
+                    if (pos < source.length && source[pos] == c) { pos++; return true }
+                    return false
+                }
+                fun parse(): Double {
+                    val value = expression()
+                    spaces()
+                    require(pos == source.length) { "Лишние символы" }
+                    require(value.isFinite() && kotlin.math.abs(value) <= 1.0e12) { "Слишком большое число" }
+                    return value
+                }
+                private fun expression(): Double {
+                    var value = term()
+                    while (true) {
+                        value = when {
+                            take('+') -> value + term()
+                            take('-') -> value - term()
+                            else -> return value
+                        }
+                    }
+                }
+                private fun term(): Double {
+                    var value = unary()
+                    while (true) {
+                        value = when {
+                            take('*') -> value * unary()
+                            take('/') -> {
+                                val divisor = unary()
+                                require(divisor != 0.0) { "Делить на ноль нельзя" }
+                                value / divisor
+                            }
+                            else -> return value
+                        }
+                    }
+                }
+                private fun unary(): Double {
+                    if (take('+')) return unary()
+                    if (take('-')) return -unary()
+                    return primary()
+                }
+                private fun primary(): Double {
+                    if (take('(')) {
+                        val value = expression()
+                        require(take(')')) { "Проверь скобки" }
+                        return value
+                    }
+                    spaces()
+                    val start = pos
+                    var dots = 0
+                    while (pos < source.length && (source[pos].isDigit() || source[pos] == '.')) {
+                        if (source[pos] == '.') dots++
+                        pos++
+                    }
+                    require(pos > start && dots <= 1) { "Ожидалось число" }
+                    return source.substring(start, pos).toDouble()
+                }
+            }
+            val answer = Parser(expression).parse()
+            val rounded = kotlin.math.round(answer * 1_000_000.0) / 1_000_000.0
+            val formatted = if (rounded == kotlin.math.round(rounded) && kotlin.math.abs(rounded) < Long.MAX_VALUE.toDouble()) {
+                rounded.toLong().toString()
+            } else String.format(Locale.US, "%.6f", rounded).trimEnd('0').trimEnd('.')
+            "Ответ: " + formatted.replace('.', ',')
+        } catch (error: IllegalArgumentException) {
+            error.message ?: "Не получилось разобрать пример. Проверь запись."
+        } catch (error: Exception) {
+            "Не получилось разобрать пример. Проверь числа и знаки действий."
+        }
+    }
+
     fun subjects(): List<String> = listOf("Все предметы", "Английский", "Биология", "История", "Математика")
 }
